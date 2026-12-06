@@ -47,6 +47,20 @@ export {
   convertAlgerianCurrency,
   lookupAlgerianAdminGuide,
 } from './tools_dz';
+export {
+  getSocietyData,
+  detectTamazightTerms,
+  extractSocietyEntities,
+  parseAlgerianRipCcp,
+  getAlgerianHolidays,
+  analyzeAlgerianSociety,
+} from './society';
+export type {
+  TamazightMatch,
+  SocietyEntity,
+  PostalAccountMatch,
+  SocietyAnalysisResult,
+} from './society';
 export { startServer } from './server';
 export type { ServerOptions } from './server';
 export type {

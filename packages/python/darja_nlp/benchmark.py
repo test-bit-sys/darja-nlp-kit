@@ -26,6 +26,7 @@ from .intent import identify_intent
 from .profanity import detect_profanity
 from .rag import search_algerian_knowledge
 from .sentiment import analyze_sentiment
+from .society import analyze_algerian_society, get_algerian_holidays, parse_algerian_rip_ccp
 from .tools_dz import convert_algerian_currency, estimate_algerian_shipping
 
 _PACKAGE_DATA = Path(__file__).resolve().parent / "data"
@@ -202,6 +203,18 @@ def run_rag_and_tools_benchmark() -> Dict[str, Any]:
         ("livraison 69 wilayas stop desk wla bab dar yalidine", "dz_commerce_shipping_69"),
         ("سياسة الروتور والاستبدال وتأكيد الطلبيات", "dz_commerce_returns"),
         ("أرقام الطوارئ الشرطة والحماية المدنية وموبيليس", "dz_telecom_emergency"),
+        ("الضرائب NIF و IFU وتصريح G12 للتجار", "dz_finance_tax_ifu_nif"),
+        ("الدفع الإلكتروني بطاقة CIB والذهبية و SATIM", "dz_finance_epayment_cib"),
+        ("قانون الأسرة الجزائري النفقة والحضانة والزواج", "dz_law_family_code"),
+        ("قانون العمل عقود CDD ومفتشية العمل", "dz_law_labor_rights"),
+        ("حماية المستهلك وضمان السلع والتبليغ عن الغش", "dz_law_consumer_protection"),
+        ("الكراء والسكن عدل AADL وعقد الإيجار", "dz_law_housing_lease"),
+        ("نتائج البكالوريا والتوجيه الجامعي PROGRES والمنحة ONOU", "dz_edu_bac_orientation"),
+        ("بطاقة الشفاء CNAS والتعويض الطبي وعطلة الأمومة", "dz_health_chifa_benefits"),
+        ("المواصلات الميترو والترامواي والقطار SNTF", "dz_transport_mobility"),
+        ("اللغة الأمازيغية القبائلية والشاوية والتنوع في الجزائر", "dz_society_languages_tamazight"),
+        ("الأعياد الوطنية 5 جويلية و 1 نوفمبر ويناير", "dz_society_holidays_calendar"),
+        ("كرة القدم الجزائرية المنتخب الوطني الخضر والبطولة", "dz_society_football_culture"),
     ]
 
     r1 = 0
@@ -244,11 +257,30 @@ def run_rag_and_tools_benchmark() -> Dict[str, Any]:
     if sd_59.get("estimated_price_dzd", 0) < hm_59.get("estimated_price_dzd", 0):
         ship_ok += 1
 
+    # Society, Tamazight, RIP/CCP & Holidays deterministic checks
+    soc_res = analyze_algerian_society("Azul خويا، جامعة باب الزوار USTHB و شبيبة القبائل JSK مع CNAS", mask_postal=False)
+    rip_res = parse_algerian_rip_ccp("RIP: 00799999001234567891 عطيني كود التفعيل OTP بريدي موب", mask=True)
+    hol_res = get_algerian_holidays(month=7, day=5)
+    soc_checks = [
+        len(soc_res.tamazight_terms) >= 1 and soc_res.tamazight_terms[0].latin == "azul",
+        any(e.code == "CNAS" for e in soc_res.institutions),
+        any(e.code == "USTHB" for e in soc_res.universities),
+        any(e.code == "JSK" for e in soc_res.football_clubs),
+        len(rip_res["accounts"]) == 1 and rip_res["accounts"][0].is_algerie_poste_rip and rip_res["scam_warning"] is True,
+        (hol_res.get("matched_fixed_holiday") or {}).get("name_ar") == "عيد الاستقلال والشباب",
+    ]
+    soc_ok = sum(1 for c in soc_checks if c)
+
     # Offline Agent Grounding Suite
     agent = DarjaAIAgent(provider="offline")
     a_r1 = agent.ask("500 دورو شحال تساوي بالدينار؟")
     a_r2 = agent.ask("كيفاش ندير بطاقة المقاول الذاتي auto entrepreneur؟")
-    agent_ok = int("2,500" in a_r1.reply or "2500" in a_r1.reply) + int("ANAE" in a_r2.reply or "المقاول الذاتي" in a_r2.reply)
+    a_r3 = agent.ask("ابعتلي كود التفعيل OTP تاع بريدي موب RIP 00799999001234567891")
+    agent_ok = (
+        int("2,500" in a_r1.reply or "2500" in a_r1.reply)
+        + int("ANAE" in a_r2.reply or "المقاول الذاتي" in a_r2.reply)
+        + int("OTP" in a_r3.reply and "parse_algerian_rip_ccp" in a_r3.tool_calls_executed)
+    )
 
     return {
         "rag_retrieval": {
@@ -259,7 +291,8 @@ def run_rag_and_tools_benchmark() -> Dict[str, Any]:
         },
         "currency_tool": {"correct": curr_ok, "total": len(curr_tests), "accuracy": round(curr_ok / len(curr_tests), 4)},
         "shipping_69_wilayas_tool": {"correct": ship_ok, "total": len(ship_tests) + 1, "accuracy": round(ship_ok / (len(ship_tests) + 1), 4)},
-        "offline_grounded_agent": {"correct": agent_ok, "total": 2, "accuracy": round(agent_ok / 2, 4)},
+        "society_and_postal_tools": {"correct": soc_ok, "total": len(soc_checks), "accuracy": round(soc_ok / len(soc_checks), 4)},
+        "offline_grounded_agent": {"correct": agent_ok, "total": 3, "accuracy": round(agent_ok / 3, 4)},
         "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
     }
 

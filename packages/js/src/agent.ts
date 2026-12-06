@@ -11,6 +11,12 @@ import { detectProfanity, censorProfanity } from './profanity';
 import { DarjaChat, ChatSlots } from './chat';
 import { searchAlgerianKnowledge } from './rag';
 import {
+  analyzeAlgerianSociety,
+  getAlgerianHolidays,
+  parseAlgerianRipCcp,
+  SocietyAnalysisResult,
+} from './society';
+import {
   convertAlgerianCurrency,
   estimateAlgerianShipping,
   lookupAlgerianAdminGuide,
@@ -66,6 +72,7 @@ export interface AgentContext {
   ragKnowledge?: Array<Record<string, any>>;
   fewShotExamples?: DialogueExample[];
   cultural?: CulturalAnalysisResult;
+  society?: SocietyAnalysisResult;
 }
 
 let _dialoguesCache: any[] | null = null;
@@ -165,6 +172,7 @@ export function buildAgentContext(message: string, storeName = 'Bazar El Djazair
   const sentiment = analyzeSentiment(rawMessage);
   const entities = extractEntities(rawMessage);
   const cultural = detectCulturalReferences(rawMessage);
+  const society = analyzeAlgerianSociety(rawMessage, true);
 
   let tone = 'PROFESSIONAL_HELPFUL';
   let toneInstruction = '🤝 الزبون يستفسر. أجب بوضوح وسرعة ومهنية جزائرية عفوية.';
@@ -267,6 +275,7 @@ export function buildAgentContext(message: string, storeName = 'Bazar El Djazair
     ragKnowledge,
     fewShotExamples: getFewShotDialogues(dialect.region, intent.intent, 2),
     cultural,
+    society,
   };
 }
 
@@ -298,6 +307,14 @@ export function formatAgentSystemPrompt(context: AgentContext): string {
   let culturalSection = '';
   if (context.cultural?.hasCulturalReference) {
     culturalSection = `\n[إشارات ثقافية وشعبية مرصودة في رسالة الزبون]:\n- الدلالات الشعبية: ${context.cultural.culturalSummary}\n👉 إرشاد الرد: أظهر فهماً ذكياً وتفاعلاً طيباً مع المثل الشعبي أو الأكلة أو المعلم المذكور بروح جزائرية أصيلة.\n`;
+  }
+
+  let societySection = '';
+  if (context.society?.hasSocietySignals) {
+    const scamNote = context.society.scamWarning
+      ? '\n🚨 تحذير أمني: لا تطلب ولا تقبل مشاركة رمز OTP أو الرقم السري لبطاقة الذهبية/بريدي موب!'
+      : '';
+    societySection = `\n[إشارات المجتمع الجزائري والبريد والأمازيغية]:\n- الملخص: ${context.society.summary}${scamNote}\n`;
   }
 
   const shippingEsts = facts.shippingEstimates || [];
@@ -334,7 +351,7 @@ export function formatAgentSystemPrompt(context: AgentContext): string {
 - شركات التوصيل: ${facts.deliveryCompanies.length > 0 ? facts.deliveryCompanies.join(', ') : 'غير محددة'}
 - نمط التوصيل: ${facts.deliveryMode || 'غير محدد'}
 - أرقام الهاتف: ${facts.phones.length > 0 ? facts.phones.join(', ') : 'غير متوفرة'}
-${commerceSection}${ragSection}${culturalSection}
+${commerceSection}${ragSection}${culturalSection}${societySection}
 ${fewShotsSection}
 [قواعد صارمة للرد]:
 1. تحدث بدارجة جزائرية عفوية ومحترمة (لا تستخدم فصحى معربة أو لهجات مشرقية إطلاقاً).
@@ -516,6 +533,51 @@ export function getOpenAiToolDefinitions(): Array<Record<string, unknown>> {
         },
       },
     },
+    {
+      type: 'function',
+      function: {
+        name: 'analyze_algerian_society',
+        description: 'Detect Algerian Tamazight terms, public institutions (CNAS, CASNOS, ANEM, CNRC, Sonelgaz, DGSN), universities, football clubs, and Algérie Poste RIP/CCP accounts with phishing warnings.',
+        parameters: {
+          type: 'object',
+          properties: {
+            text: { type: 'string', description: 'Algerian Arabic, Arabizi, French, or Tamazight message.' },
+            mask_postal: { type: 'boolean', description: 'Mask sensitive RIP/CCP digits (default false).' },
+          },
+          required: ['text'],
+        },
+      },
+    },
+    {
+      type: 'function',
+      function: {
+        name: 'parse_algerian_rip_ccp',
+        description: 'Extract and structurally validate 20-digit Algérie Poste RIP (00799999...) or CCP account + clé numbers, and detect BaridiMob/Edahabia OTP phishing risk.',
+        parameters: {
+          type: 'object',
+          properties: {
+            text: { type: 'string', description: 'Message containing a RIP, CCP number, or BaridiMob instructions.' },
+            mask: { type: 'boolean', description: 'Whether to mask sensitive account digits (default false).' },
+          },
+          required: ['text'],
+        },
+      },
+    },
+    {
+      type: 'function',
+      function: {
+        name: 'get_algerian_holidays',
+        description: 'Look up official Algerian fixed and religious public holidays, optionally checking a specific month and day.',
+        parameters: {
+          type: 'object',
+          properties: {
+            month: { type: 'integer', description: 'Optional Gregorian month (1-12).' },
+            day: { type: 'integer', description: 'Optional day of month (1-31).' },
+          },
+          required: [],
+        },
+      },
+    },
   ];
 }
 
@@ -659,6 +721,20 @@ export function executeAgentTool(name: string, args: Record<string, any> = {}): 
     return convertAlgerianCurrency(args.amount_or_text ?? '');
   }
 
+  if (name === 'analyze_algerian_society') {
+    return analyzeAlgerianSociety(String(args.text || ''), Boolean(args.mask_postal));
+  }
+
+  if (name === 'parse_algerian_rip_ccp') {
+    return parseAlgerianRipCcp(String(args.text || ''), Boolean(args.mask));
+  }
+
+  if (name === 'get_algerian_holidays') {
+    const month = args.month !== undefined && args.month !== null ? Number(args.month) : undefined;
+    const day = args.day !== undefined && args.day !== null ? Number(args.day) : undefined;
+    return getAlgerianHolidays(month, day);
+  }
+
   return { error: `Unknown darja-nlp tool: ${name}` };
 }
 
@@ -766,20 +842,25 @@ export class DarjaAIAgent {
     const ctx = buildAgentContext(message, this.storeName);
     let replyText = turn.reply;
     const executed: string[] = [];
-    if (!turn.escalation.needsEscalation && turn.intent !== 'ORDER_CONFIRMED' && turn.intent !== 'ORDER_SLOT_FILLING') {
-      const currencyConvs = ctx.groundedFacts.currencyConversions || [];
-      const shippingEsts = ctx.groundedFacts.shippingEstimates || [];
-      const ragDocs = ctx.ragKnowledge || [];
-      const low = message.toLowerCase();
-      if (currencyConvs.length > 0 && ['دورو', 'doro', 'سنتيم', 'centime', 'مليون', 'melyoun', 'تساوي', 'تسوى'].some((k) => low.includes(k))) {
-        replyText = String(currencyConvs[0].summary_ar || replyText);
-        executed.push('convert_algerian_currency');
-      } else if (shippingEsts.length > 0 && ['DELIVERY_INQUIRY', 'PRICE_INQUIRY'].includes(turn.intent)) {
-        replyText = String(shippingEsts[0].summary_ar || replyText);
-        executed.push('estimate_algerian_shipping');
-      } else if (ragDocs.length > 0 && Number(ragDocs[0].score || 0) >= 2.0) {
-        replyText = `${ragDocs[0].title}:\n${ragDocs[0].contentDarja}`;
-        executed.push('search_algerian_knowledge');
+    if (!turn.escalation.needsEscalation) {
+      if (ctx.society?.scamWarning) {
+        replyText = '⚠️ تنبيه أمني (بريدي موب / الذهبية): لا تشارك رمز OTP أو الرقم السري مع أي شخص؛ بريد الجزائر لا يطلبها أبداً عبر الرسائل أو الروابط.';
+        executed.push('parse_algerian_rip_ccp');
+      } else if (turn.intent !== 'ORDER_CONFIRMED' && turn.intent !== 'ORDER_SLOT_FILLING') {
+        const currencyConvs = ctx.groundedFacts.currencyConversions || [];
+        const shippingEsts = ctx.groundedFacts.shippingEstimates || [];
+        const ragDocs = ctx.ragKnowledge || [];
+        const low = message.toLowerCase();
+        if (currencyConvs.length > 0 && ['دورو', 'doro', 'سنتيم', 'centime', 'مليون', 'melyoun', 'تساوي', 'تسوى'].some((k) => low.includes(k))) {
+          replyText = String(currencyConvs[0].summary_ar || replyText);
+          executed.push('convert_algerian_currency');
+        } else if (shippingEsts.length > 0 && ['DELIVERY_INQUIRY', 'PRICE_INQUIRY'].includes(turn.intent)) {
+          replyText = String(shippingEsts[0].summary_ar || replyText);
+          executed.push('estimate_algerian_shipping');
+        } else if (ragDocs.length > 0 && Number(ragDocs[0].score || 0) >= 2.0) {
+          replyText = `${ragDocs[0].title}:\n${ragDocs[0].contentDarja}`;
+          executed.push('search_algerian_knowledge');
+        }
       }
     }
     this.conversationHistory.push({ role: 'user', content: message });

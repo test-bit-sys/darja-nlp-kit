@@ -126,33 +126,39 @@ export class DarjaRAG {
     for (const d of docs) this.addDocument(d);
   }
 
+  public addKbFile(kbPath: string): number {
+    if (!fs.existsSync(kbPath)) return 0;
+    const data = JSON.parse(fs.readFileSync(kbPath, 'utf-8'));
+    let added = 0;
+    for (const item of data.entries || []) {
+      const steps: string[] = item.steps || [];
+      const docsReq: string[] = item.documents_required || [];
+      const parts = [item.content_darja || '', item.content_ar || ''];
+      if (steps.length > 0) parts.push('الخطوات: ' + steps.join(' | '));
+      if (docsReq.length > 0) parts.push('الوثائق المطلوبة: ' + docsReq.join('، '));
+      this.addDocument({
+        docId: String(item.id || `ext_${added}`),
+        title: String(item.title_ar || item.title_fr || ''),
+        content: parts.filter(Boolean).join('\n'),
+        category: String(item.category || 'general'),
+        keywords: item.keywords || [],
+        metadata: {
+          titleFr: item.title_fr || '',
+          steps,
+          documentsRequired: docsReq,
+          officialNote: item.official_note || '',
+          contentDarja: item.content_darja || '',
+        },
+      });
+      added++;
+    }
+    return added;
+  }
+
   public static fromDefaultKB(): DarjaRAG {
     const rag = new DarjaRAG();
     const kbPath = path.join(__dirname, '..', 'data', 'dz_knowledge_kb.json');
-    if (fs.existsSync(kbPath)) {
-      const data = JSON.parse(fs.readFileSync(kbPath, 'utf-8'));
-      for (const item of data.entries || []) {
-        const steps: string[] = item.steps || [];
-        const docsReq: string[] = item.documents_required || [];
-        const parts = [item.content_darja || '', item.content_ar || ''];
-        if (steps.length > 0) parts.push('الخطوات: ' + steps.join(' | '));
-        if (docsReq.length > 0) parts.push('الوثائق المطلوبة: ' + docsReq.join('، '));
-        rag.addDocument({
-          docId: String(item.id || ''),
-          title: String(item.title_ar || item.title_fr || ''),
-          content: parts.filter(Boolean).join('\n'),
-          category: String(item.category || 'general'),
-          keywords: item.keywords || [],
-          metadata: {
-            titleFr: item.title_fr || '',
-            steps,
-            documentsRequired: docsReq,
-            officialNote: item.official_note || '',
-            contentDarja: item.content_darja || '',
-          },
-        });
-      }
-    }
+    rag.addKbFile(kbPath);
     return rag;
   }
 

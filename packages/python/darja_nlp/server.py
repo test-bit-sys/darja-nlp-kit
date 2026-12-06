@@ -7,9 +7,10 @@ from __future__ import annotations
 
 import json
 import sys
+from dataclasses import asdict
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from typing import Any, Dict
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from .normalizer import normalize
 from .arabizi import arabizi_to_arabic
@@ -33,6 +34,11 @@ from .profanity import detect_profanity, censor_profanity
 from .agent import build_agent_context, format_agent_system_prompt
 from .pipeline import analyze as run_pipeline_analyze
 from .rag import search_algerian_knowledge
+from .society import (
+    analyze_algerian_society,
+    get_algerian_holidays,
+    parse_algerian_rip_ccp,
+)
 from .tools_dz import (
     convert_algerian_currency,
     estimate_algerian_shipping,
@@ -98,12 +104,15 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
                     "POST /api/arabizi",
                     "POST /api/agent-context",
                     "POST /api/rag",
+                    "POST /api/society",
                     "POST /api/tools/shipping",
                     "POST /api/tools/currency",
                     "POST /api/tools/admin",
+                    "POST /api/tools/rip",
                     "GET  /api/wilayas",
                     "GET  /api/wilayas/<code_1_to_69>",
                     "GET  /api/culture",
+                    "GET  /api/holidays",
                     "GET  /api/memes",
                     "GET  /api/franco",
                 ],
@@ -154,6 +163,13 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
                     self._send_error(f"Wilaya {param} not found (must be 1-69)", 404)
             else:
                 self._send_error("Invalid wilaya code (expected integer 1-69)", 400)
+        elif path == "/api/holidays":
+            qs = parse_qs(parsed.query)
+            m_str = (qs.get("month") or [None])[0]
+            d_str = (qs.get("day") or [None])[0]
+            m = int(m_str) if m_str and str(m_str).lstrip("-").isdigit() else None
+            d = int(d_str) if d_str and str(d_str).lstrip("-").isdigit() else None
+            self._send_json(get_algerian_holidays(month=m, day=d))
         elif path == "/api/memes":
             self._send_json(get_memes_data())
         elif path == "/api/franco":
@@ -233,6 +249,27 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
                 self._send_error("Field 'query' or 'text' is required in JSON body")
                 return
             self._send_json(lookup_algerian_admin_guide(query, category=body.get("category"), top_k=int(body.get("top_k", 3))))
+            return
+
+        if path == "/api/society":
+            text_arg = str(body.get("text") or "").strip()
+            if not text_arg:
+                self._send_error("Field 'text' is required in JSON body")
+                return
+            soc = analyze_algerian_society(text_arg, mask_postal=bool(body.get("mask_postal", False)))
+            self._send_json(asdict(soc))
+            return
+
+        if path == "/api/tools/rip":
+            text_arg = str(body.get("text") or "").strip()
+            if not text_arg:
+                self._send_error("Field 'text' is required in JSON body")
+                return
+            rip = parse_algerian_rip_ccp(text_arg, mask=bool(body.get("mask", False)))
+            self._send_json({
+                "scam_warning": rip["scam_warning"],
+                "accounts": [asdict(a) for a in rip["accounts"]],
+            })
             return
 
         text = body.get("text", "")
@@ -423,6 +460,13 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
                 ],
                 "censored_text": censored,
             })
+        elif path == "/api/holidays":
+            qs = parse_qs(parsed.query)
+            m_str = (qs.get("month") or [None])[0]
+            d_str = (qs.get("day") or [None])[0]
+            m = int(m_str) if m_str and str(m_str).lstrip("-").isdigit() else None
+            d = int(d_str) if d_str and str(d_str).lstrip("-").isdigit() else None
+            self._send_json(get_algerian_holidays(month=m, day=d))
         elif path == "/api/memes":
             memes = detect_memes(text)
             self._send_json({

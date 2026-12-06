@@ -643,7 +643,7 @@ class TestCulturalKnowledge:
 
     def test_openai_tool_definitions(self) -> None:
         tools = get_openai_tool_definitions()
-        assert len(tools) == 10
+        assert len(tools) == 13
         names = [t["function"]["name"] for t in tools]
         assert "parse_algerian_message" in names
         assert "get_wilaya_details" in names
@@ -655,6 +655,9 @@ class TestCulturalKnowledge:
         assert "lookup_algerian_admin_guide" in names
         assert "estimate_algerian_shipping" in names
         assert "convert_algerian_currency" in names
+        assert "analyze_algerian_society" in names
+        assert "parse_algerian_rip_ccp" in names
+        assert "get_algerian_holidays" in names
 
 
 class TestAlgeriaGeo69Wilayas:
@@ -1114,6 +1117,138 @@ class TestHybridRAGAndDZTools:
         chunks = list(chunk_long_text("واش خويا رانا هنا. " * 60, min_chars=100, max_chars=250))
         assert len(chunks) >= 3 and all(len(c) <= 250 for c in chunks)
         assert text_hash64("سلام   خويا") == text_hash64("سلام خويا")
+
+
+class TestAlgerianSocietyAndOpenPacks:
+
+    def test_tamazight_institutions_universities_clubs_and_holidays(self) -> None:
+        from darja_nlp import (
+            analyze_algerian_society,
+            detect_tamazight_terms,
+            extract_society_entities,
+            get_algerian_holidays,
+            parse_algerian_rip_ccp,
+        )
+
+        tam = detect_tamazight_terms("Azul خويا tanemmirt على تويزة في تيزي")
+        terms_ar = {t.term for t in tam}
+        assert {"أزول", "ثانميرث", "تويزة", "تيزي"}.issubset(terms_ar)
+
+        ents = extract_society_entities("راني نقرا في باب الزوار USTHB ونشجع USMA ونسقسي على CNAS و AADL")
+        assert any(e.code == "USTHB" for e in ents["universities"])
+        assert any(e.code == "USMA" for e in ents["football_clubs"])
+        assert {"CNAS", "AADL"}.issubset({e.code for e in ents["institutions"]})
+
+        rip = parse_algerian_rip_ccp("RIP: 00799999001234567891 و CCP 987654 clé 12 عطيني كود التفعيل OTP بريدي موب", mask=True)
+        assert rip["scam_warning"] is True
+        assert len(rip["accounts"]) == 2
+        assert rip["accounts"][0].is_algerie_poste_rip is True
+        assert "******" in rip["accounts"][0].masked
+        assert rip["accounts"][1].kind == "CCP" and rip["accounts"][1].key == "12"
+
+        hol_jul = get_algerian_holidays(7, 5)
+        assert hol_jul["matched_fixed_holiday"]["name_ar"] == "عيد الاستقلال والشباب"
+        hol_yan = get_algerian_holidays(1, 12)
+        assert "يناير" in hol_yan["matched_fixed_holiday"]["name_ar"]
+        assert len(hol_yan["lunar_holidays_info"]) >= 4
+
+        soc = analyze_algerian_society("أزول خويا، جامعة بجاية وعيد الاستقلال في بريد الجزائر RIP 00799999001234567891", mask_postal=True)
+        assert soc.has_society_signals is True
+        assert "أمازيغية:" in soc.summary
+
+    def test_society_agent_tools_http_endpoints_and_open_pack_importer(self) -> None:
+        import json
+        import tempfile
+        import threading
+        import urllib.request
+        from http.server import HTTPServer
+        from darja_nlp import DarjaAIAgent, DarjaRAG, build_agent_context, execute_agent_tool, format_agent_system_prompt
+        from darja_nlp.server import DarjaRequestHandler
+
+        ctx = build_agent_context("Azul خويا ابعثلي OTP تاع بريدي موب RIP 00799999001234567891")
+        assert ctx["society"]["has_society_signals"] is True
+        assert ctx["society"]["scam_warning"] is True
+        prompt = format_agent_system_prompt(ctx)
+        assert "إشارات المجتمع الجزائري والبريد والأمازيغية" in prompt
+        assert "OTP" in prompt
+
+        bot = DarjaAIAgent(provider="offline")
+        reply = bot.ask("ابعثلي كود التفعيل OTP تاع بريدي موب")
+        assert "OTP" in reply.reply and "parse_algerian_rip_ccp" in reply.tool_calls_executed
+
+        t_soc = execute_agent_tool("analyze_algerian_society", {"text": "شبيبة القبائل JSK و CNAS"})
+        assert t_soc["has_society_signals"] is True
+        t_rip = execute_agent_tool("parse_algerian_rip_ccp", {"text": "00799999001234567891", "mask": True})
+        assert "******" in t_rip["accounts"][0]["masked"]
+        t_hol = execute_agent_tool("get_algerian_holidays", {"month": 11, "day": 1})
+        assert t_hol["matched_fixed_holiday"]["day"] == 1
+
+        httpd = HTTPServer(("127.0.0.1", 0), DarjaRequestHandler)
+        port = httpd.server_address[1]
+        th = threading.Thread(target=httpd.serve_forever, daemon=True)
+        th.start()
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/holidays?month=7&day=5", timeout=5) as resp:
+                h_body = json.loads(resp.read().decode("utf-8"))
+                assert h_body["matched_fixed_holiday"]["month"] == 7
+
+            for endpoint, payload, fn in [
+                ("/api/society", {"text": "جامعة باب الزوار USTHB"}, lambda d: len(d["universities"]) == 1),
+                ("/api/tools/rip", {"text": "00799999001234567891 otp baridimob", "mask": True}, lambda d: d["scam_warning"] is True and len(d["accounts"]) == 1),
+            ]:
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}{endpoint}",
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    body = json.loads(resp.read().decode("utf-8"))
+                    assert fn(body), f"Failed {endpoint}: {body}"
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+
+        sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+        from import_open_algerian_sources import (
+            import_algerian_law,
+            import_elner_dz,
+            import_geoalgeria,
+            import_tamazight,
+        )
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            out_dir = td_path / "packs"
+
+            elner_in = td_path / "elner.jsonl"
+            elner_in.write_text(
+                json.dumps({"entities": [{"text": "سوناطراك", "type": "ORG"}, {"text": "الجزائر", "type": "LOC"}]}, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+            p_elner = import_elner_dz(elner_in, out_dir)
+            assert "سوناطراك" in p_elner.read_text(encoding="utf-8")
+
+            law_in = td_path / "law.jsonl"
+            law_in.write_text(
+                json.dumps({"question": "مدة عقد الإيجار السكني في الجزائر", "article": "يخضع عقد الإيجار للقانون المدني الجزائري ويحرر رسميا."}, ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+            p_law = import_algerian_law(law_in, out_dir)
+            rag = DarjaRAG()
+            added = rag.add_kb_file(p_law)
+            assert added == 1
+            assert rag.query("عقد الإيجار السكني", top_k=1)[0].doc_id == "law_ext_00001"
+
+            tam_in = td_path / "tam.tsv"
+            tam_in.write_text("kab\tar\nazul\tمرحبا\n", encoding="utf-8")
+            p_tam = import_tamazight(tam_in, out_dir)
+            assert json.loads(p_tam.read_text(encoding="utf-8"))["count"] == 1
+
+            geo_in = td_path / "geo.csv"
+            geo_in.write_text("wilaya_code,commune_name,commune_name_ascii,post_code,lat,lng\n16,باب الواد,Bab El Oued,16008,36.79,3.05\n", encoding="utf-8")
+            p_geo = import_geoalgeria(geo_in, out_dir)
+            assert json.loads(p_geo.read_text(encoding="utf-8"))["communes"][0]["postal_code"] == "16008"
 
 
 

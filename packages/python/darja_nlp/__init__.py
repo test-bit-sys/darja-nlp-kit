@@ -105,6 +105,18 @@ from .benchmark import (
     run_llm_comparison_benchmark,
     run_full_benchmark,
 )
+from .society import (
+    TamazightMatch,
+    SocietyEntity,
+    PostalAccountMatch,
+    SocietyAnalysisResult,
+    get_society_data,
+    detect_tamazight_terms,
+    extract_society_entities,
+    parse_algerian_rip_ccp,
+    get_algerian_holidays,
+    analyze_algerian_society,
+)
 from .server import start_server
 
 __version__ = '1.0.0'
@@ -197,5 +209,15 @@ __all__ = [
     'run_rag_and_tools_benchmark',
     'run_llm_comparison_benchmark',
     'run_full_benchmark',
+    'TamazightMatch',
+    'SocietyEntity',
+    'PostalAccountMatch',
+    'SocietyAnalysisResult',
+    'get_society_data',
+    'detect_tamazight_terms',
+    'extract_society_entities',
+    'parse_algerian_rip_ccp',
+    'get_algerian_holidays',
+    'analyze_algerian_society',
     'start_server',
 ]

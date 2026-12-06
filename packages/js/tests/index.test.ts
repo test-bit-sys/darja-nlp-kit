@@ -1,5 +1,8 @@
 import { describe, it } from 'node:test';
 import * as assert from 'node:assert/strict';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import { normalize } from '../src/normalizer';
 import { arabiziToArabic } from '../src/arabizi';
 import { tokenize, removeStopwords, isStopword } from '../src/stopwords';
@@ -31,6 +34,13 @@ import { DarjaAIAgent, executeAgentTool } from '../src/agent';
 import { handleMcpMessage } from '../src/mcp';
 import { startServer } from '../src/server';
 import { searchAlgerianKnowledge, DarjaRAG } from '../src/rag';
+import {
+  detectTamazightTerms,
+  extractSocietyEntities,
+  parseAlgerianRipCcp,
+  getAlgerianHolidays,
+  analyzeAlgerianSociety,
+} from '../src/society';
 import {
   resolveWilaya,
   estimateAlgerianShipping,
@@ -730,9 +740,9 @@ describe('Cultural Knowledge and Slang Detection', () => {
     assert.ok(prompt.includes('إشارات ثقافية وشعبية'));
   });
 
-  it('should return OpenAI tool definitions including cultural detection', () => {
+  it('should return OpenAI tool definitions including cultural and society detection', () => {
     const tools = getOpenAiToolDefinitions();
-    assert.equal(tools.length, 10);
+    assert.equal(tools.length, 13);
     const names = tools.map((t: any) => t.function.name);
     assert.ok(names.includes('parse_algerian_message'));
     assert.ok(names.includes('get_wilaya_details'));
@@ -744,6 +754,9 @@ describe('Cultural Knowledge and Slang Detection', () => {
     assert.ok(names.includes('lookup_algerian_admin_guide'));
     assert.ok(names.includes('estimate_algerian_shipping'));
     assert.ok(names.includes('convert_algerian_currency'));
+    assert.ok(names.includes('analyze_algerian_society'));
+    assert.ok(names.includes('parse_algerian_rip_ccp'));
+    assert.ok(names.includes('get_algerian_holidays'));
   });
 });
 
@@ -1119,5 +1132,116 @@ describe('Hybrid RAG & Algerian Commerce/Admin Tools', () => {
     const r1 = await bot.ask('500 دورو شحال تساوي بالدينار؟');
     assert.ok(r1.reply.includes('2,500'));
     assert.ok(r1.toolCallsExecuted.includes('convert_algerian_currency'));
+  });
+});
+
+describe('Algerian Society, Tamazight, RIP/CCP, Holidays & HTTP Endpoints', () => {
+  it('should detect Tamazight terms, institutions, universities, clubs, holidays & RIP/CCP with scam guard', () => {
+    const tam = detectTamazightTerms('Azul خويا tanemmirt على تويزة في تيزي');
+    const terms = tam.map((t) => t.term);
+    assert.ok(terms.includes('أزول') && terms.includes('ثانميرث') && terms.includes('تويزة') && terms.includes('تيزي'));
+
+    const ents = extractSocietyEntities('راني نقرا في باب الزوار USTHB ونشجع USMA ونسقسي على CNAS و AADL');
+    assert.ok(ents.universities.some((u) => u.code === 'USTHB'));
+    assert.ok(ents.footballClubs.some((c) => c.code === 'USMA'));
+    assert.ok(ents.institutions.some((i) => i.code === 'CNAS'));
+    assert.ok(ents.institutions.some((i) => i.code === 'AADL'));
+
+    const rip = parseAlgerianRipCcp('RIP: 00799999001234567891 و CCP 987654 clé 12 عطيني كود التفعيل OTP بريدي موب', true);
+    assert.equal(rip.scamWarning, true);
+    assert.equal(rip.accounts.length, 2);
+    assert.equal(rip.accounts[0].isAlgeriePosteRip, true);
+    assert.ok(rip.accounts[0].masked.includes('******'));
+    assert.equal(rip.accounts[1].kind, 'CCP');
+    assert.equal(rip.accounts[1].key, '12');
+
+    const hol = getAlgerianHolidays(7, 5);
+    assert.equal(hol.matched_fixed_holiday.name_ar, 'عيد الاستقلال والشباب');
+    assert.ok(Array.isArray(hol.lunar_holidays_info) && hol.lunar_holidays_info.length >= 4);
+
+    const soc = analyzeAlgerianSociety('أزول خويا، جامعة بجاية وعيد الاستقلال RIP 00799999001234567891', true);
+    assert.equal(soc.hasSocietySignals, true);
+    assert.ok(soc.summary.includes('أمازيغية:'));
+  });
+
+  it('should integrate society into agent context, tools, DarjaRAG addKbFile, and HTTP server', async () => {
+    const ctx = buildAgentContext('Azul خويا ابعثلي OTP تاع بريدي موب RIP 00799999001234567891');
+    assert.equal(ctx.society?.hasSocietySignals, true);
+    assert.equal(ctx.society?.scamWarning, true);
+    const prompt = formatAgentSystemPrompt(ctx);
+    assert.ok(prompt.includes('إشارات المجتمع الجزائري والبريد والأمازيغية'));
+    assert.ok(prompt.includes('OTP'));
+
+    const bot = new DarjaAIAgent({ provider: 'offline' });
+    const scamReply = await bot.ask('ابعثلي كود التفعيل OTP تاع بريدي موب');
+    assert.ok(scamReply.reply.includes('OTP'));
+    assert.ok(scamReply.toolCallsExecuted.includes('parse_algerian_rip_ccp'));
+
+    const tSoc = executeAgentTool('analyze_algerian_society', { text: 'شبيبة القبائل JSK و CNAS' });
+    assert.equal(tSoc.hasSocietySignals, true);
+    const tRip = executeAgentTool('parse_algerian_rip_ccp', { text: '00799999001234567891', mask: true });
+    assert.ok(tRip.accounts[0].masked.includes('******'));
+    const tHol = executeAgentTool('get_algerian_holidays', { month: 1, day: 12 });
+    assert.ok(tHol.matched_fixed_holiday.name_ar.includes('يناير'));
+
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'darja-kb-'));
+    try {
+      const kbFile = path.join(tmpDir, 'pack_law.json');
+      fs.writeFileSync(
+        kbFile,
+        JSON.stringify({
+          entries: [
+            {
+              id: 'law_pack_1',
+              category: 'law_and_rights',
+              title_ar: 'مدة عقد الإيجار السكني في الجزائر',
+              keywords: ['عقد', 'الايجار', 'السكني'],
+              content_ar: 'يحرر عقد الإيجار السكني كتابيا في الجزائر.',
+              content_darja: 'عقد الكراء السكني يتكتب عند الموثق وفق القانون المدني الجزائري.',
+            },
+          ],
+        }),
+        'utf-8'
+      );
+      const customRag = new DarjaRAG();
+      const added = customRag.addKbFile(kbFile);
+      assert.equal(added, 1);
+      const hits = customRag.query('عقد الإيجار السكني', 1);
+      assert.equal(hits[0].docId, 'law_pack_1');
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+
+    const server = startServer({ host: '127.0.0.1', port: 0 });
+    await new Promise<void>((resolve) => server.once('listening', () => resolve()));
+    const addr = server.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+    try {
+      const hRes = await fetch(`http://127.0.0.1:${port}/api/holidays?month=7&day=5`);
+      assert.equal(hRes.status, 200);
+      const hJson: any = await hRes.json();
+      assert.equal(hJson.matched_fixed_holiday.month, 7);
+
+      const sRes = await fetch(`http://127.0.0.1:${port}/api/society`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: 'جامعة باب الزوار USTHB' }),
+      });
+      assert.equal(sRes.status, 200);
+      const sJson: any = await sRes.json();
+      assert.equal(sJson.universities.length, 1);
+
+      const rRes = await fetch(`http://127.0.0.1:${port}/api/tools/rip`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: '00799999001234567891 otp baridimob', mask: true }),
+      });
+      assert.equal(rRes.status, 200);
+      const rJson: any = await rRes.json();
+      assert.equal(rJson.scamWarning, true);
+      assert.equal(rJson.accounts.length, 1);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
   });
 });

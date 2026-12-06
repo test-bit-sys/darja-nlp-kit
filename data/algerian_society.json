@@ -1,0 +1,78 @@
+{
+  "version": "1.0.0",
+  "description": "Structured Algerian Society Pack: Tamazight/Kabyle/Chaoui terms, major Algerian institutions, universities, football clubs, media, transport, and national holidays.",
+  "tamazight_terms": [
+    {"term": "أزول", "latin": "azul", "variant": "Kabyle/Pan-Amazigh", "meaning_ar": "مرحباً / تحية السلام الأمازيغية", "category": "greeting"},
+    {"term": "ثانميرث", "latin": "tanemmirt", "variant": "Kabyle/Tamazight", "meaning_ar": "شكراً جزيلاً", "category": "gratitude"},
+    {"term": "أسقاس أمقاز", "latin": "assegas ameggaz", "variant": "Pan-Amazigh", "meaning_ar": "سنة سعيدة (تقال في يناير)", "category": "celebration"},
+    {"term": "يناير", "latin": "yennayer", "variant": "Pan-Amazigh", "meaning_ar": "رأس السنة الأمازيغية (12 جانفي)", "category": "holiday"},
+    {"term": "أماشاهو", "latin": "amachahu", "variant": "Kabyle", "meaning_ar": "بداية حكاية شعبية (كان يا ما كان)", "category": "folklore"},
+    {"term": "ثامورث", "latin": "tamurt", "variant": "Kabyle", "meaning_ar": "الوطن / الأرض / البلدة", "category": "society"},
+    {"term": "أقشيش", "latin": "aqchich", "variant": "Kabyle", "meaning_ar": "الولد / الشاب", "category": "people"},
+    {"term": "ثاقشيشت", "latin": "taqchicht", "variant": "Kabyle", "meaning_ar": "البنت / الفتاة", "category": "people"},
+    {"term": "تليلي", "latin": "tilelli", "variant": "Pan-Amazigh", "meaning_ar": "الحرية", "category": "values"},
+    {"term": "أدرار", "latin": "adrar", "variant": "Pan-Amazigh", "meaning_ar": "الجبل (ومنها اسم ولاية أدرار)", "category": "geography"},
+    {"term": "تيزي", "latin": "tizi", "variant": "Kabyle/Tamazight", "meaning_ar": "الممر الجبلي / الفج", "category": "geography"},
+    {"term": "أفوس", "latin": "afus", "variant": "Pan-Amazigh", "meaning_ar": "اليد / التعاون (تيزويزا)", "category": "society"},
+    {"term": "تويزة", "latin": "twiza", "variant": "Pan-Algerian", "meaning_ar": "العمل التطوعي الجماعي والتعاون بين الجيران", "category": "values"},
+    {"term": "أغغوم", "latin": "aghrom", "variant": "Kabyle/Chaoui", "meaning_ar": "الخبز التقليدي / الكسرة", "category": "gastronomy"},
+    {"term": "أشواي", "latin": "achawi", "variant": "Chaoui", "meaning_ar": "شاوي / من منطقة الأوراس", "category": "identity"},
+    {"term": "أرغو", "latin": "arghu", "variant": "Tuareg", "meaning_ar": "الشاي الصحراوي / التحية التارقية", "category": "gastronomy"},
+    {"term": "أميغ", "latin": "amigh", "variant": "Kabyle", "meaning_ar": "صديق / رفيق", "category": "people"},
+    {"term": "إيمو", "latin": "imou", "variant": "Kabyle", "meaning_ar": "الأم / الوالدة (يما)", "category": "family"}
+  ],
+  "institutions": [
+    {"code": "SONATRACH", "name_ar": "سوناطراك", "aliases": ["sonatrach", "سوناطراك"], "sector": "energy", "description": "المؤسسة الوطنية للمحروقات في الجزائر"},
+    {"code": "SONELGAZ", "name_ar": "سونلغاز", "aliases": ["sonelgaz", "سونلغاز", "سونلغز"], "sector": "energy_utilities", "description": "الشركة الجزائرية للكهرباء والغاز (طوارئ: 3303)"},
+    {"code": "ALGERIE_POSTE", "name_ar": "بريد الجزائر", "aliases": ["algerie poste", "بريد الجزائر", "لابوسط", "la poste", "ccp", "baridimob"], "sector": "postal_finance", "description": "مؤسسة بريد الجزائر للحوالات والبطاقة الذهبية وبريدي موب (1530)"},
+    {"code": "ALGERIE_TELECOM", "name_ar": "اتصالات الجزائر", "aliases": ["algerie telecom", "اتصالات الجزائر", "ايدوم", "idoom"], "sector": "telecom", "description": "مزود الإنترنت والهاتف الثابت العمومي في الجزائر (12)"},
+    {"code": "CNAS", "name_ar": "كناس (الضمان الاجتماعي للأجراء)", "aliases": ["cnas", "كناس"], "sector": "social_security", "description": "الصندوق الوطني للتأمينات الاجتماعية للعمال الأجراء"},
+    {"code": "CASNOS", "name_ar": "كاسنوس (الضمان الاجتماعي لغير الأجراء)", "aliases": ["casnos", "كاسنوس"], "sector": "social_security", "description": "الصندوق الوطني للضمان الاجتماعي لغير الأجراء (التجار والمقاولين)"},
+    {"code": "CNRC", "name_ar": "المركز الوطني للسجل التجاري", "aliases": ["cnrc", "سجل كوم", "sidjilcom"], "sector": "commerce", "description": "هيئة تسجيل الأنشطة التجارية والشركات والتجارة الإلكترونية"},
+    {"code": "ANEM", "name_ar": "الوكالة الوطنية للتشغيل", "aliases": ["anem", "لانام", "wassit", "منحة البطالة"], "sector": "employment", "description": "مرفق التشغيل العمومي ومنصة وسيط ومنحة البطالة"},
+    {"code": "ANAE", "name_ar": "الوكالة الوطنية للمقاول الذاتي", "aliases": ["anae", "المقاول الذاتي", "auto-entrepreneur"], "sector": "entrepreneurship", "description": "الهيئة المانحة لبطاقة المقاول الذاتي للعمل الحر"},
+    {"code": "AADL", "name_ar": "وكالة عدل", "aliases": ["aadl", "عدل"], "sector": "housing", "description": "الوكالة الوطنية لتحسين السكن وتطويره (برنامج البيع بالإيجار)"},
+    {"code": "ONOU", "name_ar": "الديوان الوطني للخدمات الجامعية", "aliases": ["onou", "الخدمات الجامعية", "progres"], "sector": "education", "description": "هيئة الإقامة والنقل والإطعام والمنحة للطلبة الجامعيين"},
+    {"code": "SNTF", "name_ar": "الشركة الوطنية للنقل بالسكك الحديدية", "aliases": ["sntf", "القطار", "التيران"], "sector": "transport", "description": "شبكة القطارات الوطنية بين الولايات والضواحي"},
+    {"code": "AIR_ALGERIE", "name_ar": "الخطوط الجوية الجزائرية", "aliases": ["air algerie", "الجوية الجزائرية"], "sector": "aviation", "description": "شركة الطيران الوطنية للرحلات الداخلية والدولية"},
+    {"code": "DGI", "name_ar": "المديرية العامة للضرائب", "aliases": ["dgi", "الضرائب", "ليزانبو", "impots"], "sector": "tax", "description": "إدارة الضرائب ورقم التعريف الجبائي NIF ونظام IFU"}
+  ],
+  "universities": [
+    {"code": "USTHB", "name_ar": "جامعة هواري بومدين للعلوم والتكنولوجيا (باب الزوار)", "aliases": ["usthb", "باب الزوار", "bab ezzouar"], "wilaya_code": 16},
+    {"code": "UNIV_ALGER", "name_ar": "جامعة الجزائر (1، 2، 3)", "aliases": ["جامعة الجزائر", "بوزريعة", "بن عكنون", "دالي ابراهيم"], "wilaya_code": 16},
+    {"code": "UMMTO", "name_ar": "جامعة مولود معمري تيزي وزو", "aliases": ["ummto", "مولود معمري", "جامعة تيزي وزو"], "wilaya_code": 15},
+    {"code": "ORAN_UNIV", "name_ar": "جامعة وهران (1/2) وجامعة العلوم والتكنولوجيا USTO", "aliases": ["usto", "جامعة وهران", "السانية"], "wilaya_code": 31},
+    {"code": "CONSTANTINE_UNIV", "name_ar": "جامعات قسنطينة (الإخوة منتوري 1، عبد الحميد مهري 2، صالح بوبنيدر 3)", "aliases": ["منتوري", "جامعة قسنطينة", "علي منجلي"], "wilaya_code": 25},
+    {"code": "UFAS_SETIF", "name_ar": "جامعة فرحات عباس سطيف 1 و 2", "aliases": ["فرحات عباس", "جامعة سطيف", "الباز"], "wilaya_code": 19},
+    {"code": "UABT_TLEMCEN", "name_ar": "جامعة أبو بكر بلقايد تلمسان", "aliases": ["ابو بكر بلقايد", "جامعة تلمسان"], "wilaya_code": 13},
+    {"code": "UBMA_ANNABA", "name_ar": "جامعة باجي مختار عنابة", "aliases": ["باجي مختار", "جامعة عنابة", "سيدي عمار"], "wilaya_code": 23},
+    {"code": "UKMO_OUARGLA", "name_ar": "جامعة قاصدي مرباح ورقلة", "aliases": ["قاصدي مرباح", "جامعة ورقلة"], "wilaya_code": 30},
+    {"code": "UAMB_BEJAIA", "name_ar": "جامعة عبد الرحمن ميرة بجاية", "aliases": ["عبد الرحمن ميرة", "جامعة بجاية", "تارقة اوزمور"], "wilaya_code": 6},
+    {"code": "ESI_ALGER", "name_ar": "المدرسة الوطنية العليا للإعلام الآلي (ESI)", "aliases": ["esi", "وادي السمار", "الاعلام الالي"], "wilaya_code": 16}
+  ],
+  "football_clubs": [
+    {"code": "EN_DZ", "name_ar": "المنتخب الوطني الجزائري (الخضر)", "aliases": ["الخضر", "محاربي الصحراء", "المنتخب الوطني", "les verts", "fennecs"], "wilaya_code": 16},
+    {"code": "MCA", "name_ar": "مولودية الجزائر", "aliases": ["mca", "مولودية الجزائر", "الشناوة", "mouloudia"], "wilaya_code": 16},
+    {"code": "USMA", "name_ar": "اتحاد الجزائر", "aliases": ["usma", "اتحاد العاصمة", "لياسما", "سوسطارة"], "wilaya_code": 16},
+    {"code": "CRB", "name_ar": "شباب بلوزداد", "aliases": ["crb", "شباب بلوزداد", "السياربي", "بلوزداد"], "wilaya_code": 16},
+    {"code": "JSK", "name_ar": "شبيبة القبائل", "aliases": ["jsk", "شبيبة القبائل", "الجياسكا", "الكناري"], "wilaya_code": 15},
+    {"code": "ESS", "name_ar": "وفاق سطيف", "aliases": ["ess", "وفاق سطيف", "النسر الاسود"], "wilaya_code": 19},
+    {"code": "CSC", "name_ar": "شباب قسنطينة", "aliases": ["csc", "شباب قسنطينة", "السنافر"], "wilaya_code": 25},
+    {"code": "MCO", "name_ar": "مولودية وهران", "aliases": ["mco", "مولودية وهران", "الحمراوة"], "wilaya_code": 31},
+    {"code": "JSS", "name_ar": "شبيبة الساورة", "aliases": ["jss", "شبيبة الساورة"], "wilaya_code": 8}
+  ],
+  "fixed_holidays": [
+    {"month": 1, "day": 1, "name_ar": "رأس السنة الميلادية", "name_fr": "Jour de l'An", "type": "civil"},
+    {"month": 1, "day": 12, "name_ar": "رأس السنة الأمازيغية (يناير)", "name_fr": "Yennayer (Nouvel An Amazigh)", "type": "national_cultural"},
+    {"month": 5, "day": 1, "name_ar": "عيد العمال", "name_fr": "Fête du Travail", "type": "civil"},
+    {"month": 7, "day": 5, "name_ar": "عيد الاستقلال والشباب", "name_fr": "Fête de l'Indépendance et de la Jeunesse", "type": "national"},
+    {"month": 11, "day": 1, "name_ar": "عيد الثورة التحريرية", "name_fr": "Anniversaire de la Révolution", "type": "national"}
+  ],
+  "lunar_holidays_info": [
+    {"name_ar": "أول محرم (رأس السنة الهجرية)", "type": "religious", "note": "يتبع التقويم الهجري والرؤية الشرعية الرسمية"},
+    {"name_ar": "عاشوراء (10 محرم)", "type": "religious", "note": "عطلة رسمية وعادات عائلية وتكافلية في الجزائر"},
+    {"name_ar": "المولد النبوي الشريف (12 ربيع الأول)", "type": "religious", "note": "عطلة رسمية وعادات احتفالية تقليدية كالطمينة"},
+    {"name_ar": "عيد الفطر المبارك", "type": "religious", "note": "عطلة رسمية لمدة يومين إلى ثلاثة أيام مع توقف أغلب شركات الشحن"},
+    {"name_ar": "عيد الأضحى المبارك", "type": "religious", "note": "عطلة رسمية لمدة يومين إلى ثلاثة أيام مع توقف الشحن والإدارات"}
+  ]
+}

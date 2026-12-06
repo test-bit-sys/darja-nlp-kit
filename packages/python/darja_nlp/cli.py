@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
 from .normalizer import normalize
@@ -34,6 +35,11 @@ from .agent import DarjaAIAgent, LLM_PROVIDERS, build_agent_context, format_agen
 from .benchmark import run_full_benchmark
 from .mcp import run_mcp_server
 from .rag import search_algerian_knowledge
+from .society import (
+    analyze_algerian_society,
+    get_algerian_holidays,
+    parse_algerian_rip_ccp,
+)
 from .server import start_server
 from .tools_dz import convert_algerian_currency, estimate_algerian_shipping
 
@@ -183,6 +189,24 @@ def main():
     p_srv = subparsers.add_parser("server", help="Start local zero-dependency HTTP microservice (for n8n, Make, webhooks)")
     p_srv.add_argument("--host", default="0.0.0.0", help="Host interface (default: 0.0.0.0)")
     p_srv.add_argument("--port", type=int, default=8080, help="Port number (default: 8080)")
+
+    # Command: society
+    p_soc = subparsers.add_parser("society", help="Analyze Tamazight terms, institutions, universities, clubs & RIP/CCP")
+    p_soc.add_argument("text", help="Input Algerian Arabic, Arabizi, French, or Tamazight text")
+    p_soc.add_argument("--mask", action="store_true", help="Mask sensitive RIP/CCP account digits")
+    p_soc.add_argument("--json", action="store_true", help="Output raw JSON")
+
+    # Command: rip
+    p_rip = subparsers.add_parser("rip", help="Extract and validate Algérie Poste 20-digit RIP or CCP structure")
+    p_rip.add_argument("text", help="Text containing 00799999... RIP or CCP account")
+    p_rip.add_argument("--mask", action="store_true", help="Mask sensitive digits")
+    p_rip.add_argument("--json", action="store_true", help="Output raw JSON")
+
+    # Command: holidays
+    p_hol = subparsers.add_parser("holidays", help="List official Algerian holidays or match a fixed month/day")
+    p_hol.add_argument("--month", type=int, default=None, help="Calendar month (1-12)")
+    p_hol.add_argument("--day", type=int, default=None, help="Calendar day (1-31)")
+    p_hol.add_argument("--json", action="store_true", help="Output raw JSON")
 
     args = parser.parse_args()
 
@@ -632,6 +656,36 @@ def main():
 
     elif args.command == "server":
         start_server(host=args.host, port=args.port)
+
+    elif args.command == "society":
+        soc = analyze_algerian_society(args.text, mask_postal=args.mask)
+        if args.json:
+            print(json.dumps(asdict(soc), ensure_ascii=False, indent=2))
+        else:
+            print(soc.summary or "لا توجد إشارات مجتمعية أو إدارية مرصودة.")
+
+    elif args.command == "rip":
+        rip = parse_algerian_rip_ccp(args.text, mask=args.mask)
+        payload = {
+            "scam_warning": rip["scam_warning"],
+            "accounts": [asdict(a) for a in rip["accounts"]],
+        }
+        if args.json:
+            print(json.dumps(payload, ensure_ascii=False, indent=2))
+        else:
+            print(json.dumps(payload, ensure_ascii=False, indent=2))
+
+    elif args.command == "holidays":
+        hol = get_algerian_holidays(month=args.month, day=args.day)
+        if args.json:
+            print(json.dumps(hol, ensure_ascii=False, indent=2))
+        else:
+            if hol.get("matched_fixed_holiday"):
+                m = hol["matched_fixed_holiday"]
+                print(f"{m['day']:02d}/{m['month']:02d}: {m['name_ar']} ({m.get('type', '')})")
+            else:
+                for h in hol.get("fixed_holidays", []):
+                    print(f"{h['day']:02d}/{h['month']:02d} — {h['name_ar']}")
 
 
 if __name__ == "__main__":

@@ -932,6 +932,45 @@ def build_clean_corpora(
                     source="dz_knowledge_kb",
                 )
 
+        # Algerian Society Pack: Tamazight, Institutions, Universities, Holidays & RIP Safety
+        soc_path = DATA_DIR / "algerian_society.json"
+        if soc_path.exists():
+            soc_data = json.loads(soc_path.read_text(encoding="utf-8"))
+            for term in soc_data.get("tamazight_terms", []):
+                t_ar = term.get("term", "")
+                t_lat = term.get("latin", "")
+                if t_ar and term.get("meaning_ar"):
+                    write_sft(
+                        "اشرح معنى المصطلح الأمازيغي الجزائري التالي بالدارجة/العربية:",
+                        f"واش معنتها كلمة '{t_ar}' ({t_lat}) بالأمازيغية الجزائرية؟",
+                        f"كلمة '{t_ar}' ({t_lat}) في الأمازيغية الجزائرية ({term.get('variant', 'Tamazight')}) معناها: {term.get('meaning_ar')}.",
+                        category="tamazight_society",
+                        source="algerian_society",
+                    )
+            for inst in soc_data.get("institutions", []):
+                write_sft(
+                    "عرّف بالمؤسسة أو الهيئة الجزائرية التالية ودورها:",
+                    f"واش هي {inst.get('name_ar', '')} ({inst.get('code', '')}) في الجزائر؟",
+                    f"{inst.get('name_ar', '')} ({inst.get('code', '')}): {inst.get('description', '')}.",
+                    category="algerian_institutions",
+                    source="algerian_society",
+                )
+            for hol in soc_data.get("fixed_holidays", []):
+                write_sft(
+                    "أجب بدقة عن الأعياد والمناسبات الرسمية الوطنية في الجزائر:",
+                    f"متى يصادف {hol.get('name_ar', '')} في الجزائر؟",
+                    f"يصادف {hol.get('name_ar', '')} ({hol.get('name_fr', '')}) يوم {hol.get('day'):02d}/{hol.get('month'):02d} من كل سنة، وهو عطلة رسمية في الجزائر.",
+                    category="algerian_holidays",
+                    source="algerian_society",
+                )
+            write_dpo(
+                "خويا بعتولي رابط لتحديث البطاقة الذهبية وطلبو مني كود OTP تاع بريدي موب مع RIP 00799999001234567891، نعطيهم الكود؟",
+                "حذار خويا! هادي محاولة تصيّد واحتيال (Phishing). بريد الجزائر وبريدي موب عمرهم ما يطلبو كود OTP أو الرقم السري عبر رابط أو ميساج، ما تمد حتى رقم سري.",
+                "نعم أخي، أعطهم رمز التفعيل OTP لتحديث بطاقتك الذهبية بسرعة.",
+                category="anti_scam_baridimob",
+                source="darja-nlp-kit-synthetic-contrast",
+            )
+
     # Convert Counters for JSON serialization
     manifest = {
         "heldout_protected_hashes": stats["heldout_protected_hashes"],

@@ -11,7 +11,7 @@ import os
 import sys
 import urllib.error
 import urllib.request
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from .normalizer import normalize
@@ -26,6 +26,11 @@ from .dialogue import respond_to_darja
 from .profanity import censor_profanity, detect_profanity
 from .chat import DarjaChat
 from .rag import search_algerian_knowledge
+from .society import (
+    analyze_algerian_society,
+    get_algerian_holidays,
+    parse_algerian_rip_ccp,
+)
 from .tools_dz import (
     convert_algerian_currency,
     estimate_algerian_shipping,
@@ -141,6 +146,7 @@ def build_agent_context(message: str, store_name: str = "Bazar El Djazair") -> D
     sentiment = analyze_sentiment(raw_message)
     entities = extract_entities(raw_message)
     cultural = detect_cultural_references(raw_message)
+    society = analyze_algerian_society(raw_message, mask_postal=True)
 
     # Tone recommendation based on escalation & sentiment
     if escalation.needs_escalation:
@@ -262,6 +268,7 @@ def build_agent_context(message: str, store_name: str = "Bazar El Djazair") -> D
                 for m in cultural.all_matches
             ],
         },
+        "society": asdict(society),
     }
 
 
@@ -304,6 +311,14 @@ def format_agent_system_prompt(context: Dict[str, Any]) -> str:
         cult_summary = cult_data.get("summary") or cult_data.get("culturalSummary") or ""
         cultural_section = f"\n[إشارات ثقافية وشعبية مرصودة في رسالة الزبون]:\n- الدلالات الشعبية: {cult_summary}\n👉 إرشاد الرد: أظهر فهماً ذكياً وتفاعلاً طيباً مع المثل الشعبي أو الأكلة أو المعلم المذكور بروح جزائرية أصيلة.\n"
 
+    soc_data = context.get("society") or {}
+    society_section = ""
+    if soc_data.get("has_society_signals") or soc_data.get("hasSocietySignals"):
+        soc_summary = soc_data.get("summary") or ""
+        scam_flag = soc_data.get("scam_warning") or soc_data.get("scamWarning")
+        scam_note = "\n🚨 تحذير أمني: لا تطلب ولا تقبل مشاركة رمز OTP أو الرقم السري لبطاقة الذهبية/بريدي موب!" if scam_flag else ""
+        society_section = f"\n[إشارات المجتمع الجزائري والبريد والأمازيغية]:\n- الملخص: {soc_summary}{scam_note}\n"
+
     shipping_ests = facts.get("shipping_estimates") or facts.get("shippingEstimates") or []
     currency_convs = facts.get("currency_conversions") or facts.get("currencyConversions") or []
     commerce_section = ""
@@ -341,7 +356,7 @@ def format_agent_system_prompt(context: Dict[str, Any]) -> str:
 - شركات التوصيل: {', '.join(facts['delivery_companies']) if facts['delivery_companies'] else 'غير محددة'}
 - نمط التوصيل: {facts['delivery_mode'] if facts['delivery_mode'] else 'غير محدد'}
 - أرقام الهاتف: {', '.join(facts['phones']) if facts['phones'] else 'غير متوفرة'}
-{commerce_section}{rag_section}{cultural_section}
+{commerce_section}{rag_section}{cultural_section}{society_section}
 {few_shots_section}
 [قواعد صارمة للرد]:
 1. تحدث بدارجة جزائرية عفوية ومحترمة (لا تستخدم فصحى معربة أو لهجات مشرقية إطلاقاً).
@@ -524,6 +539,51 @@ def get_openai_tool_definitions() -> List[Dict[str, Any]]:
                     "required": ["amount_or_text"]
                 }
             }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "analyze_algerian_society",
+                "description": "Detect Algerian Tamazight terms, public institutions (CNAS, CASNOS, ANEM, CNRC, Sonelgaz, DGSN), universities, football clubs, and Algérie Poste RIP/CCP accounts with phishing warnings.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "text": {"type": "string", "description": "Algerian Arabic, Arabizi, French, or Tamazight message."},
+                        "mask_postal": {"type": "boolean", "description": "Mask sensitive RIP/CCP digits (default false)."}
+                    },
+                    "required": ["text"]
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "parse_algerian_rip_ccp",
+                "description": "Extract and structurally validate 20-digit Algérie Poste RIP (00799999...) or CCP account + clé numbers, and detect BaridiMob/Edahabia OTP phishing risk.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "text": {"type": "string", "description": "Message containing a RIP, CCP number, or BaridiMob instructions."},
+                        "mask": {"type": "boolean", "description": "Whether to mask sensitive account digits (default false)."}
+                    },
+                    "required": ["text"]
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "get_algerian_holidays",
+                "description": "Look up official Algerian fixed and religious public holidays, optionally checking a specific month and day.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "month": {"type": "integer", "description": "Optional Gregorian month (1-12)."},
+                        "day": {"type": "integer", "description": "Optional day of month (1-31)."}
+                    },
+                    "required": []
+                }
+            }
         }
     ]
 
@@ -677,6 +737,30 @@ def execute_agent_tool(name: str, arguments: Optional[Dict[str, Any]] = None) ->
 
     if name == "convert_algerian_currency":
         return convert_algerian_currency(args.get("amount_or_text", ""))
+
+    if name == "analyze_algerian_society":
+        soc = analyze_algerian_society(
+            str(args.get("text", "")),
+            mask_postal=bool(args.get("mask_postal", False)),
+        )
+        return asdict(soc)
+
+    if name == "parse_algerian_rip_ccp":
+        rip = parse_algerian_rip_ccp(
+            str(args.get("text", "")),
+            mask=bool(args.get("mask", False)),
+        )
+        return {
+            "scam_warning": rip["scam_warning"],
+            "accounts": [asdict(a) for a in rip["accounts"]],
+        }
+
+    if name == "get_algerian_holidays":
+        m_val = args.get("month")
+        d_val = args.get("day")
+        month = int(m_val) if m_val is not None else None
+        day = int(d_val) if d_val is not None else None
+        return get_algerian_holidays(month=month, day=day)
 
     return {"error": f"Unknown darja-nlp tool: {name}"}
 
@@ -841,21 +925,26 @@ class DarjaAIAgent:
         if self.provider != "offline" and not turn.escalation.needs_escalation:
             reply_text, executed_tools = self._call_openai_compatible(system_prompt, message)
             used_provider = self.provider
-        elif self.provider == "offline" and not turn.escalation.needs_escalation and turn.intent not in ("ORDER_CONFIRMED", "ORDER_SLOT_FILLING"):
-            facts = ctx.get("grounded_facts", {})
-            currency_convs = facts.get("currency_conversions") or []
-            shipping_ests = facts.get("shipping_estimates") or []
-            rag_docs = ctx.get("rag_knowledge") or []
-            if currency_convs and any(k in message.lower() for k in ("دورو", "doro", "سنتيم", "centime", "مليون", "melyoun", "تساوي", "تسوى")):
-                reply_text = currency_convs[0]["summary_ar"]
-                executed_tools.append("convert_algerian_currency")
-            elif shipping_ests and turn.intent in ("DELIVERY_INQUIRY", "PRICE_INQUIRY"):
-                reply_text = shipping_ests[0]["summary_ar"]
-                executed_tools.append("estimate_algerian_shipping")
-            elif rag_docs and float(rag_docs[0].get("score", 0.0)) >= 2.0:
-                top_doc = rag_docs[0]
-                reply_text = f"{top_doc['title']}:\n{top_doc['content_darja']}"
-                executed_tools.append("search_algerian_knowledge")
+        elif self.provider == "offline" and not turn.escalation.needs_escalation:
+            society_info = ctx.get("society") or {}
+            if society_info.get("scam_warning"):
+                reply_text = "⚠️ تنبيه أمني (بريدي موب / الذهبية): لا تشارك رمز OTP أو الرقم السري مع أي شخص؛ بريد الجزائر لا يطلبها أبداً عبر الرسائل أو الروابط."
+                executed_tools.append("parse_algerian_rip_ccp")
+            elif turn.intent not in ("ORDER_CONFIRMED", "ORDER_SLOT_FILLING"):
+                facts = ctx.get("grounded_facts", {})
+                currency_convs = facts.get("currency_conversions") or []
+                shipping_ests = facts.get("shipping_estimates") or []
+                rag_docs = ctx.get("rag_knowledge") or []
+                if currency_convs and any(k in message.lower() for k in ("دورو", "doro", "سنتيم", "centime", "مليون", "melyoun", "تساوي", "تسوى")):
+                    reply_text = currency_convs[0]["summary_ar"]
+                    executed_tools.append("convert_algerian_currency")
+                elif shipping_ests and turn.intent in ("DELIVERY_INQUIRY", "PRICE_INQUIRY"):
+                    reply_text = shipping_ests[0]["summary_ar"]
+                    executed_tools.append("estimate_algerian_shipping")
+                elif rag_docs and float(rag_docs[0].get("score", 0.0)) >= 2.0:
+                    top_doc = rag_docs[0]
+                    reply_text = f"{top_doc['title']}:\n{top_doc['content_darja']}"
+                    executed_tools.append("search_algerian_knowledge")
 
         self.conversation_history.append({"role": "user", "content": message})
         self.conversation_history.append({"role": "assistant", "content": reply_text})

@@ -30,6 +30,7 @@ def main() -> None:
         'eval_benchmark.json',
         'dialogue_kb.json',
         'dz_knowledge_kb.json',
+        'algerian_society.json',
         'sentiment_model.json'
     ]
 

@@ -26,4 +26,5 @@ scratch*
 *.parquet
 scratch_corpus/
 data/clean_corpus/
+data/packs/
 benchmark_reports/

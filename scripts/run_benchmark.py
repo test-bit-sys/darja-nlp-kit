@@ -39,6 +39,9 @@ def print_human_report(report: dict) -> None:
     print(f"  RAG Retrieval ({rr['queries']} q): Recall@1={rr['recall_at_1']:.2%} | Recall@3={rr['recall_at_3']:.2%} | MRR={rr['mrr']:.4f}")
     print(f"  Currency Converter  : {rag['currency_tool']['correct']}/{rag['currency_tool']['total']} ({rag['currency_tool']['accuracy']:.2%})")
     print(f"  69-Wilaya Shipping  : {rag['shipping_69_wilayas_tool']['correct']}/{rag['shipping_69_wilayas_tool']['total']} ({rag['shipping_69_wilayas_tool']['accuracy']:.2%})")
+    if "society_and_postal_tools" in rag:
+        soc = rag["society_and_postal_tools"]
+        print(f"  Society & RIP/OTP   : {soc['correct']}/{soc['total']} ({soc['accuracy']:.2%})")
     print(f"  Offline RAG Agent   : {rag['offline_grounded_agent']['correct']}/{rag['offline_grounded_agent']['total']} ({rag['offline_grounded_agent']['accuracy']:.2%})")
 
     if "llm_comparison" in report:

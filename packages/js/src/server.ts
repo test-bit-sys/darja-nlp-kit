@@ -29,6 +29,11 @@ import { buildAgentContext, formatAgentSystemPrompt } from './agent';
 import { analyze as runPipelineAnalyze } from './pipeline';
 import { searchAlgerianKnowledge } from './rag';
 import {
+  analyzeAlgerianSociety,
+  getAlgerianHolidays,
+  parseAlgerianRipCcp,
+} from './society';
+import {
   convertAlgerianCurrency,
   estimateAlgerianShipping,
   lookupAlgerianAdminGuide,
@@ -92,12 +97,15 @@ export function startServer(options: ServerOptions = {}): http.Server {
             'POST /api/arabizi',
             'POST /api/agent-context',
             'POST /api/rag',
+            'POST /api/society',
             'POST /api/tools/shipping',
             'POST /api/tools/currency',
             'POST /api/tools/admin',
+            'POST /api/tools/rip',
             'GET  /api/wilayas',
             'GET  /api/wilayas/:code',
             'GET  /api/culture',
+            'GET  /api/holidays',
             'GET  /api/memes',
             'GET  /api/franco',
           ],
@@ -154,6 +162,14 @@ export function startServer(options: ServerOptions = {}): http.Server {
         } else {
           sendError('Invalid wilaya code (expected integer 1-69)', 400);
         }
+        return;
+      }
+
+      if (pathname === '/api/holidays') {
+        const q = parsedUrl.query || {};
+        const m = q.month !== undefined ? parseInt(String(q.month), 10) : undefined;
+        const d = q.day !== undefined ? parseInt(String(q.day), 10) : undefined;
+        sendJson(getAlgerianHolidays(!isNaN(m as number) ? m : undefined, !isNaN(d as number) ? d : undefined));
         return;
       }
 
@@ -257,6 +273,26 @@ export function startServer(options: ServerOptions = {}): http.Server {
             return;
           }
           sendJson(lookupAlgerianAdminGuide(query, body.category, Number(body.top_k || 3)));
+          return;
+        }
+
+        if (pathname === '/api/society') {
+          const textArg = String(body.text || '').trim();
+          if (!textArg) {
+            sendError("Field 'text' is required in JSON body", 400);
+            return;
+          }
+          sendJson(analyzeAlgerianSociety(textArg, Boolean(body.mask_postal)));
+          return;
+        }
+
+        if (pathname === '/api/tools/rip') {
+          const textArg = String(body.text || '').trim();
+          if (!textArg) {
+            sendError("Field 'text' is required in JSON body", 400);
+            return;
+          }
+          sendJson(parseAlgerianRipCcp(textArg, Boolean(body.mask)));
           return;
         }
 

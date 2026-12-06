@@ -123,37 +123,46 @@ class DarjaRAG:
         for doc in docs:
             self.add_document(doc)
 
+    def add_kb_file(self, kb_path: Path) -> int:
+        """Load and index entries from any DarjaKB-formatted JSON file (e.g., imported open-source packs)."""
+        if not kb_path.exists():
+            return 0
+        data = json.loads(kb_path.read_text(encoding="utf-8"))
+        entries = data.get("entries", [])
+        added = 0
+        for item in entries:
+            steps = item.get("steps") or []
+            docs_req = item.get("documents_required") or []
+            content_parts = [item.get("content_darja", ""), item.get("content_ar", "")]
+            if steps:
+                content_parts.append("الخطوات: " + " | ".join(steps))
+            if docs_req:
+                content_parts.append("الوثائق المطلوبة: " + "، ".join(docs_req))
+            self.add_document(
+                RAGDocument(
+                    doc_id=str(item.get("id", f"ext_{added}")),
+                    title=str(item.get("title_ar") or item.get("title_fr") or ""),
+                    content="\n".join(p for p in content_parts if p),
+                    category=str(item.get("category", "general")),
+                    keywords=list(item.get("keywords", [])),
+                    metadata={
+                        "title_fr": item.get("title_fr", ""),
+                        "steps": steps,
+                        "documents_required": docs_req,
+                        "official_note": item.get("official_note", ""),
+                        "content_darja": item.get("content_darja", ""),
+                    },
+                )
+            )
+            added += 1
+        return added
+
     @classmethod
     def from_default_kb(cls) -> "DarjaRAG":
-        """Build a DarjaRAG index from built-in dz_knowledge_kb.json and cultural data."""
+        """Build a DarjaRAG index from built-in dz_knowledge_kb.json and any optional packs."""
         rag = cls()
         kb_path = _DATA_DIR / "dz_knowledge_kb.json"
-        if kb_path.exists():
-            data = json.loads(kb_path.read_text(encoding="utf-8"))
-            for item in data.get("entries", []):
-                steps = item.get("steps") or []
-                docs_req = item.get("documents_required") or []
-                content_parts = [item.get("content_darja", ""), item.get("content_ar", "")]
-                if steps:
-                    content_parts.append("الخطوات: " + " | ".join(steps))
-                if docs_req:
-                    content_parts.append("الوثائق المطلوبة: " + "، ".join(docs_req))
-                rag.add_document(
-                    RAGDocument(
-                        doc_id=str(item.get("id", "")),
-                        title=str(item.get("title_ar") or item.get("title_fr") or ""),
-                        content="\n".join(p for p in content_parts if p),
-                        category=str(item.get("category", "general")),
-                        keywords=list(item.get("keywords", [])),
-                        metadata={
-                            "title_fr": item.get("title_fr", ""),
-                            "steps": steps,
-                            "documents_required": docs_req,
-                            "official_note": item.get("official_note", ""),
-                            "content_darja": item.get("content_darja", ""),
-                        },
-                    )
-                )
+        rag.add_kb_file(kb_path)
         return rag
 
     def query(
