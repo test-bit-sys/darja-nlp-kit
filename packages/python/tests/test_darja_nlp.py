@@ -1416,7 +1416,34 @@ class TestAlgerianSocietyAndOpenPacks:
             try:
                 with urllib.request.urlopen(f"http://127.0.0.1:{port}/crowd", timeout=5) as resp:
                     html = resp.read().decode("utf-8")
-                    assert "دزاير كراود" in html and "tab-contribute" in html
+                    assert "تحدي دزاير" in html and "game-stage" in html
+
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/crowd/game-deck?limit=5", timeout=5) as resp:
+                    deck_json = json.loads(resp.read().decode("utf-8"))
+                    assert len(deck_json["deck"]) == 5
+
+                b_req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/crowd/battle-vote",
+                    data=json.dumps({
+                        "quest_id": "ab_test_1",
+                        "prompt": "شحال توصّل لباب الوادي؟",
+                        "option_a": "ولاية الوادي",
+                        "option_b": "باب الوادي، الجزائر العاصمة 16",
+                        "choice": "b",
+                        "wilaya_code": 16,
+                        "voter_id": "player_1",
+                    }).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(b_req, timeout=5) as resp:
+                    b_json = json.loads(resp.read().decode("utf-8"))
+                    assert b_json["accepted"] is True and b_json["xp_earned"] == 10
+
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/crowd/export?format=dpo", timeout=5) as resp:
+                    dpo_lines = [l for l in resp.read().decode("utf-8").splitlines() if l.strip()]
+                    assert len(dpo_lines) == 1
+                    assert json.loads(dpo_lines[0])["chosen"] == "باب الوادي، الجزائر العاصمة 16"
 
                 req = urllib.request.Request(
                     f"http://127.0.0.1:{port}/api/crowd/submit",
@@ -1436,7 +1463,7 @@ class TestAlgerianSocietyAndOpenPacks:
 
                 with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/crowd/stats", timeout=5) as resp:
                     st = json.loads(resp.read().decode("utf-8"))
-                    assert st["total"] == 2 and st["verified"] == 1 and st["wilayas_covered"] == 2
+                    assert st["total"] == 2 and st["verified"] == 1 and st["wilayas_covered"] == 2 and st["preferences_count"] == 1
             finally:
                 httpd.shutdown()
                 httpd.server_close()

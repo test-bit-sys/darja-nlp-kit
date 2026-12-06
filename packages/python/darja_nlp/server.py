@@ -127,9 +127,11 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
                     "GET  /api/crowd/stats",
                     "GET  /api/crowd/prompts",
                     "GET  /api/crowd/next",
+                    "GET  /api/crowd/game-deck",
                     "GET  /api/crowd/export",
                     "POST /api/crowd/submit",
                     "POST /api/crowd/vote",
+                    "POST /api/crowd/battle-vote",
                 ],
             })
         elif path == "/api/culture":
@@ -208,6 +210,13 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
             ex_voter = (qs.get("exclude_voter") or [None])[0]
             cat = (qs.get("category") or [None])[0]
             self._send_json({"items": store.list_next_pending(limit=lim, exclude_voter=ex_voter, category=cat)})
+        elif path == "/api/crowd/game-deck":
+            store = getattr(self.server, "crowd_store", None) or get_default_crowd_store()
+            qs = parse_qs(parsed.query)
+            lim_str = (qs.get("limit") or ["5"])[0]
+            lim = int(lim_str) if lim_str.isdigit() else 5
+            ex_voter = (qs.get("exclude_voter") or [None])[0]
+            self._send_json({"deck": store.get_game_deck(limit=lim, exclude_voter=ex_voter)})
         elif path == "/api/crowd/export":
             store = getattr(self.server, "crowd_store", None) or get_default_crowd_store()
             qs = parse_qs(parsed.query)
@@ -215,6 +224,11 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
             if fmt == "sft":
                 samples = store.export_verified_sft_jsonl()
                 body_str = "".join(json.dumps(s, ensure_ascii=False) + "\n" for s in samples)
+                self._set_cors_headers(200, "application/x-ndjson; charset=utf-8")
+                self.wfile.write(body_str.encode("utf-8"))
+            elif fmt == "dpo":
+                pairs = store.export_preferences_dpo_jsonl()
+                body_str = "".join(json.dumps(p, ensure_ascii=False) + "\n" for p in pairs)
                 self._set_cors_headers(200, "application/x-ndjson; charset=utf-8")
                 self.wfile.write(body_str.encode("utf-8"))
             else:
@@ -327,6 +341,28 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
                 self._send_error("Fields 'id' and 'vote' ('up' or 'down') are required.")
                 return
             res = store.vote(cid, vote, voter_id=body.get("voter_id"))  # type: ignore[arg-type]
+            self._send_json(res, status=400 if "error" in res else 200)
+            return
+
+        if path == "/api/crowd/battle-vote":
+            store = getattr(self.server, "crowd_store", None) or get_default_crowd_store()
+            qid = str(body.get("quest_id") or "").strip()
+            choice = str(body.get("choice") or "").strip().lower()
+            prompt_txt = str(body.get("prompt") or "").strip()
+            opt_a = str(body.get("option_a") or "").strip()
+            opt_b = str(body.get("option_b") or "").strip()
+            if not qid or choice not in ("a", "b") or not prompt_txt or not opt_a or not opt_b:
+                self._send_error("Fields 'quest_id', 'prompt', 'option_a', 'option_b', and 'choice' ('a'|'b') are required.")
+                return
+            res = store.record_battle_vote(
+                quest_id=qid,
+                prompt=prompt_txt,
+                option_a=opt_a,
+                option_b=opt_b,
+                choice=choice,  # type: ignore[arg-type]
+                wilaya_code=body.get("wilaya_code"),
+                voter_id=body.get("voter_id"),
+            )
             self._send_json(res, status=400 if "error" in res else 200)
             return
 

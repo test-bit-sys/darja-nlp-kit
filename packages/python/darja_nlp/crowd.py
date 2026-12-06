@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import random
 import re
 import sqlite3
 import threading
@@ -214,6 +215,19 @@ class DarjaCrowdStore:
                     vote TEXT NOT NULL,
                     created_at TEXT NOT NULL,
                     UNIQUE(contribution_id, voter_id)
+                );
+
+                CREATE TABLE IF NOT EXISTS crowd_preferences (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    quest_id TEXT NOT NULL,
+                    prompt TEXT NOT NULL,
+                    chosen_answer TEXT NOT NULL,
+                    rejected_answer TEXT NOT NULL,
+                    chosen_option TEXT NOT NULL,
+                    wilaya_code INTEGER,
+                    voter_id TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    UNIQUE(quest_id, voter_id)
                 );
                 """
             )
@@ -472,6 +486,9 @@ class DarjaCrowdStore:
             covered_wilayas_row = conn.execute(
                 "SELECT COUNT(DISTINCT wilaya_code) AS cnt FROM crowd_contributions WHERE wilaya_code IS NOT NULL"
             ).fetchone()
+            prefs_row = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM crowd_preferences"
+            ).fetchone()
 
         total_all = sum(status_counts.values())
         return {
@@ -479,6 +496,7 @@ class DarjaCrowdStore:
             "verified": status_counts.get("verified", 0),
             "pending": status_counts.get("pending", 0),
             "rejected": status_counts.get("rejected", 0),
+            "preferences_count": int(prefs_row["cnt"]) if prefs_row else 0,
             "wilayas_covered": int(covered_wilayas_row["cnt"]) if covered_wilayas_row else 0,
             "wilayas_total": 69,
             "verify_threshold": self.verify_threshold,
@@ -580,6 +598,223 @@ class DarjaCrowdStore:
                 for s in samples:
                     f.write(json.dumps(s, ensure_ascii=False) + "\n")
         return samples
+
+    def record_battle_vote(
+        self,
+        *,
+        quest_id: str,
+        prompt: str,
+        option_a: str,
+        option_b: str,
+        choice: Literal["a", "b"],
+        wilaya_code: Optional[int] = None,
+        voter_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Record an A/B preference vote for RLHF/DPO dataset building."""
+        ch = str(choice or "").strip().lower()
+        if ch not in ("a", "b"):
+            return {"error": "Choice must be 'a' or 'b'."}
+        chosen = option_a if ch == "a" else option_b
+        rejected = option_b if ch == "a" else option_a
+        voter = (voter_id or f"anon_{uuid.uuid4().hex[:8]}")[:64]
+        now_iso = datetime.now(timezone.utc).isoformat()
+        w_code = int(wilaya_code) if wilaya_code is not None and str(wilaya_code).isdigit() else None
+
+        with self._lock, self._connect() as conn:
+            try:
+                conn.execute(
+                    """
+                    INSERT INTO crowd_preferences (
+                        quest_id, prompt, chosen_answer, rejected_answer,
+                        chosen_option, wilaya_code, voter_id, created_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (quest_id, prompt, chosen, rejected, ch, w_code, voter, now_iso),
+                )
+            except sqlite3.IntegrityError:
+                return {"error": "لقد قمت بالتحكيم في هذا التحدي مسبقاً.", "already_voted": True}
+            total_prefs = int(conn.execute("SELECT COUNT(*) FROM crowd_preferences").fetchone()[0])
+
+        return {
+            "accepted": True,
+            "quest_id": quest_id,
+            "chosen_option": ch,
+            "xp_earned": 10,
+            "total_preferences": total_prefs,
+        }
+
+    def export_preferences_dpo_jsonl(self, out_path: Optional[Path | str] = None) -> List[Dict[str, Any]]:
+        """Export A/B battle judgements in standard DPO preference format (prompt, chosen, rejected)."""
+        with self._lock, self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT quest_id, prompt, chosen_answer, rejected_answer, wilaya_code
+                FROM crowd_preferences
+                ORDER BY id DESC
+                """
+            ).fetchall()
+        pairs = [
+            {
+                "quest_id": r["quest_id"],
+                "prompt": r["prompt"],
+                "chosen": r["chosen_answer"],
+                "rejected": r["rejected_answer"],
+                "wilaya_code": r["wilaya_code"],
+                "source": "dzcrowd_battle",
+            }
+            for r in rows
+        ]
+        if out_path is not None:
+            p = Path(out_path)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            with open(p, "w", encoding="utf-8") as f:
+                for item in pairs:
+                    f.write(json.dumps(item, ensure_ascii=False) + "\n")
+        return pairs
+
+    def get_game_deck(
+        self,
+        limit: int = 5,
+        exclude_voter: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        """Build an interactive mixed deck of dialect, A/B battle, cultural, and live verification quests."""
+        lim = max(1, min(int(limit), 12))
+        deck: List[Dict[str, Any]] = []
+
+        # 1. Include up to 2 live pending items from community so voting feels like a game card
+        pending_items = self.list_next_pending(limit=2, exclude_voter=exclude_voter)
+        for p in pending_items:
+            deck.append({
+                "type": "verify_quest",
+                "quest_id": f"verify_{p['id']}",
+                "contribution_id": p["id"],
+                "xp": 10,
+                "badge": "⚖️ تحقّق من مساهمة",
+                "prompt": p["text"],
+                "meaning": p["meaning"],
+                "wilaya_name_ar": p.get("wilaya_name_ar"),
+                "dialect": p.get("dialect"),
+                "category": p["category"],
+                "upvotes": p["upvotes"],
+                "downvotes": p["downvotes"],
+            })
+
+        # Track already voted battles for this player
+        voted_battles: set[str] = set()
+        if exclude_voter:
+            with self._lock, self._connect() as conn:
+                vrows = conn.execute(
+                    "SELECT quest_id FROM crowd_preferences WHERE voter_id = ?",
+                    (exclude_voter,),
+                ).fetchall()
+                voted_battles = {str(r["quest_id"]) for r in vrows}
+
+        pool = [q for q in _GAME_QUEST_BANK if q["quest_id"] not in voted_battles]
+        if not pool:
+            pool = list(_GAME_QUEST_BANK)
+        random.shuffle(pool)
+
+        for q in pool:
+            if len(deck) >= lim:
+                break
+            deck.append(dict(q))
+
+        random.shuffle(deck)
+        return deck[:lim]
+
+
+_GAME_QUEST_BANK: List[Dict[str, Any]] = [
+    {
+        "type": "dialect_quest",
+        "quest_id": "dq_location",
+        "category": "dialect_phrase",
+        "xp": 15,
+        "badge": "🗣️ كيفاش تقولوها في ولايتك؟",
+        "prompt": "عندما تطلب من شخص أن يرسل لك موقعه بدقة — كيفاش تقولها بلهجة ولايتك؟",
+        "reference_meaning": "أرسل لي موقعك بالتحديد",
+        "placeholder": "مثال: ابعثلي لوكاليزاسيون / ورّيلي وين راك...",
+    },
+    {
+        "type": "dialect_quest",
+        "quest_id": "dq_bargain",
+        "category": "dialect_phrase",
+        "xp": 15,
+        "badge": "🛒 لهجة التجارة والسوق",
+        "prompt": "في السوق أو البيع أونلاين: كيفاش تطلب تخفيضاً في السعر بأسلوب دارج؟",
+        "reference_meaning": "هل يمكنك تخفيض السعر قليلاً؟",
+        "placeholder": "مثال: ساعدني شوية خويا / نقصلي السومة...",
+    },
+    {
+        "type": "dialect_quest",
+        "quest_id": "dq_hurry",
+        "category": "dialect_phrase",
+        "xp": 15,
+        "badge": "⚡ تعبير يومي",
+        "prompt": "كيفاش تقول لشخص: «تسرّع قليلاً، تأخرنا» بالدارجة أو الأمازيغية في منطقتك؟",
+        "reference_meaning": "أسرع قليلاً لقد تأخرنا",
+        "placeholder": "مثال: خف شوية رانا روطار / أزرب...",
+    },
+    {
+        "type": "dialect_quest",
+        "quest_id": "dq_noworries",
+        "category": "dialect_phrase",
+        "xp": 15,
+        "badge": "🤝 الذكاء الاجتماعي",
+        "prompt": "كيفاش تطمئن شخصاً وتقول له «لا بأس، لا تقلق، حصل خير» بلهجتك المحلية؟",
+        "reference_meaning": "لا تقلق حصل خير",
+        "placeholder": "مثال: ماكانش مشكل / ما تغيضكش روحك...",
+    },
+    {
+        "type": "ai_battle",
+        "quest_id": "ab_centimes_2500",
+        "category": "qa_correction",
+        "xp": 10,
+        "badge": "🥊 حَكّم بين الذكاءَين (A أم B؟)",
+        "prompt": "زبون كتب: «شحال توصّل لباب الوادي؟ 250 ألف غالية شوية» — أي جواب أفهم للواقع الجزائري؟",
+        "option_a": "المبلغ المذكور هو 250,000 دج، وسنحاول توصيل الطلب لولاية الوادي (39) بأقرب وقت.",
+        "option_b": "الزبون يقصد 2,500 دج (250 ألف سنتيم) ويستفسر فقط عن التوصيل إلى بلدية باب الوادي في الجزائر العاصمة (16) وليس طلباً مؤكداً بعد.",
+    },
+    {
+        "type": "ai_battle",
+        "quest_id": "ab_inquiry_vs_order",
+        "category": "qa_correction",
+        "xp": 10,
+        "badge": "🥊 حَكّم بين الذكاءَين (A أم B؟)",
+        "prompt": "رسالة: «حاب نعرف برك اذا عندكم طاي M وفين يجي البيرو تاعكم؟» — كيف يرد البوت؟",
+        "option_a": "شكراً لتأكيد طلبك! من فضلك أرسل اسمك ورقم هاتفك لإتمام الشحن فوراً.",
+        "option_b": "نعم المقاس M متوفر حالياً، ومكتبنا متاح للاستلام المباشر — هل تحب تأكيد الطلب أم تود تفاصيل أكثر أولاً؟",
+    },
+    {
+        "type": "ai_battle",
+        "quest_id": "ab_baridimob_otp",
+        "category": "qa_correction",
+        "xp": 10,
+        "badge": "🥊 حَكّم بين الذكاءَين (A أم B؟)",
+        "prompt": "شخص أرسل لك: «خويا عطيني كود الـ OTP لي جاك فالتيليفون باه نبعثلك دراهم بريدي موب»",
+        "option_a": "تفضل يمكننا إرسال رمز التحقق لإكمال المعاملة المالية عبر التطبيق.",
+        "option_b": "تحذير احتيال! رمز OTP خاص بك وحدك ولا يُطلب أبداً لاستلام الأموال في بريدي موب — لا تشاركه مع أي شخص.",
+    },
+    {
+        "type": "cultural_blitz",
+        "quest_id": "cb_admin_tip",
+        "category": "admin_real_life",
+        "xp": 20,
+        "badge": "🏛️ خبير الإدارة والبلدية",
+        "prompt": "اكتب معلومة إدارية أو جامعية حقيقية وفّرت عليك وقتاً (وثيقة إضافية في بلديتك، موقع `PROGRES`، `CNAS`، أو بريد):",
+        "reference_meaning": "خبرة إدارية حقيقية في الجزائر",
+        "placeholder": "مثال: في بلدية ... يطلبون شهادة إقامة محيّنة أقل من 3 أشهر لـ...",
+    },
+    {
+        "type": "cultural_blitz",
+        "quest_id": "cb_proverb_complete",
+        "category": "culture_proverb",
+        "xp": 20,
+        "badge": "🏺 تحدي التراث والأمثال",
+        "prompt": "أكمل المثل الجزائري أو اكتب مثلاً من ولايتك مع معناه: «اللي فاتك بليلة...» أو مثل آخر تعرفه!",
+        "reference_meaning": "تراث وأمثال جزائرية",
+        "placeholder": "اكتب المثل + شرحه باختصار...",
+    },
+]
 
 
 _default_store: Optional[DarjaCrowdStore] = None
