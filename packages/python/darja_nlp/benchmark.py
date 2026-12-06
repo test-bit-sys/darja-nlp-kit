@@ -13,6 +13,7 @@ import json
 import os
 import re
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -408,8 +409,15 @@ def _call_chat_completion(
     model: str,
     system_prompt: str,
     user_prompt: str,
-    timeout: float = 45.0,
+    timeout: float = 60.0,
+    max_retries: int = 6,
 ) -> str:
+    """Call an OpenAI-compatible /chat/completions endpoint with rate-limit backoff.
+
+    Retries on HTTP 429 (rate limit) and transient 5xx, honouring a numeric
+    `Retry-After` header when present. A small throttle spaces calls to stay
+    under provider per-minute token budgets.
+    """
     payload = {
         "model": model,
         "messages": [
@@ -418,18 +426,45 @@ def _call_chat_completion(
         ],
         "temperature": 0.1,
     }
-    req = urllib.request.Request(
-        f"{base_url.rstrip('/')}/chat/completions",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {api_key or 'ollama'}",
-        },
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
-    return str(data["choices"][0]["message"].get("content") or "").strip()
+    body = json.dumps(payload).encode("utf-8")
+    url = f"{base_url.rstrip('/')}/chat/completions"
+    last_err: Optional[Exception] = None
+
+    for attempt in range(max_retries + 1):
+        req = urllib.request.Request(
+            url,
+            data=body,
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": f"Bearer {api_key or 'ollama'}",
+                # Groq/Cloudflare reject the default python-urllib User-Agent (403 code 1010)
+                "User-Agent": "groq-python/0.11.0",
+                "Accept": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            time.sleep(0.8)  # gentle throttle between calls
+            return str(data["choices"][0]["message"].get("content") or "").strip()
+        except urllib.error.HTTPError as e:
+            last_err = e
+            retryable = e.code in (429, 500, 502, 503, 504)
+            if retryable and attempt < max_retries:
+                ra = e.headers.get("Retry-After") if getattr(e, "headers", None) else None
+                delay = float(ra) if (ra and str(ra).isdigit()) else min(2 ** attempt * 2.0, 45.0)
+                time.sleep(delay)
+                continue
+            raise
+        except (urllib.error.URLError, TimeoutError) as e:
+            last_err = e
+            if attempt < max_retries:
+                time.sleep(min(2 ** attempt * 2.0, 45.0))
+                continue
+            raise
+
+    raise last_err if last_err else RuntimeError("chat completion failed")
 
 
 def _load_stratified_dzirieval(dzirieval_path: Path, limit: int) -> List[Dict[str, Any]]:
@@ -612,12 +647,15 @@ def run_full_benchmark(
         "noisy_stress": run_noisy_stress_benchmark(),
     }
     if provider:
-        report["llm_comparison"] = run_llm_comparison_benchmark(
-            provider=provider,
-            model=model,
-            api_key=api_key,
-            base_url=base_url,
-            dzirieval_limit=dzirieval_limit,
-            dzirieval_path=dzirieval_path,
-        )
+        try:
+            report["llm_comparison"] = run_llm_comparison_benchmark(
+                provider=provider,
+                model=model,
+                api_key=api_key,
+                base_url=base_url,
+                dzirieval_limit=dzirieval_limit,
+                dzirieval_path=dzirieval_path,
+            )
+        except Exception as e:  # transient API failure must not abort the report
+            report["llm_comparison"] = {"error": f"{type(e).__name__}: {e}", "provider": provider.lower(), "model": model}
     return report

@@ -741,7 +741,22 @@ darja-nlp analyze "salam kho hab nchri 2 hbat noir l wahran 0661234567"
 # Run the built-in 600-sample held-out Algerian sentiment benchmark
 darja-nlp eval --mode hybrid
 darja-nlp eval --mode ml
+```
 
+### Live LLM vs Hybrid comparison & interactive chat demo
+
+Measure a raw LLM against the grounded Hybrid (`RAG + 1,541 communes + society/tools` engine) on Anti-Hallucination Algerian grounding tasks and the 1,000-question DziriEval suite, then chat with both side by side in your browser:
+
+```bash
+# Head-to-head (any OpenAI-compatible provider; auto-retries on 429 rate limits)
+python scripts/run_benchmark.py --provider groq --model openai/gpt-oss-120b --api-key $DARJA_API_KEY --out benchmark_reports/local_benchmark.json
+
+# Interactive web chat: Raw LLM vs Hybrid, side by side (key stays server-side, never committed)
+$env:DARJA_API_KEY="gsk_..."; python scripts/run_llm_chat_demo.py --port 8099
+# then open http://127.0.0.1:8099
+```
+
+```bash
 # Normalize Darja text & transliterate Arabizi
 darja-nlp normalize "بزاااااف هاااايل"
 darja-nlp arabizi "slm cv? 2ana 9rib"
@@ -881,6 +896,7 @@ darja-nlp-kit/
 │   ├── build_v2_data_and_models.py # Trains sentiment_model.json, builds KB/benchmark & SFT/DPO corpora
 │   ├── build_commune_lookup.py    # Builds committed 1,541-commune lookup pack from geoalgeria + riadh2002
 │   ├── import_open_algerian_sources.py # Streams open-source datasets into gitignored data/packs/ RAG packs
+│   ├── run_llm_chat_demo.py       # Local interactive web chat: Raw LLM (Groq) vs Hybrid darja-nlp-kit
 │   ├── build_playground.py        # Builds zero-dep HTML web playground (docs/index.html)
 │   ├── train_fine_tuning.py       # LoRA / SFT fine-tuning starter script
 │   └── sync_data.py               # Syncs all 16 JSON files & README across Python & JS packages

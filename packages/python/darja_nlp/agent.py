@@ -883,6 +883,9 @@ class DarjaAIAgent:
                 headers={
                     "Content-Type": "application/json",
                     "Authorization": f"Bearer {self.api_key or 'ollama'}",
+                    # Groq/Cloudflare reject the default python-urllib User-Agent (403 code 1010)
+                    "User-Agent": "groq-python/0.11.0",
+                    "Accept": "application/json",
                 },
                 method="POST",
             )
