@@ -227,6 +227,102 @@
       "meaning": "أصحاب الكفاءة محاصرون وغير الأكفاء يتصدرون المشهد",
       "category": "satire",
       "region": "NATIONAL"
+    },
+    {
+      "id": "prv_030",
+      "text": "اللي فاتك بليلة فاتك بحيلة",
+      "arabizi": "li fatek blila fatek b7ila",
+      "meaning": "الأكبر سناً أو الأسبق تجربةً يملك حكمة وخبرة ميدانية تفوق من يصغره.",
+      "category": "wisdom",
+      "region": "NATIONAL"
+    },
+    {
+      "id": "prv_031",
+      "text": "الباب اللي يجيك منو الريح سدو واستريح",
+      "arabizi": "el bab li yjik menno er-ri7 seddo w estari7",
+      "meaning": "أغلق مصدر المشاكل والعلاقات المتعبة لتنعم براحة البال.",
+      "category": "wisdom",
+      "region": "NATIONAL"
+    },
+    {
+      "id": "prv_032",
+      "text": "الشمس ما تتغطاش بالغربال",
+      "arabizi": "echemss ma tetghatach bel gherbal",
+      "meaning": "الحقائق الواضحة كالشمس لا يمكن إخفاؤها بالحجج الواهية.",
+      "category": "truth",
+      "region": "NATIONAL"
+    },
+    {
+      "id": "prv_033",
+      "text": "قليل ومداوم خير من كثير ومقطوع",
+      "arabizi": "9lil w mdawem khir men ktir w ma9tou3",
+      "meaning": "الاستمرارية في العمل أو الرزق ولو بالقليل أفضل وأبرك من المكاسب المؤقتة المنقطعة.",
+      "category": "work",
+      "region": "NATIONAL"
+    },
+    {
+      "id": "prv_034",
+      "text": "اللي بغى العسل يصبر لقرص النحل",
+      "arabizi": "li bgha l3ssal yesber l 9ars en-na7l",
+      "meaning": "من يطمح للنجاح والثمرة الطيبة عليه تحمل المشقة والتحديات.",
+      "category": "perseverance",
+      "region": "NATIONAL"
+    },
+    {
+      "id": "prv_035",
+      "text": "عاند وما تحسدش",
+      "arabizi": "3aned w ma ta7sedch",
+      "meaning": "نافس الآخرين في الاجتهاد والطموح الشريف دون غيرة أو تمني زوال النعمة.",
+      "category": "ethics",
+      "region": "NATIONAL"
+    },
+    {
+      "id": "prv_036",
+      "text": "مول النية يربح",
+      "arabizi": "moul en-niya yerba7",
+      "meaning": "الصدق وصفاء النية في المعاملات والتجارة عاقبته الفلاح والبركة.",
+      "category": "ethics",
+      "region": "NATIONAL"
+    },
+    {
+      "id": "prv_037",
+      "text": "يدي في يدك والوادي يحملنا",
+      "arabizi": "yeddi f yeddek w el wadi ya7malna",
+      "meaning": "التضامن والتآزر بين الناس يتغلب على أصعب الظروف والعقبات.",
+      "category": "solidarity",
+      "region": "NATIONAL"
+    },
+    {
+      "id": "prv_038",
+      "text": "حوت ياكل حوت وقليل الجهد يموت",
+      "arabizi": "7out yakol 7out w 9lil ljohd ymout",
+      "meaning": "وصف واقعي لقسوة المنافسة غير العادلة وضرورة اليقظة وتطوير الذات.",
+      "category": "society",
+      "region": "NATIONAL"
+    },
+    {
+      "id": "prv_039",
+      "text": "كول ما يعجبك والبس ما يعجب الناس",
+      "arabizi": "koul ma ya3jbek w elbes ma ya3jeb en-nas",
+      "meaning": "راعِ ذوقك الشخصي في أمورك الخاصة، واحترم الذوق والأعراف العامة في مظهرك وتعاملاتك.",
+      "category": "manners",
+      "region": "NATIONAL"
+    },
+    {
+      "id": "prv_040",
+      "text": "الشطارة في الصنعة ماشي في الهدرة",
+      "arabizi": "echetara f es-san3a machi f el hadra",
+      "meaning": "العبرة بالإتقان والنتائج الملموسة لا بكثرة الكلام والوعود.",
+      "category": "work",
+      "region": "NATIONAL"
+    },
+    {
+      "id": "prv_041",
+      "text": "كي تشوف لحية خوك تتحفف بلّ لحيتك",
+      "arabizi": "ki tchouf la7yet khouk tet7affaf bell la7ytek",
+      "meaning": "اتعظ وتعلّم من أخطاء أو تجارب من حولك قبل أن يصيبك نفس الموقف.",
+      "category": "prudence",
+      "region": "NATIONAL"
     }
   ],
   "memes_and_trends": [
@@ -487,6 +583,78 @@
       "wilaya_code": 31,
       "category": "market",
       "description": "أشهر أسواق التجزئة والحركية الشبابية للموضة وسلع الكابا في الباهية وهران."
+    },
+    {
+      "id": "lmk_018",
+      "name": "سيدي مْسيد وجسور قسنطينة المعلقة",
+      "city": "قسنطينة",
+      "wilaya_code": 25,
+      "category": "landmark",
+      "description": "الجسور المعلقة الأيقونية في مدينة الصخر العتيق قسنطينة فوق وادي الرمال."
+    },
+    {
+      "id": "lmk_019",
+      "name": "الموقع الأثري تيمقاد (ثاموقادي)",
+      "city": "تيمقاد - باتنة",
+      "wilaya_code": 5,
+      "category": "heritage",
+      "description": "مدينة أثرية رومانية محفوظة بالكامل شرق الأوراس ومصنفة ضمن التراث العالمي لليونسكو."
+    },
+    {
+      "id": "lmk_020",
+      "name": "آثار جميلة (كويكول)",
+      "city": "جميلة - سطيف",
+      "wilaya_code": 19,
+      "category": "heritage",
+      "description": "مدينة أثرية جبلية عريقة شمال شرق سطيف تضم مسرحاً وساحات ومعالم محفوظة."
+    },
+    {
+      "id": "lmk_021",
+      "name": "تيبازة الأثرية والضريح الملكي الموريطاني",
+      "city": "تيبازة",
+      "wilaya_code": 42,
+      "category": "heritage",
+      "description": "حاضرة متوسطية تجمع بين البحر والآثار الرومانية وضريح الملكين يوبا الثاني وكليوباترا سيليني."
+    },
+    {
+      "id": "lmk_022",
+      "name": "هضبة لالة ستي ومنارة المنصورة",
+      "city": "تلمسان",
+      "wilaya_code": 13,
+      "category": "landmark",
+      "description": "معلمان تاريخيان وسياحيان في عاصمة الزيانيين تلمسان بإطلالة شاملة على المدينة."
+    },
+    {
+      "id": "lmk_023",
+      "name": "واحة تاغيت والكثبان الذهبية",
+      "city": "تاغيت - بشار",
+      "wilaya_code": 8,
+      "category": "tourism",
+      "description": "واحة نخيل ساحرة في الساورة محاطة بالعرق الغربي الكبير والنقوش الصخرية."
+    },
+    {
+      "id": "lmk_024",
+      "name": "قصر تيميمون الواحة الحمراء",
+      "city": "تيميمون",
+      "wilaya_code": 49,
+      "category": "heritage",
+      "description": "الواحة الحمراء الشهيرة بنظام الفقارة التقليدي لتوزيع المياه والقصور الطينية."
+    },
+    {
+      "id": "lmk_025",
+      "name": "طاسيلي ناجر وسيفار",
+      "city": "جانت",
+      "wilaya_code": 56,
+      "category": "heritage",
+      "description": "متحف طبيعي مفتوح يضم آلاف اللوحات الصخرية القديمة وتكوينات الحجر الرملي في أقصى الجنوب الشرقي."
+    },
+    {
+      "id": "lmk_026",
+      "name": "مرتفعات أسكرام وجبال الهقار",
+      "city": "تمنراست",
+      "wilaya_code": 11,
+      "category": "tourism",
+      "description": "قمة جبلية بركانية في قلب التمنراست تُعرف بأجمل مشاهد الشروق والغروب في الصحراء."
     }
   ],
   "gastronomy": [
@@ -609,6 +777,78 @@
       "category": "street_food",
       "origin": "SOUTH_ELOUED",
       "description": "فطائر صحراوية محشوة بخلطة غنية من البصل، الشحم المفروم، التوابل الصحراوية، والأعشاب البرية العطرية."
+    },
+    {
+      "id": "food_016",
+      "name": "الحريرة الوهرانية",
+      "arabizi": "hrira wahrania",
+      "category": "soup",
+      "origin": "WEST_ORAN",
+      "description": "الحساء الأيقوني في الغرب الجزائري المحضر بالخضار واللحم والتوابل والكروية والزعتر والخميرة البلدية."
+    },
+    {
+      "id": "food_017",
+      "name": "البركوكس (المردود / العيش)",
+      "arabizi": "berkoukes / mardoud",
+      "category": "main_dish",
+      "origin": "PAN_ALGERIAN",
+      "description": "حبيبات عجين دائرية خشنة مطبوخة في مرقة دافئة بالحمص والفول والخضار والقديد خاصة في الشتاء والمناسبات."
+    },
+    {
+      "id": "food_018",
+      "name": "الزفيطي البوسعادي",
+      "arabizi": "zviti boussaadi",
+      "category": "traditional_dish",
+      "origin": "HIGH_PLATEAUS_MSILA",
+      "description": "طبق شعبي حار جداً من منطقة بوسعادة والمسيلة يُدق في المهراس الخشبي مع الرقساس والطماطم والفلفل والثوم."
+    },
+    {
+      "id": "food_019",
+      "name": "المثوم العاصمي",
+      "arabizi": "methouem algérois",
+      "category": "festive_dish",
+      "origin": "CENTER_ALGIERS",
+      "description": "طبق احتفالي فاخر بكرات اللحم المفروم المتبلة بالثوم والكمون في مرقة بيضاء أو حمراء مع اللوز والحمص."
+    },
+    {
+      "id": "food_020",
+      "name": "التريدة القسنطينية",
+      "arabizi": "trida constantinoise",
+      "category": "main_dish",
+      "origin": "EAST_CONSTANTINE",
+      "description": "مربعات عجين رقيقة محضرة يدوياً ومطهوة مع الدجاج والحمص والمرقة البيضاء أو الحمراء في الشرق الجزائري."
+    },
+    {
+      "id": "food_021",
+      "name": "شطيطحة دجاج / سردين",
+      "arabizi": "chtitha djaj / sardine",
+      "category": "main_dish",
+      "origin": "CENTER",
+      "description": "طبق تقليدي غني بدرسّة الثوم والفلفل الأحمر العكري والكمون يقدّم مع الحمص أو الأسماك الطازجة."
+    },
+    {
+      "id": "food_022",
+      "name": "البغرير والغرايف",
+      "arabizi": "baghrir / ghrayef",
+      "category": "breakfast_tea",
+      "origin": "PAN_ALGERIAN",
+      "description": "فطائر السميد المثقبة الخفيفة التي تسقى بالزبدة المذابة والعسل أو زيت الزيتون في قهوة العصر أو يناير."
+    },
+    {
+      "id": "food_023",
+      "name": "المسمن الجزائري",
+      "arabizi": "msemen",
+      "category": "breakfast_tea",
+      "origin": "PAN_ALGERIAN",
+      "description": "مربعات عجين مورقة ومقرمشة بالسميد والزيت تقلى على الطاجين وترافق الشاي والقهوة."
+    },
+    {
+      "id": "food_024",
+      "name": "السفنج (الخفاف)",
+      "arabizi": "sfenj / khfaf",
+      "category": "street_food",
+      "origin": "PAN_ALGERIAN",
+      "description": "فطائر صباحية ذهبية مقلية وهشة من الخارج، رفيقة الصباح الجزائري والشاي بالنعناع."
     }
   ]
 }

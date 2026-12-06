@@ -127,6 +127,160 @@
       "variant": "Kabyle",
       "meaning_ar": "الأم / الوالدة (يما)",
       "category": "family"
+    },
+    {
+      "term": "أمان",
+      "latin": "aman",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الماء / الحياة",
+      "category": "nature"
+    },
+    {
+      "term": "ثافوكت",
+      "latin": "tafukt",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الشمس",
+      "category": "nature"
+    },
+    {
+      "term": "أكال",
+      "latin": "akal",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الأرض / التراب",
+      "category": "geography"
+    },
+    {
+      "term": "أصميض",
+      "latin": "asemmid",
+      "variant": "Kabyle/Chaoui",
+      "meaning_ar": "البرد / الصقيع",
+      "category": "weather"
+    },
+    {
+      "term": "ثافسوث",
+      "latin": "tafsut",
+      "variant": "Kabyle/Pan-Amazigh",
+      "meaning_ar": "فصل الربيع",
+      "category": "seasons"
+    },
+    {
+      "term": "ثيفاوث",
+      "latin": "tifawt",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الضوء / الصباح",
+      "category": "time"
+    },
+    {
+      "term": "تازيري",
+      "latin": "taziri",
+      "variant": "Kabyle/Tamazight",
+      "meaning_ar": "ضوء القمر / القمرة",
+      "category": "nature"
+    },
+    {
+      "term": "إيثري",
+      "latin": "itri",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "النجم",
+      "category": "nature"
+    },
+    {
+      "term": "أسيف",
+      "latin": "assif",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الوادي / النهر",
+      "category": "geography"
+    },
+    {
+      "term": "ثالا",
+      "latin": "tala",
+      "variant": "Kabyle/Chaoui",
+      "meaning_ar": "نبع الماء / العين",
+      "category": "geography"
+    },
+    {
+      "term": "إيغرم",
+      "latin": "ighrem",
+      "variant": "Chaoui/Mozabite",
+      "meaning_ar": "القصر / القرية الحصينة",
+      "category": "heritage"
+    },
+    {
+      "term": "تادارث",
+      "latin": "taddart",
+      "variant": "Kabyle",
+      "meaning_ar": "القرية / البيت / الدشرة",
+      "category": "society"
+    },
+    {
+      "term": "ثامغرا",
+      "latin": "tameghra",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "العرس / الفرح والاحتفال",
+      "category": "celebration"
+    },
+    {
+      "term": "أقليد",
+      "latin": "agellid",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الملك / القائد",
+      "category": "history"
+    },
+    {
+      "term": "أمازيغ",
+      "latin": "amazigh",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الإنسان الحر",
+      "category": "identity"
+    },
+    {
+      "term": "تامازغا",
+      "latin": "tamazgha",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الأرض والمجال الحضاري المغاربي الأمازيغي",
+      "category": "geography"
+    },
+    {
+      "term": "أوزال",
+      "latin": "uzzal",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الحديد / الصلابة",
+      "category": "material"
+    },
+    {
+      "term": "أغبار",
+      "latin": "aghbalu",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "المنبع / المصدر",
+      "category": "nature"
+    },
+    {
+      "term": "أزرو",
+      "latin": "azru",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الصخرة / الحجر",
+      "category": "geography"
+    },
+    {
+      "term": "أفغو",
+      "latin": "afugh",
+      "variant": "Chaoui/Kabyle",
+      "meaning_ar": "الخروج / الانطلاق",
+      "category": "everyday"
+    },
+    {
+      "term": "أفروخ",
+      "latin": "afrukh",
+      "variant": "Chaoui/Kabyle",
+      "meaning_ar": "الطفل / الولد الصغير",
+      "category": "people"
+    },
+    {
+      "term": "ثيمزغيدا",
+      "latin": "timezgida",
+      "variant": "Kabyle/Chaoui",
+      "meaning_ar": "المسجد / الجامع",
+      "category": "society"
     }
   ],
   "institutions": [
@@ -284,6 +438,172 @@
       ],
       "sector": "tax",
       "description": "إدارة الضرائب ورقم التعريف الجبائي NIF ونظام IFU"
+    },
+    {
+      "code": "CNR",
+      "name_ar": "الصندوق الوطني للتقاعد",
+      "aliases": [
+        "cnr",
+        "التقاعد",
+        "صندوق التقاعد"
+      ],
+      "sector": "retirement",
+      "description": "الهيئة الوطنية لصرف معاشات ومنح التقاعد للأجراء"
+    },
+    {
+      "code": "NESDA",
+      "name_ar": "الوكالة الوطنية لدعم وتنمية المقاولاتية (NESDA / ANADE)",
+      "aliases": [
+        "nesda",
+        "anade",
+        "ansej",
+        "أونساج",
+        "نيسدا"
+      ],
+      "sector": "entrepreneurship",
+      "description": "وكالة مرافقة وتمويل مشاريع الشباب والمؤسسات المصغرة"
+    },
+    {
+      "code": "ANGEM",
+      "name_ar": "الوكالة الوطنية لتسيير القرض المصغر",
+      "aliases": [
+        "angem",
+        "أنجام",
+        "القرض المصغر"
+      ],
+      "sector": "entrepreneurship",
+      "description": "صندوق القروض المصغرة للحرفيين والأنشطة المدرسية والمنزلية"
+    },
+    {
+      "code": "SATIM",
+      "name_ar": "شركة النقد الآلي والعلاقات التلقائية بين البنوك",
+      "aliases": [
+        "satim",
+        "ساتيم",
+        "cib",
+        "البطاقة البنكية"
+      ],
+      "sector": "banking_payments",
+      "description": "المشغل الوطني لشبكة الدفع الإلكتروني عبر بطاقة CIB في الجزائر"
+    },
+    {
+      "code": "NAFTAL",
+      "name_ar": "نفطال",
+      "aliases": [
+        "naftal",
+        "نفطال",
+        "سيرغاز",
+        "sirghaz"
+      ],
+      "sector": "energy_utilities",
+      "description": "الشركة الوطنية لتسويق وتوزيع المنتجات البترولية والغاز المميع"
+    },
+    {
+      "code": "COSIDER",
+      "name_ar": "كوسيدار",
+      "aliases": [
+        "cosider",
+        "كوسيدار"
+      ],
+      "sector": "construction",
+      "description": "مجمع الأشغال العمومية والبناء الجزائري"
+    },
+    {
+      "code": "BNA",
+      "name_ar": "البنك الوطني الجزائري",
+      "aliases": [
+        "bna",
+        "البنك الوطني"
+      ],
+      "sector": "banking_payments",
+      "description": "البنك الوطني الجزائري للخدمات المصرفية والتمويل الإسلامي والكلاسيكي"
+    },
+    {
+      "code": "CPA",
+      "name_ar": "القرض الشعبي الجزائري",
+      "aliases": [
+        "cpa",
+        "القرض الشعبي"
+      ],
+      "sector": "banking_payments",
+      "description": "بنك القرض الشعبي الجزائري للأفراد والمؤسسات"
+    },
+    {
+      "code": "BEA",
+      "name_ar": "بنك الجزائر الخارجي",
+      "aliases": [
+        "bea",
+        "بنك الجزائر الخارجي"
+      ],
+      "sector": "banking_payments",
+      "description": "المصرف الرئيسي للتجارة الخارجية والطاقة والصناعة في الجزائر"
+    },
+    {
+      "code": "BADR",
+      "name_ar": "بنك الفلاحة والتنمية الريفية",
+      "aliases": [
+        "badr",
+        "بنك الفلاحة",
+        "بدر"
+      ],
+      "sector": "banking_payments",
+      "description": "بنك تمويل القطاع الفلاحي والغذائي والريفي"
+    },
+    {
+      "code": "CNEP",
+      "name_ar": "الصندوق الوطني للتوفير والاحتياط",
+      "aliases": [
+        "cnep",
+        "كناب",
+        "دفتر التوفير"
+      ],
+      "sector": "banking_payments",
+      "description": "بنك السكن والادخار العائلي في الجزائر"
+    },
+    {
+      "code": "ONS",
+      "name_ar": "الديوان الوطني للإحصائيات",
+      "aliases": [
+        "ons",
+        "ديوان الاحصائيات"
+      ],
+      "sector": "statistics",
+      "description": "المصدر الرسمي للإحصاءات الديموغرافية والاقتصادية في الجزائر"
+    },
+    {
+      "code": "DOUANES",
+      "name_ar": "المديرية العامة للجمارك الجزائرية",
+      "aliases": [
+        "douane",
+        "الجمارك",
+        "الديوانة"
+      ],
+      "sector": "customs",
+      "description": "هيئة الجمارك ومراقبة الحدود والتجارة الدولية"
+    },
+    {
+      "code": "PROTECTION_CIVILE",
+      "name_ar": "الحماية المدنية الجزائرية",
+      "aliases": [
+        "الحماية المدنية",
+        "بومبية",
+        "protection civile",
+        "1021"
+      ],
+      "sector": "emergency",
+      "description": "جهاز الإنقاذ والإطفاء والإسعاف الأولي (14 / 1021)"
+    },
+    {
+      "code": "DGSN",
+      "name_ar": "الأمن الوطني (الشرطة الجزائرية)",
+      "aliases": [
+        "dgsn",
+        "الشرطة",
+        "الامن الوطني",
+        "1548"
+      ],
+      "sector": "security",
+      "description": "المديرية العامة للأمن الوطني (1548 / 17)"
     }
   ],
   "universities": [
@@ -395,6 +715,202 @@
         "الاعلام الالي"
       ],
       "wilaya_code": 16
+    },
+    {
+      "code": "ENP_ALGER",
+      "name_ar": "المدرسة الوطنية المتعددة التقنيات (الحراش ENP)",
+      "aliases": [
+        "enp",
+        "بوليتكنيك",
+        "الحراش"
+      ],
+      "wilaya_code": 16
+    },
+    {
+      "code": "UMKB_BISKRA",
+      "name_ar": "جامعة محمد خيضر بسكرة",
+      "aliases": [
+        "umkb",
+        "محمد خيضر",
+        "جامعة بسكرة"
+      ],
+      "wilaya_code": 7
+    },
+    {
+      "code": "UMBM_MSILA",
+      "name_ar": "جامعة محمد بوضياف المسيلة",
+      "aliases": [
+        "umbm",
+        "محمد بوضياف المسيلة",
+        "جامعة المسيلة"
+      ],
+      "wilaya_code": 28
+    },
+    {
+      "code": "BATNA_UNIV",
+      "name_ar": "جامعة باتنة 1 (الحاج لخضر) وباتنة 2 (مصطفى بن بولعيد)",
+      "aliases": [
+        "جامعة باتنة",
+        "الحاج لخضر",
+        "فيسديس",
+        "باتنة 2"
+      ],
+      "wilaya_code": 5
+    },
+    {
+      "code": "BLIDA_UNIV",
+      "name_ar": "جامعة سعد دحلب البليدة 1 وعلي لونيسي البليدة 2",
+      "aliases": [
+        "جامعة البليدة",
+        "سعد دحلب",
+        "الصومعة",
+        "العفرون"
+      ],
+      "wilaya_code": 9
+    },
+    {
+      "code": "UMBB_BOUMERDES",
+      "name_ar": "جامعة أمحمد بوقرة بومرداس",
+      "aliases": [
+        "umbb",
+        "جامعة بومرداس",
+        "امحمد بوقرة"
+      ],
+      "wilaya_code": 35
+    },
+    {
+      "code": "UNIV_CHLEF",
+      "name_ar": "جامعة حسيبة بن بوعلي الشلف",
+      "aliases": [
+        "حسيبة بن بوعلي",
+        "جامعة الشلف"
+      ],
+      "wilaya_code": 2
+    },
+    {
+      "code": "UNIV_SIDI_BEL_ABBES",
+      "name_ar": "جامعة الجيلالي اليابس سيدي بلعباس",
+      "aliases": [
+        "الجيلالي اليابس",
+        "جامعة سيدي بلعباس"
+      ],
+      "wilaya_code": 22
+    },
+    {
+      "code": "UNIV_MOSTAGANEM",
+      "name_ar": "جامعة عبد الحميد بن باديس مستغانم",
+      "aliases": [
+        "جامعة مستغانم",
+        "ابن باديس مستغانم"
+      ],
+      "wilaya_code": 27
+    },
+    {
+      "code": "UNIV_JIJEL",
+      "name_ar": "جامعة محمد الصديق بن يحيى جيجل",
+      "aliases": [
+        "جامعة جيجل",
+        "تاسوست"
+      ],
+      "wilaya_code": 18
+    },
+    {
+      "code": "UNIV_SKIKDA",
+      "name_ar": "جامعة 20 أوت 1955 سكيكدة",
+      "aliases": [
+        "جامعة سكيكدة",
+        "20 اوت 1955"
+      ],
+      "wilaya_code": 21
+    },
+    {
+      "code": "UNIV_LAGHOUAT",
+      "name_ar": "جامعة عمار ثليجي الأغواط",
+      "aliases": [
+        "عمار ثليجي",
+        "جامعة الاغواط"
+      ],
+      "wilaya_code": 3
+    },
+    {
+      "code": "UNIV_DJELFA",
+      "name_ar": "جامعة زيان عاشور الجلفة",
+      "aliases": [
+        "زيان عاشور",
+        "جامعة الجلفة"
+      ],
+      "wilaya_code": 17
+    },
+    {
+      "code": "UNIV_BECHAR",
+      "name_ar": "جامعة طاهري محمد بشار",
+      "aliases": [
+        "طاهري محمد",
+        "جامعة بشار"
+      ],
+      "wilaya_code": 8
+    },
+    {
+      "code": "UNIV_ADRAR",
+      "name_ar": "جامعة أحمد دراية أدرار",
+      "aliases": [
+        "احمد دراية",
+        "جامعة ادرار"
+      ],
+      "wilaya_code": 1
+    },
+    {
+      "code": "UNIV_BOUIRA",
+      "name_ar": "جامعة آكلي محند أولحاج البويرة",
+      "aliases": [
+        "اكلي محند اولحاج",
+        "جامعة البويرة"
+      ],
+      "wilaya_code": 10
+    },
+    {
+      "code": "UNIV_EL_OUED",
+      "name_ar": "جامعة الشهيد حمه لخضر الوادي",
+      "aliases": [
+        "حمه لخضر",
+        "جامعة الوادي"
+      ],
+      "wilaya_code": 39
+    },
+    {
+      "code": "UNIV_GUELMA",
+      "name_ar": "جامعة 8 ماي 1945 قالمة",
+      "aliases": [
+        "جامعة قالمة",
+        "8 ماي 1945"
+      ],
+      "wilaya_code": 24
+    },
+    {
+      "code": "UNIV_TIARET",
+      "name_ar": "جامعة ابن خلدون تيارت",
+      "aliases": [
+        "ابن خلدون تيارت",
+        "جامعة تيارت"
+      ],
+      "wilaya_code": 14
+    },
+    {
+      "code": "UNIV_MEDEA",
+      "name_ar": "جامعة يحيى فارس المدية",
+      "aliases": [
+        "يحيى فارس",
+        "جامعة المدية"
+      ],
+      "wilaya_code": 26
+    },
+    {
+      "code": "UNIV_TAMANRASSET",
+      "name_ar": "جامعة أمين العقال الحاج موسى أق أخاموك تمنراست",
+      "aliases": [
+        "جامعة تمنراست"
+      ],
+      "wilaya_code": 11
     }
   ],
   "football_clubs": [
@@ -492,6 +1008,82 @@
         "شبيبة الساورة"
       ],
       "wilaya_code": 8
+    },
+    {
+      "code": "PAC",
+      "name_ar": "نادي بارادو",
+      "aliases": [
+        "pac",
+        "نادي بارادو",
+        "بارادو"
+      ],
+      "wilaya_code": 16
+    },
+    {
+      "code": "ASO",
+      "name_ar": "أولمبي الشلف",
+      "aliases": [
+        "aso",
+        "اولمبي الشلف"
+      ],
+      "wilaya_code": 2
+    },
+    {
+      "code": "USMK",
+      "name_ar": "اتحاد خنشلة",
+      "aliases": [
+        "usmk",
+        "اتحاد خنشلة"
+      ],
+      "wilaya_code": 40
+    },
+    {
+      "code": "USB",
+      "name_ar": "اتحاد بسكرة",
+      "aliases": [
+        "usb",
+        "اتحاد بسكرة"
+      ],
+      "wilaya_code": 7
+    },
+    {
+      "code": "ESM",
+      "name_ar": "ترجي مستغانم",
+      "aliases": [
+        "esm",
+        "ترجي مستغانم",
+        "الحواتة"
+      ],
+      "wilaya_code": 27
+    },
+    {
+      "code": "OA",
+      "name_ar": "أولمبي أقبو",
+      "aliases": [
+        "أولمبي أقبو",
+        "اولمبي اقبو"
+      ],
+      "wilaya_code": 6
+    },
+    {
+      "code": "NAHD",
+      "name_ar": "نصر حسين داي",
+      "aliases": [
+        "nahd",
+        "نصر حسين داي",
+        "النصرية"
+      ],
+      "wilaya_code": 16
+    },
+    {
+      "code": "USMH",
+      "name_ar": "اتحاد الحراش",
+      "aliases": [
+        "usmh",
+        "اتحاد الحراش",
+        "الكواسر"
+      ],
+      "wilaya_code": 16
     }
   ],
   "fixed_holidays": [

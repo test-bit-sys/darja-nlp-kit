@@ -32,7 +32,7 @@ Handles Arabic script, Arabizi (Latin transliteration with numbers), and French/
 - **Content Moderation & Profanity Shield** — Filter and censor 36 categorized Algerian profanity entries (Arabic & Arabizi variants with 7/3/9/2/5 digit substitutions), severity grading (`low`, `medium`, `high`), and runtime `customTerms`
 - **Algeria-Geo 69 Wilayas & 1,541 Communes** — 100% synchronized with [`algeria-geo`](https://github.com/test-bit-sys/algeria-geo), covering all 69 official Wilayas (Law 26-06 reform including 59–69: Aflou through El Abiodh Sidi Cheikh), 538 Dairas, and 1,541 Communes with fast pre-filtered extraction. Resolve any commune by Arabic/French name or **real Algérie Poste postal code** (`resolve_algerian_commune` / `resolveAlgerianCommune`) via the committed `algerian_communes.json` reference pack
 - **Open-Source Knowledge Packs & Hybrid RAG** — `DarjaRAG` indexes 33 curated Algerian guides (administration, school & university calendar `PROGRES/BEM/BAC`, `CNR/CASNOS` retirement, `Carte Grise`, customs, traditions, and `NESDA/Startup`) and **auto-loads optional open-source packs** (`data/packs/pack_*_kb.json`) produced by `scripts/import_open_algerian_sources.py` (ELNER-DZ, algerian-law, Tamazight/AmaWar, geoalgeria, kuliya) — a graceful no-op on clean CI where `data/packs/` is absent
-- **Franco-Darja Lexicon & Algerian Memes** — 60 Franco-Darja loanwords and hybrid verbs (`ncommandi`, `caba`, `dispo`, `mrigel`, `pointure`), 30 iconic Algerian memes (`memes.json`), plus 76 cultural entries (29 proverbs, 15 viral trends, 17 landmarks/markets, 15 dishes) and 37 street/commercial slang expressions
+- **Franco-Darja Lexicon, Cultural Heritage & Algerian Society Pack** — 100 Franco-Darja loanwords and hybrid verbs (`franco_darja.json`), 30 iconic Algerian memes (`memes.json`), 106 cultural entries (41 proverbs, 15 viral trends, 26 landmarks/markets, 24 dishes), 55 street/commercial slang expressions, plus `algerian_society.json` (40 Tamazight terms, 29 institutions, 32 universities, 17 football clubs, national/lunar holidays)
 - **Text Normalization & Arabizi-to-Arabic Transliteration** — Unify Arabic letter variants, strip diacritics, reduce elongation, preserve standalone prices/phones, and transliterate Arabizi using 157 irregular overrides and a 252-word French loanwords whitelist
 - **Stopword Removal & Mixed-Script Tokenization** — 592 categorized Algerian Darja stopwords (Arabic script + Arabizi) with prefix stripping and `ما...ش` / `ma...ch` circumfix negation detection
 - **Algerian Logistics, Operators & Darja Prices (`doro` / `melyoun`)** — Extract carriers (Yalidine, ZR Express, Maystro, Procolis, EMS, Kazitour, Guepex), delivery mode (Stop Desk / Home Delivery), phone operators (`MOBILIS`, `DJEZZY`, `OOREDOO`, `ALGERIE_TELECOM`) with WhatsApp deep links, payments (BaridiMob, Edahabia, CCP, COD), colloquial quantities (`دوزينة` = 12, `حبة`, `شكارة`), attributes (sizes/colors), and colloquial currencies (`50 دورو` $\rightarrow$ 250 DZD, `15 melyoun` $\rightarrow$ 150,000 DZD, `زوج ملاين` $\rightarrow$ 20,000 DZD)
@@ -877,11 +877,13 @@ darja-nlp-kit/
 │   ├── wilayas.json               # All 69 Algerian Wilayas (Law 26-06) + 1,541 Communes
 │   ├── dialects.json              # Regional dialect markers & metadata (WEST, EAST, CENTER, SOUTH)
 │   ├── dialogues.json             # 158 customer-merchant few-shot dialogues
-│   ├── franco_darja.json          # 60 Franco-Darja loanwords & hybrid verbs
+│   ├── franco_darja.json          # 100 Franco-Darja loanwords & hybrid verbs
 │   ├── memes.json                 # 30 iconic Algerian memes
 │   ├── profanity.json             # 36 categorized profanity entries (Arabic & Arabizi forms)
-│   ├── culture.json               # 76 proverbs, viral trends, landmarks, and dishes
-│   ├── slang.json                 # 37 street, youth, and e-commerce slang expressions
+│   ├── culture.json               # 106 proverbs, viral trends, landmarks, and dishes
+│   ├── slang.json                 # 55 street, youth, and e-commerce slang expressions
+│   ├── algerian_society.json      # 40 Tamazight terms, 29 institutions, 32 universities, 17 clubs
+│   ├── dz_knowledge_kb.json       # 33 curated Algerian life, calendar, admin, work & law guides
 │   └── fine_tuning/               # 8,628 SFT (Alpaca/ShareGPT/OpenAI) + 1,000 DPO + 3,000 translations
 ├── docs/                          # Standalone GitHub Pages interactive web playground
 ├── packages/

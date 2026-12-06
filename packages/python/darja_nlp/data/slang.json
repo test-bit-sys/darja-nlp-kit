@@ -258,6 +258,132 @@
       "meaning": "يتطفل ويتجسس لمعرفة أخبار الناس",
       "type": "youth_slang",
       "polarity": "NEGATIVE"
+    },
+    {
+      "term": "مكوتي",
+      "arabizi": "mcoti",
+      "meaning": "موثوق ذو قيمة أو جودة عالية ومضمونة في السوق",
+      "type": "commerce",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "علامة",
+      "arabizi": "3alama",
+      "meaning": "ممتاز، مضبوط، ومتفوق جداً في الأداء أو الشكل",
+      "type": "qualities",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "زهر",
+      "arabizi": "zhar",
+      "meaning": "الحظ والتوفيق في الأمر أو البيع",
+      "type": "everyday",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "النيف",
+      "arabizi": "en-nif",
+      "meaning": "عزة النفس والكرامة والشهامة والأنفة",
+      "type": "values",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "الرجلة",
+      "arabizi": "er-rejla",
+      "meaning": "الوفاء بالوعد والشهامة وتحمل المسؤولية",
+      "type": "values",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "قوسطو",
+      "arabizi": "gousto",
+      "meaning": "مزاج جميل وذوق رفيع وحيوية في التعامل",
+      "type": "emotions",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "تقلب الفيسة",
+      "arabizi": "te9leb lvista",
+      "meaning": "تغيير الموقف أو الرأي فجأة لصالح مصلحة أخرى",
+      "type": "youth_slang",
+      "polarity": "NEGATIVE"
+    },
+    {
+      "term": "محقور",
+      "arabizi": "ma79our",
+      "meaning": "مظلوم أو متعرّض للتهميش والتقليل من حقه",
+      "type": "social",
+      "polarity": "NEGATIVE"
+    },
+    {
+      "term": "سلك راسو",
+      "arabizi": "sellek rasso",
+      "meaning": "تدبر أمره بذكاء وخرج من مأزق صعب بنجاح",
+      "type": "street_wisdom",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "شايط",
+      "arabizi": "chayet",
+      "meaning": "فائض عن الحاجة أو غير مطلوب",
+      "type": "everyday",
+      "polarity": "NEUTRAL"
+    },
+    {
+      "term": "طاحتلو السوما",
+      "arabizi": "ta7atlo essouma",
+      "meaning": "تراجعت قيمته أو انخفض سعره في السوق",
+      "type": "commerce",
+      "polarity": "NEGATIVE"
+    },
+    {
+      "term": "رابح عيب",
+      "arabizi": "rabe7 3ib",
+      "meaning": "تجنب إلحاق الحرج بنفسك والتزام الأدب",
+      "type": "values",
+      "polarity": "NEUTRAL"
+    },
+    {
+      "term": "لا باس عليك",
+      "arabizi": "labas 3lik",
+      "meaning": "ألف سلامة / سؤال ودي عن الصحة والأحوال",
+      "type": "everyday",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "بون بري",
+      "arabizi": "bon prix",
+      "meaning": "سعر منافس ومناسب جداً للمشتري",
+      "type": "commerce",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "سلعة توب",
+      "arabizi": "sl3a top",
+      "meaning": "منتج ممتاز وذو جودة فائقة",
+      "type": "commerce",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "فاصلني",
+      "arabizi": "fassalni",
+      "meaning": "اتفق معي على السعر النهائي أو التخفيض",
+      "type": "commerce",
+      "polarity": "NEUTRAL"
+    },
+    {
+      "term": "كونتر فاصون",
+      "arabizi": "contrefacon",
+      "meaning": "بضاعة مقلدة وغير أصلية",
+      "type": "commerce",
+      "polarity": "NEGATIVE"
+    },
+    {
+      "term": "ديسيدي روحك",
+      "arabizi": "decidi rou7ek",
+      "meaning": "احسم قرارك ولا تتردد كثيراً",
+      "type": "everyday",
+      "polarity": "NEUTRAL"
     }
   ]
 }
