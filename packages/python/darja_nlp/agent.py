@@ -919,6 +919,7 @@ class DarjaAIAgent:
         system_prompt = format_agent_system_prompt(ctx)
 
         reply_text = turn.reply
+        reply_intent = turn.intent
         used_provider = "offline"
         executed_tools: List[str] = []
 
@@ -927,24 +928,41 @@ class DarjaAIAgent:
             used_provider = self.provider
         elif self.provider == "offline" and not turn.escalation.needs_escalation:
             society_info = ctx.get("society") or {}
+            facts = ctx.get("grounded_facts", {})
+            currency_convs = facts.get("currency_conversions") or []
+            shipping_ests = facts.get("shipping_estimates") or []
+            rag_docs = ctx.get("rag_knowledge") or []
+            low_msg = message.lower()
+            has_buy_verb = any(
+                k in low_msg
+                for k in ("نكوموندي", "كوموندي", "نشري", "احجز", "طلب شراء", "commander", "ncommander", "nchri", "7jez", "reserver", "acheter")
+            )
+            has_commerce_attrs = bool(
+                facts.get("quantities")
+                or (facts.get("product_attributes") or {}).get("colors")
+                or (facts.get("product_attributes") or {}).get("sizes")
+            )
             if society_info.get("scam_warning"):
                 reply_text = "⚠️ تنبيه أمني (بريدي موب / الذهبية): لا تشارك رمز OTP أو الرقم السري مع أي شخص؛ بريد الجزائر لا يطلبها أبداً عبر الرسائل أو الروابط."
                 executed_tools.append("parse_algerian_rip_ccp")
-            elif turn.intent not in ("ORDER_CONFIRMED", "ORDER_SLOT_FILLING"):
-                facts = ctx.get("grounded_facts", {})
-                currency_convs = facts.get("currency_conversions") or []
-                shipping_ests = facts.get("shipping_estimates") or []
-                rag_docs = ctx.get("rag_knowledge") or []
-                if currency_convs and any(k in message.lower() for k in ("دورو", "doro", "سنتيم", "centime", "مليون", "melyoun", "تساوي", "تسوى")):
-                    reply_text = currency_convs[0]["summary_ar"]
-                    executed_tools.append("convert_algerian_currency")
-                elif shipping_ests and turn.intent in ("DELIVERY_INQUIRY", "PRICE_INQUIRY"):
-                    reply_text = shipping_ests[0]["summary_ar"]
-                    executed_tools.append("estimate_algerian_shipping")
-                elif rag_docs and float(rag_docs[0].get("score", 0.0)) >= 2.0:
-                    top_doc = rag_docs[0]
-                    reply_text = f"{top_doc['title']}:\n{top_doc['content_darja']}"
-                    executed_tools.append("search_algerian_knowledge")
+                self.chat_session.active_intent = "UNKNOWN"
+                reply_intent = "SECURITY_WARNING"
+            elif turn.intent != "ORDER_CONFIRMED" and currency_convs and any(k in low_msg for k in ("دورو", "doro", "سنتيم", "centime", "مليون", "melyoun", "تساوي", "تسوى")):
+                reply_text = currency_convs[0]["summary_ar"]
+                executed_tools.append("convert_algerian_currency")
+            elif turn.intent != "ORDER_CONFIRMED" and shipping_ests and turn.intent in ("DELIVERY_INQUIRY", "PRICE_INQUIRY") and not has_buy_verb:
+                reply_text = shipping_ests[0]["summary_ar"]
+                executed_tools.append("estimate_algerian_shipping")
+            elif turn.intent != "ORDER_CONFIRMED" and rag_docs and float(rag_docs[0].get("score", 0.0)) >= 1.8 and not has_buy_verb and not has_commerce_attrs:
+                top_doc = rag_docs[0]
+                reply_text = f"{top_doc['title']}:\n{top_doc['content_darja']}"
+                executed_tools.append("search_algerian_knowledge")
+                self.chat_session.active_intent = "UNKNOWN"
+                reply_intent = "KNOWLEDGE_LOOKUP"
+            elif turn.intent not in ("ORDER_CONFIRMED", "ORDER_SLOT_FILLING") and rag_docs and float(rag_docs[0].get("score", 0.0)) >= 2.0:
+                top_doc = rag_docs[0]
+                reply_text = f"{top_doc['title']}:\n{top_doc['content_darja']}"
+                executed_tools.append("search_algerian_knowledge")
 
         self.conversation_history.append({"role": "user", "content": message})
         self.conversation_history.append({"role": "assistant", "content": reply_text})
@@ -953,7 +971,7 @@ class DarjaAIAgent:
             reply=reply_text,
             provider=used_provider,
             model=self.model if used_provider != "offline" else "offline-darja-kb",
-            intent=turn.intent,
+            intent=reply_intent,
             dialect=turn.dialect,
             needs_escalation=turn.escalation.needs_escalation,
             slots=turn.extracted_slots,

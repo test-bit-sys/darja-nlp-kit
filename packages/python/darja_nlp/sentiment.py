@@ -26,6 +26,10 @@ _RE_TASH = re.compile(r'[\u064B-\u065F\u0670\u0640]')
 _RE_ALEF = re.compile(r'[\u0623\u0625\u0622]')
 _RE_ELONG = re.compile(r'(.)\1{2,}')
 _RE_ML_TOK = re.compile(r'[a-zA-Z0-9\u0621-\u064A\u0671-\u06D3]+|[\U0001F300-\U0001FAFF\u2600-\u27BF]+')
+_RE_ML_TOK_V3 = re.compile(r'[a-zA-Z0-9\u0621-\u064A\u0671-\u06D3]+|[\U0001F300-\U0001FAFF\u2600-\u27BF]')
+_RE_HAS_LETTER = re.compile(r'[a-zA-Z\u0621-\u064A\u0671-\u06D3]')
+_ML_NEG_MARKERS = {'ماشي', 'مشي', 'مو', 'لا', 'ماكاش', 'مكاش', 'machi', 'mechi', 'makach', 'pas', 'non', 'jamais', 'sans'}
+_CONTRAST_MARKERS = {'بصح', 'لكن', 'غير', 'bessah', 'bsah', 'mais', 'malgre'}
 
 SentimentLabel = Literal['POSITIVE', 'NEGATIVE', 'NEUTRAL', 'MIXED']
 SentimentMode = Literal['hybrid', 'lexicon', 'ml']
@@ -175,6 +179,47 @@ def _determine_label(
     return 'NEUTRAL'
 
 
+def _extract_ml_features_v3(text: str) -> Dict[str, float]:
+    t = _RE_URL.sub(' ', text.lower())
+    t = _RE_TASH.sub('', t)
+    t = _RE_ALEF.sub('\u0627', t).replace('\u0629', '\u0647').replace('\u0649', '\u064A')
+    t = _RE_ELONG.sub(r'\1\1', t)
+    toks = _RE_ML_TOK_V3.findall(t)
+    feats: Dict[str, float] = {}
+
+    def add_feat(k: str, val: float) -> None:
+        feats[k] = feats.get(k, 0.0) + val
+
+    n = len(toks)
+    for i, tok in enumerate(toks):
+        add_feat(tok, 1.0)
+        if i > 0 and toks[i - 1] in _ML_NEG_MARKERS:
+            add_feat(f'neg:{tok}', 1.0)
+        if i > 1 and toks[i - 2] in _ML_NEG_MARKERS:
+            add_feat(f'neg:{tok}', 0.6)
+        if tok.startswith('ما') and (tok.endswith('ش') or tok.endswith('تش')) and len(tok) >= 5:
+            add_feat(f'neg:{tok[2:-1]}', 1.0)
+        if tok.startswith('ma') and tok.endswith('ch') and len(tok) >= 5:
+            add_feat(f'neg:{tok[2:-2]}', 1.0)
+
+    for i in range(n - 1):
+        add_feat(f'{toks[i]}_{toks[i + 1]}', 1.0)
+
+    for w in toks:
+        if not _RE_HAS_LETTER.search(w):
+            continue
+        lw = len(w)
+        if lw >= 3:
+            padded = f'<{w}>'
+            lp = len(padded)
+            for j in range(lp - 2):
+                add_feat(f'c3:{padded[j:j + 3]}', 0.7)
+            if lw >= 4:
+                for j in range(lp - 3):
+                    add_feat(f'c4:{padded[j:j + 4]}', 0.7)
+    return feats
+
+
 def _extract_ml_features(text: str) -> List[str]:
     t = _RE_URL.sub(' ', text.lower())
     t = _RE_TASH.sub('', t)
@@ -200,30 +245,55 @@ def _predict_ml_sentiment(text: str) -> Optional[Tuple[SentimentLabel, float, Di
     if not priors or not weights:
         return None
 
-    feats = _extract_ml_features(text)
-    if not feats:
-        return None
-
     scores = [float(priors[0]), float(priors[1]), float(priors[2])]
     matched_pos: List[str] = []
     matched_neg: List[str] = []
     hits = 0
 
-    for f in feats:
-        w = weights.get(f)
-        if w is not None:
-            hits += 1
-            scores[0] += w[0]
-            scores[1] += w[1]
-            scores[2] += w[2]
-            if '_' not in f and not f.startswith(('p3:', 's3:')):
-                if w[2] - w[0] > 0.4 and f not in matched_pos:
+    if model.get('algorithm') == 'tfidf_logreg':
+        feat_counts = _extract_ml_features_v3(text)
+        if not feat_counts:
+            return None
+        active: List[Tuple[List[float], float, str]] = []
+        norm_sq = 0.0
+        for f, cnt in feat_counts.items():
+            w = weights.get(f)
+            if w is not None and len(w) >= 4:
+                hits += 1
+                v = (1.0 + math.log(cnt)) * float(w[3])
+                norm_sq += v * v
+                active.append((w, v, f))
+        if hits == 0 or norm_sq <= 0.0:
+            return None
+        inv_norm = 1.0 / math.sqrt(norm_sq)
+        for w, v, f in active:
+            x = v * inv_norm
+            scores[0] += float(w[0]) * x
+            scores[1] += float(w[1]) * x
+            scores[2] += float(w[2]) * x
+            if '_' not in f and not f.startswith(('c3:', 'c4:', 'neg:')):
+                if w[2] - w[0] > 0.8 and f not in matched_pos:
                     matched_pos.append(f)
-                elif w[0] - w[2] > 0.4 and f not in matched_neg:
+                elif w[0] - w[2] > 0.8 and f not in matched_neg:
                     matched_neg.append(f)
-
-    if hits == 0:
-        return None
+    else:
+        feats = _extract_ml_features(text)
+        if not feats:
+            return None
+        for f in feats:
+            w = weights.get(f)
+            if w is not None:
+                hits += 1
+                scores[0] += w[0]
+                scores[1] += w[1]
+                scores[2] += w[2]
+                if '_' not in f and not f.startswith(('p3:', 's3:')):
+                    if w[2] - w[0] > 0.4 and f not in matched_pos:
+                        matched_pos.append(f)
+                    elif w[0] - w[2] > 0.4 and f not in matched_neg:
+                        matched_neg.append(f)
+        if hits == 0:
+            return None
 
     max_s = max(scores)
     exps = [math.exp(max(-50.0, s - max_s)) for s in scores]
@@ -398,27 +468,99 @@ def analyze_sentiment(
         elif score < 0:
             negative_tokens.append(token)
 
+    custom_keys = list(custom_positive or ()) + list(custom_negative or ())
+    text_low = text.lower() if custom_keys else ''
+    has_custom_hit = any(k.lower() in text_low for k in custom_keys) if custom_keys else False
+
     ml_res = _predict_ml_sentiment(text) if mode == 'hybrid' else None
     ml_probs = ml_res[2] if ml_res else None
 
-    if scored_count == 0 and mode == 'hybrid' and ml_res is not None:
+    if mode == 'hybrid' and ml_res is not None and not has_custom_hit:
         ml_label, ml_score, probs, m_pos, m_neg = ml_res
-        if ml_label != 'NEUTRAL' and abs(ml_score) >= 0.15:
+        lower_toks = {t.lower() for t in tokens}
+        has_contrast = bool(lower_toks & _CONTRAST_MARKERS)
+
+        if positive_tokens and negative_tokens and (len(tokens) <= 8 or has_contrast):
+            mix_score = max(-1.0, min(1.0, total_score / scored_count)) if scored_count > 0 else 0.0
             return SentimentResult(
-                score=ml_score,
-                label=ml_label,
-                positive_tokens=m_pos,
-                negative_tokens=m_neg,
+                score=round(mix_score * 100) / 100,
+                label='MIXED',
+                positive_tokens=positive_tokens,
+                negative_tokens=negative_tokens,
                 negated=has_negation,
-                method='ml',
+                method='hybrid',
                 probabilities=probs,
             )
+
+        if has_negation and scored_count > 0 and len(tokens) <= 6:
+            neg_score = max(-1.0, min(1.0, total_score / scored_count))
+            return SentimentResult(
+                score=round(neg_score * 100) / 100,
+                label=_determine_label(neg_score, len(positive_tokens), len(negative_tokens)),
+                positive_tokens=positive_tokens,
+                negative_tokens=negative_tokens,
+                negated=True,
+                method='hybrid',
+                probabilities=probs,
+            )
+
+        if scored_count == 0:
+            if ml_label != 'NEUTRAL' and abs(ml_score) >= 0.05:
+                return SentimentResult(
+                    score=ml_score,
+                    label=ml_label,
+                    positive_tokens=m_pos,
+                    negative_tokens=m_neg,
+                    negated=has_negation,
+                    method='ml',
+                    probabilities=probs,
+                )
+            return SentimentResult(
+                score=0.0,
+                label='NEUTRAL',
+                negated=has_negation,
+                method='hybrid',
+                probabilities=probs,
+            )
+
+        lex_avg = total_score / scored_count
+        lex_w = 2.6 if len(tokens) <= 3 else (0.45 * min(scored_count, 3) / 2.0)
+        s_neg = math.log(max(probs['NEGATIVE'], 1e-6)) + (-lex_avg * lex_w if lex_avg < 0 else 0.0)
+        s_neu = math.log(max(probs['NEUTRAL'], 1e-6))
+        s_pos = math.log(max(probs['POSITIVE'], 1e-6)) + (lex_avg * lex_w if lex_avg > 0 else 0.0)
+
+        max_f = max(s_neg, s_neu, s_pos)
+        e_neg = math.exp(max(-50.0, s_neg - max_f))
+        e_neu = math.exp(max(-50.0, s_neu - max_f))
+        e_pos = math.exp(max(-50.0, s_pos - max_f))
+        e_sum = (e_neg + e_neu + e_pos) or 1.0
+        p_neg, p_neu, p_pos = e_neg / e_sum, e_neu / e_sum, e_pos / e_sum
+
+        if p_pos >= p_neg and p_pos >= p_neu:
+            fused_label: SentimentLabel = 'POSITIVE'
+        elif p_neg >= p_pos and p_neg >= p_neu:
+            fused_label = 'NEGATIVE'
+        else:
+            fused_label = 'NEUTRAL'
+
+        fused_score = round(max(-1.0, min(1.0, p_pos - p_neg)), 2)
+        if len(tokens) <= 3 and fused_label != 'NEUTRAL':
+            lex_clipped = max(-1.0, min(1.0, lex_avg))
+            if (fused_label == 'POSITIVE' and lex_clipped > 0) or (fused_label == 'NEGATIVE' and lex_clipped < 0):
+                fused_score = round((fused_score + lex_clipped) / 2.0, 2)
+
         return SentimentResult(
-            score=0.0,
-            label='NEUTRAL',
+            score=fused_score,
+            label=fused_label,
+            positive_tokens=positive_tokens or m_pos,
+            negative_tokens=negative_tokens or m_neg,
             negated=has_negation,
             method='hybrid',
-            probabilities=probs,
+            probabilities={
+                'NEGATIVE': round(p_neg, 4),
+                'NEUTRAL': round(p_neu, 4),
+                'POSITIVE': round(p_pos, 4),
+            },
         )
 
     final_score = max(-1.0, min(1.0, total_score / scored_count)) if scored_count > 0 else 0.0

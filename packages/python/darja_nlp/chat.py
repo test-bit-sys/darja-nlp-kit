@@ -168,7 +168,10 @@ class DarjaChat:
             missing_slots.append("phone")
         ready_to_confirm = len(missing_slots) == 0
 
-        is_order_flow = self.active_intent in ("ORDER", "DELIVERY_INQUIRY") or bool(newly_captured)
+        is_merchant = self.persona == "merchant"
+        is_order_flow = is_merchant and (
+            self.active_intent in ("ORDER", "DELIVERY_INQUIRY") or bool(newly_captured)
+        )
 
         if esc.needs_escalation:
             reply_text = (
@@ -187,7 +190,7 @@ class DarjaChat:
                 else f"صحيت خويا! طلبيتك مؤكدة ومسجلة: ولاية {w_label}، الهاتف {ph}. التوصيل يوصلك خلال 24-48 ساعة!"
             )
             turn_intent = "ORDER_CONFIRMED"
-        elif self.active_intent == "ORDER" and not ready_to_confirm and (
+        elif is_merchant and self.active_intent == "ORDER" and not ready_to_confirm and (
             newly_captured or intent_res.intent == "ORDER"
         ):
             if "wilaya" in missing_slots and "phone" in missing_slots:

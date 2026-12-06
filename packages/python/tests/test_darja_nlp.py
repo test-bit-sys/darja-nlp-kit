@@ -1250,6 +1250,27 @@ class TestAlgerianSocietyAndOpenPacks:
             p_geo = import_geoalgeria(geo_in, out_dir)
             assert json.loads(p_geo.read_text(encoding="utf-8"))["communes"][0]["postal_code"] == "16008"
 
+    def test_sentiment_v3_and_non_commerce_order_guard(self) -> None:
+        from darja_nlp import DarjaAIAgent, DarjaChat, analyze_sentiment
+
+        # Non-commerce RAG inquiry starting with 'ابعثلي' should NOT fall into ORDER_SLOT_FILLING
+        bot = DarjaAIAgent(provider="offline")
+        rag_reply = bot.ask("ابعثلي خطوات استخراج جواز السفر البيومتري باسبور")
+        assert rag_reply.intent != "ORDER_SLOT_FILLING"
+        assert "search_algerian_knowledge" in rag_reply.tool_calls_executed
+        assert bot.chat_session.active_intent == "UNKNOWN"
+
+        # Non-merchant DarjaChat should not enter order slot-filling
+        casual_chat = DarjaChat(persona="casual")
+        c_turn = casual_chat.send("ابعثلي الميساج")
+        assert c_turn.intent != "ORDER_SLOT_FILLING"
+
+        # Sentiment v3 TF-IDF LogReg + calibrated hybrid fusion
+        ml_pos = analyze_sentiment("خدمة هايلة بزاف يعطيكم الصحة 👍", mode="ml")
+        assert ml_pos.label == "POSITIVE" and ml_pos.probabilities is not None
+        hyb_neg = analyze_sentiment("ماشي هايل خلاص الخدمة ناقصة", mode="hybrid")
+        assert hyb_neg.score < 0 and hyb_neg.negated is True
+
 
 
 

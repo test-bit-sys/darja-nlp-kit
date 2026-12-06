@@ -186,10 +186,12 @@ export class DarjaChat {
     if (this.slots.phones.length === 0) missingSlots.push('phone');
     const readyToConfirm = missingSlots.length === 0;
 
+    const isMerchant = this.persona === 'merchant';
     const isOrderFlow =
-      this.activeIntent === 'ORDER' ||
-      this.activeIntent === 'DELIVERY_INQUIRY' ||
-      newlyCaptured.length > 0;
+      isMerchant &&
+      (this.activeIntent === 'ORDER' ||
+        this.activeIntent === 'DELIVERY_INQUIRY' ||
+        newlyCaptured.length > 0);
 
     let replyText = '';
     let turnIntent = '';
@@ -210,6 +212,7 @@ export class DarjaChat {
           : `صحيت خويا! طلبيتك مؤكدة ومسجلة: ولاية ${wLabel}، الهاتف ${ph}. التوصيل يوصلك خلال 24-48 ساعة!`;
       turnIntent = 'ORDER_CONFIRMED';
     } else if (
+      isMerchant &&
       this.activeIntent === 'ORDER' &&
       !readyToConfirm &&
       (newlyCaptured.length > 0 || intentRes.intent === 'ORDER')

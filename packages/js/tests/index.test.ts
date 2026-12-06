@@ -1229,7 +1229,18 @@ describe('Algerian Society, Tamazight, RIP/CCP, Holidays & HTTP Endpoints', () =
       });
       assert.equal(sRes.status, 200);
       const sJson: any = await sRes.json();
+      assert.equal(sJson.has_society_signals, true);
       assert.equal(sJson.universities.length, 1);
+      assert.ok(sJson.universities[0].name_ar && sJson.universities[0].matched_text);
+
+      const pRes = await fetch(`http://127.0.0.1:${port}/api/parse`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: 'نخلص عبر baridimob' }),
+      });
+      assert.equal(pRes.status, 200);
+      const pJson: any = await pRes.json();
+      assert.equal(pJson.payments[0].type, 'BARIDIMOB');
 
       const rRes = await fetch(`http://127.0.0.1:${port}/api/tools/rip`, {
         method: 'POST',
@@ -1238,10 +1249,25 @@ describe('Algerian Society, Tamazight, RIP/CCP, Holidays & HTTP Endpoints', () =
       });
       assert.equal(rRes.status, 200);
       const rJson: any = await rRes.json();
-      assert.equal(rJson.scamWarning, true);
+      assert.equal(rJson.scam_warning, true);
       assert.equal(rJson.accounts.length, 1);
+      assert.equal(rJson.accounts[0].is_algerie_poste_rip, true);
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
+
+    const ragBot = new DarjaAIAgent({ provider: 'offline' });
+    const ragTurn = await ragBot.ask('ابعثلي خطوات استخراج جواز السفر البيومتري باسبور');
+    assert.notEqual(ragTurn.intent, 'ORDER_SLOT_FILLING');
+    assert.ok(ragTurn.toolCallsExecuted.includes('search_algerian_knowledge'));
+    assert.equal(ragBot.chatSession.activeIntent, 'UNKNOWN');
+
+    const casualChat = new DarjaChat({ persona: 'casual' });
+    const cTurn = casualChat.send('ابعثلي الميساج');
+    assert.notEqual(cTurn.intent, 'ORDER_SLOT_FILLING');
+
+    const mlPos = analyzeSentiment('خدمة هايلة بزاف يعطيكم الصحة 👍', { mode: 'ml' });
+    assert.equal(mlPos.label, 'POSITIVE');
+    assert.ok(mlPos.probabilities);
   });
 });

@@ -841,26 +841,59 @@ export class DarjaAIAgent {
     const turn = this.chatSession.send(message);
     const ctx = buildAgentContext(message, this.storeName);
     let replyText = turn.reply;
+    let replyIntent = turn.intent;
     const executed: string[] = [];
     if (!turn.escalation.needsEscalation) {
+      const currencyConvs = ctx.groundedFacts.currencyConversions || [];
+      const shippingEsts = ctx.groundedFacts.shippingEstimates || [];
+      const ragDocs = ctx.ragKnowledge || [];
+      const low = message.toLowerCase();
+      const buyVerbs = ['نكوموندي', 'كوموندي', 'نشري', 'احجز', 'طلب شراء', 'commander', 'ncommander', 'nchri', '7jez', 'reserver', 'acheter'];
+      const hasBuyVerb = buyVerbs.some((k) => low.includes(k));
+      const hasCommerceAttrs =
+        ctx.groundedFacts.quantities.length > 0 ||
+        ctx.groundedFacts.productAttributes.colors.length > 0 ||
+        ctx.groundedFacts.productAttributes.sizes.length > 0;
+
       if (ctx.society?.scamWarning) {
         replyText = '⚠️ تنبيه أمني (بريدي موب / الذهبية): لا تشارك رمز OTP أو الرقم السري مع أي شخص؛ بريد الجزائر لا يطلبها أبداً عبر الرسائل أو الروابط.';
         executed.push('parse_algerian_rip_ccp');
-      } else if (turn.intent !== 'ORDER_CONFIRMED' && turn.intent !== 'ORDER_SLOT_FILLING') {
-        const currencyConvs = ctx.groundedFacts.currencyConversions || [];
-        const shippingEsts = ctx.groundedFacts.shippingEstimates || [];
-        const ragDocs = ctx.ragKnowledge || [];
-        const low = message.toLowerCase();
-        if (currencyConvs.length > 0 && ['دورو', 'doro', 'سنتيم', 'centime', 'مليون', 'melyoun', 'تساوي', 'تسوى'].some((k) => low.includes(k))) {
-          replyText = String(currencyConvs[0].summary_ar || replyText);
-          executed.push('convert_algerian_currency');
-        } else if (shippingEsts.length > 0 && ['DELIVERY_INQUIRY', 'PRICE_INQUIRY'].includes(turn.intent)) {
-          replyText = String(shippingEsts[0].summary_ar || replyText);
-          executed.push('estimate_algerian_shipping');
-        } else if (ragDocs.length > 0 && Number(ragDocs[0].score || 0) >= 2.0) {
-          replyText = `${ragDocs[0].title}:\n${ragDocs[0].contentDarja}`;
-          executed.push('search_algerian_knowledge');
-        }
+        this.chatSession.activeIntent = 'UNKNOWN';
+        replyIntent = 'SECURITY_WARNING';
+      } else if (
+        turn.intent !== 'ORDER_CONFIRMED' &&
+        currencyConvs.length > 0 &&
+        ['دورو', 'doro', 'سنتيم', 'centime', 'مليون', 'melyoun', 'تساوي', 'تسوى'].some((k) => low.includes(k))
+      ) {
+        replyText = String(currencyConvs[0].summary_ar || replyText);
+        executed.push('convert_algerian_currency');
+      } else if (
+        turn.intent !== 'ORDER_CONFIRMED' &&
+        shippingEsts.length > 0 &&
+        ['DELIVERY_INQUIRY', 'PRICE_INQUIRY'].includes(turn.intent) &&
+        !hasBuyVerb
+      ) {
+        replyText = String(shippingEsts[0].summary_ar || replyText);
+        executed.push('estimate_algerian_shipping');
+      } else if (
+        turn.intent !== 'ORDER_CONFIRMED' &&
+        ragDocs.length > 0 &&
+        Number(ragDocs[0].score || 0) >= 1.8 &&
+        !hasBuyVerb &&
+        !hasCommerceAttrs
+      ) {
+        replyText = `${ragDocs[0].title}:\n${ragDocs[0].contentDarja}`;
+        executed.push('search_algerian_knowledge');
+        this.chatSession.activeIntent = 'UNKNOWN';
+        replyIntent = 'KNOWLEDGE_LOOKUP';
+      } else if (
+        turn.intent !== 'ORDER_CONFIRMED' &&
+        turn.intent !== 'ORDER_SLOT_FILLING' &&
+        ragDocs.length > 0 &&
+        Number(ragDocs[0].score || 0) >= 2.0
+      ) {
+        replyText = `${ragDocs[0].title}:\n${ragDocs[0].contentDarja}`;
+        executed.push('search_algerian_knowledge');
       }
     }
     this.conversationHistory.push({ role: 'user', content: message });
@@ -869,7 +902,7 @@ export class DarjaAIAgent {
       reply: replyText,
       provider: 'offline',
       model: 'offline-darja-kb',
-      intent: turn.intent,
+      intent: replyIntent,
       dialect: turn.dialect,
       needsEscalation: turn.escalation.needsEscalation,
       slots: turn.extractedSlots,

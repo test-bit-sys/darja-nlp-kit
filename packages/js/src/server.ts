@@ -5,7 +5,6 @@
  */
 
 import http from 'http';
-import { parse as parseUrl } from 'url';
 import { normalize } from './normalizer';
 import { arabiziToArabic } from './arabizi';
 import { analyzeSentiment } from './sentiment';
@@ -45,6 +44,38 @@ export interface ServerOptions {
   port?: number;
 }
 
+function formatSocietyEntity(e: { code: string; nameAr: string; kind: string; matchedText: string; metadata: Record<string, any> }) {
+  return {
+    code: e.code,
+    name_ar: e.nameAr,
+    kind: e.kind,
+    matched_text: e.matchedText,
+    metadata: e.metadata,
+  };
+}
+
+function formatPostalAccount(a: {
+  kind: string;
+  raw: string;
+  normalized: string;
+  ccpAccount: string;
+  key?: string | null;
+  isAlgeriePosteRip: boolean;
+  isValidStructure: boolean;
+  masked: string;
+}) {
+  return {
+    kind: a.kind,
+    raw: a.raw,
+    normalized: a.normalized,
+    ccp_account: a.ccpAccount,
+    key: a.key ?? null,
+    is_algerie_poste_rip: a.isAlgeriePosteRip,
+    is_valid_structure: a.isValidStructure,
+    masked: a.masked,
+  };
+}
+
 export function startServer(options: ServerOptions = {}): http.Server {
   const host = options.host || '0.0.0.0';
   const port = options.port || 8080;
@@ -61,8 +92,8 @@ export function startServer(options: ServerOptions = {}): http.Server {
       return;
     }
 
-    const parsedUrl = parseUrl(req.url || '', true);
-    const pathname = (parsedUrl.pathname || '').replace(/\/+$/, '');
+    const urlObj = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
+    const pathname = urlObj.pathname.replace(/\/+$/, '');
 
     const sendJson = (data: unknown, statusCode = 200) => {
       res.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -166,10 +197,11 @@ export function startServer(options: ServerOptions = {}): http.Server {
       }
 
       if (pathname === '/api/holidays') {
-        const q = parsedUrl.query || {};
-        const m = q.month !== undefined ? parseInt(String(q.month), 10) : undefined;
-        const d = q.day !== undefined ? parseInt(String(q.day), 10) : undefined;
-        sendJson(getAlgerianHolidays(!isNaN(m as number) ? m : undefined, !isNaN(d as number) ? d : undefined));
+        const mParam = urlObj.searchParams.get('month');
+        const dParam = urlObj.searchParams.get('day');
+        const m = mParam !== null && /^-?\d+$/.test(mParam) ? parseInt(mParam, 10) : undefined;
+        const d = dParam !== null && /^-?\d+$/.test(dParam) ? parseInt(dParam, 10) : undefined;
+        sendJson(getAlgerianHolidays(m, d));
         return;
       }
 
@@ -282,7 +314,24 @@ export function startServer(options: ServerOptions = {}): http.Server {
             sendError("Field 'text' is required in JSON body", 400);
             return;
           }
-          sendJson(analyzeAlgerianSociety(textArg, Boolean(body.mask_postal)));
+          const soc = analyzeAlgerianSociety(textArg, Boolean(body.mask_postal));
+          sendJson({
+            has_society_signals: soc.hasSocietySignals,
+            tamazight_terms: soc.tamazightTerms.map((t) => ({
+              term: t.term,
+              latin: t.latin,
+              variant: t.variant,
+              meaning_ar: t.meaningAr,
+              category: t.category,
+              matched_text: t.matchedText,
+            })),
+            institutions: soc.institutions.map(formatSocietyEntity),
+            universities: soc.universities.map(formatSocietyEntity),
+            football_clubs: soc.footballClubs.map(formatSocietyEntity),
+            postal_accounts: soc.postalAccounts.map(formatPostalAccount),
+            scam_warning: soc.scamWarning,
+            summary: soc.summary,
+          });
           return;
         }
 
@@ -292,7 +341,11 @@ export function startServer(options: ServerOptions = {}): http.Server {
             sendError("Field 'text' is required in JSON body", 400);
             return;
           }
-          sendJson(parseAlgerianRipCcp(textArg, Boolean(body.mask)));
+          const rip = parseAlgerianRipCcp(textArg, Boolean(body.mask));
+          sendJson({
+            scam_warning: rip.scamWarning,
+            accounts: rip.accounts.map(formatPostalAccount),
+          });
           return;
         }
 
@@ -324,6 +377,7 @@ export function startServer(options: ServerOptions = {}): http.Server {
               code_str: w.codeStr,
               name_ar: w.nameAr,
               name_fr: w.nameFr,
+              matched_text: w.matchedText,
               commune: w.commune,
             })),
             prices: entities.prices.map((p) => ({
@@ -340,7 +394,7 @@ export function startServer(options: ServerOptions = {}): http.Server {
               whatsapp_url: ph.whatsappUrl,
             })),
             payments: (entities.payments || []).map((p) => ({
-              method: p.type,
+              type: p.type,
               label: p.label,
               matched_text: p.matchedText,
             })),

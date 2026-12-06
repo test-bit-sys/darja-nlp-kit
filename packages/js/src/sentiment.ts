@@ -4,6 +4,7 @@ import * as path from 'path';
 import * as fs from 'fs';
 
 interface SentimentModelData {
+  algorithm?: string;
   priors: number[];
   weights: Record<string, number[]>;
 }
@@ -51,7 +52,11 @@ const RE_TASH = /[\u064B-\u065F\u0670\u0640]/g;
 const RE_ALEF = /[\u0623\u0625\u0622]/g;
 const RE_ELONG = /(.)\1{2,}/g;
 const RE_ML_TOK = /[a-zA-Z0-9\u0621-\u064A\u0671-\u06D3]+|[\u{1F300}-\u{1FAFF}\u2600-\u27BF]+/gu;
+const RE_ML_TOK_V3 = /[a-zA-Z0-9\u0621-\u064A\u0671-\u06D3]+|[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu;
 const RE_ALPHA = /^[a-zA-Z\u0621-\u064A\u0671-\u06D3]+$/;
+const RE_HAS_LETTER = /[a-zA-Z\u0621-\u064A\u0671-\u06D3]/;
+const ML_NEG_MARKERS = new Set(['ماشي', 'مشي', 'مو', 'لا', 'ماكاش', 'مكاش', 'machi', 'mechi', 'makach', 'pas', 'non', 'jamais', 'sans']);
+const CONTRAST_MARKERS = new Set(['بصح', 'لكن', 'غير', 'bessah', 'bsah', 'mais', 'malgre']);
 
 function stripArabicPrefix(token: string): string | null {
   for (const prefix of ARABIC_PREFIXES) {
@@ -155,6 +160,51 @@ function determineLabel(score: number, positiveCount: number, negativeCount: num
   return 'NEUTRAL';
 }
 
+function extractMlFeaturesV3(text: string): Record<string, number> {
+  let t = text.toLowerCase().replace(RE_URL, ' ');
+  t = t.replace(RE_TASH, '');
+  t = t.replace(RE_ALEF, '\u0627').replace(/\u0629/g, '\u0647').replace(/\u0649/g, '\u064A');
+  t = t.replace(RE_ELONG, '$1$1');
+  const toks = t.match(RE_ML_TOK_V3) || [];
+  const feats: Record<string, number> = {};
+  const addFeat = (k: string, val: number) => {
+    feats[k] = (feats[k] || 0) + val;
+  };
+
+  for (let i = 0; i < toks.length; i++) {
+    const tok = toks[i];
+    addFeat(tok, 1.0);
+    if (i > 0 && ML_NEG_MARKERS.has(toks[i - 1])) addFeat(`neg:${tok}`, 1.0);
+    if (i > 1 && ML_NEG_MARKERS.has(toks[i - 2])) addFeat(`neg:${tok}`, 0.6);
+    if (tok.startsWith('ما') && (tok.endsWith('ش') || tok.endsWith('تش')) && tok.length >= 5) {
+      addFeat(`neg:${tok.slice(2, -1)}`, 1.0);
+    }
+    if (tok.startsWith('ma') && tok.endsWith('ch') && tok.length >= 5) {
+      addFeat(`neg:${tok.slice(2, -2)}`, 1.0);
+    }
+  }
+
+  for (let i = 0; i < toks.length - 1; i++) {
+    addFeat(`${toks[i]}_${toks[i + 1]}`, 1.0);
+  }
+
+  for (const w of toks) {
+    if (!RE_HAS_LETTER.test(w)) continue;
+    if (w.length >= 3) {
+      const padded = `<${w}>`;
+      for (let j = 0; j <= padded.length - 3; j++) {
+        addFeat(`c3:${padded.slice(j, j + 3)}`, 0.7);
+      }
+      if (w.length >= 4) {
+        for (let j = 0; j <= padded.length - 4; j++) {
+          addFeat(`c4:${padded.slice(j, j + 4)}`, 0.7);
+        }
+      }
+    }
+  }
+  return feats;
+}
+
 function extractMlFeatures(text: string): string[] {
   let t = text.toLowerCase().replace(RE_URL, ' ');
   t = t.replace(RE_TASH, '');
@@ -186,29 +236,54 @@ function predictMlSentiment(text: string): {
     return null;
   }
 
-  const feats = extractMlFeatures(text);
-  if (feats.length === 0) return null;
-
   const scores = [model.priors[0], model.priors[1], model.priors[2]];
   const matchedPos: string[] = [];
   const matchedNeg: string[] = [];
   let hits = 0;
 
-  for (const f of feats) {
-    const w = model.weights[f];
-    if (w !== undefined) {
-      hits++;
-      scores[0] += w[0];
-      scores[1] += w[1];
-      scores[2] += w[2];
-      if (!f.includes('_') && !f.startsWith('p3:') && !f.startsWith('s3:')) {
-        if (w[2] - w[0] > 0.4 && !matchedPos.includes(f)) matchedPos.push(f);
-        else if (w[0] - w[2] > 0.4 && !matchedNeg.includes(f)) matchedNeg.push(f);
+  if (model.algorithm === 'tfidf_logreg') {
+    const featCounts = extractMlFeaturesV3(text);
+    const active: Array<{ w: number[]; v: number; f: string }> = [];
+    let normSq = 0;
+    for (const [f, cnt] of Object.entries(featCounts)) {
+      const w = model.weights[f];
+      if (w !== undefined && w.length >= 4) {
+        hits++;
+        const v = (1 + Math.log(cnt)) * w[3];
+        normSq += v * v;
+        active.push({ w, v, f });
       }
     }
+    if (hits === 0 || normSq <= 0) return null;
+    const invNorm = 1 / Math.sqrt(normSq);
+    for (const item of active) {
+      const x = item.v * invNorm;
+      scores[0] += item.w[0] * x;
+      scores[1] += item.w[1] * x;
+      scores[2] += item.w[2] * x;
+      if (!item.f.includes('_') && !item.f.startsWith('c3:') && !item.f.startsWith('c4:') && !item.f.startsWith('neg:')) {
+        if (item.w[2] - item.w[0] > 0.8 && !matchedPos.includes(item.f)) matchedPos.push(item.f);
+        else if (item.w[0] - item.w[2] > 0.8 && !matchedNeg.includes(item.f)) matchedNeg.push(item.f);
+      }
+    }
+  } else {
+    const feats = extractMlFeatures(text);
+    if (feats.length === 0) return null;
+    for (const f of feats) {
+      const w = model.weights[f];
+      if (w !== undefined) {
+        hits++;
+        scores[0] += w[0];
+        scores[1] += w[1];
+        scores[2] += w[2];
+        if (!f.includes('_') && !f.startsWith('p3:') && !f.startsWith('s3:')) {
+          if (w[2] - w[0] > 0.4 && !matchedPos.includes(f)) matchedPos.push(f);
+          else if (w[0] - w[2] > 0.4 && !matchedNeg.includes(f)) matchedNeg.push(f);
+        }
+      }
+    }
+    if (hits === 0) return null;
   }
-
-  if (hits === 0) return null;
 
   const maxS = Math.max(...scores);
   const exps = scores.map((s) => Math.exp(Math.max(-50, s - maxS)));
@@ -422,27 +497,106 @@ export function analyzeSentiment(text: string, options?: SentimentOptions): Sent
     }
   }
 
+  const customKeys = [
+    ...Object.keys(options?.customPositive || {}),
+    ...Object.keys(options?.customNegative || {}),
+  ];
+  const textLow = customKeys.length > 0 ? text.toLowerCase() : '';
+  const hasCustomHit = customKeys.length > 0 && customKeys.some((k) => textLow.includes(k.toLowerCase()));
+
   const mlRes = mode === 'hybrid' ? predictMlSentiment(text) : null;
-  if (scoredCount === 0 && mode === 'hybrid' && mlRes) {
-    if (mlRes.label !== 'NEUTRAL' && Math.abs(mlRes.score) >= 0.15) {
+  if (mode === 'hybrid' && mlRes && !hasCustomHit) {
+    const probs = mlRes.probabilities;
+    const hasContrast = tokens.some((t) => CONTRAST_MARKERS.has(t.toLowerCase()));
+
+    if (positiveTokens.length > 0 && negativeTokens.length > 0 && (tokens.length <= 8 || hasContrast)) {
+      const mixScore = scoredCount > 0 ? Math.max(-1, Math.min(1, totalScore / scoredCount)) : 0;
       return {
-        score: mlRes.score,
-        label: mlRes.label,
-        positiveTokens: mlRes.pos,
-        negativeTokens: mlRes.neg,
+        score: Math.round(mixScore * 100) / 100,
+        label: 'MIXED',
+        positiveTokens,
+        negativeTokens,
         negated: hasNegation,
-        method: 'ml',
-        probabilities: mlRes.probabilities,
+        method: 'hybrid',
+        probabilities: probs,
       };
     }
+
+    if (hasNegation && scoredCount > 0 && tokens.length <= 6) {
+      const negScore = Math.max(-1, Math.min(1, totalScore / scoredCount));
+      return {
+        score: Math.round(negScore * 100) / 100,
+        label: determineLabel(negScore, positiveTokens.length, negativeTokens.length),
+        positiveTokens,
+        negativeTokens,
+        negated: true,
+        method: 'hybrid',
+        probabilities: probs,
+      };
+    }
+
+    if (scoredCount === 0) {
+      if (mlRes.label !== 'NEUTRAL' && Math.abs(mlRes.score) >= 0.05) {
+        return {
+          score: mlRes.score,
+          label: mlRes.label,
+          positiveTokens: mlRes.pos,
+          negativeTokens: mlRes.neg,
+          negated: hasNegation,
+          method: 'ml',
+          probabilities: probs,
+        };
+      }
+      return {
+        score: 0,
+        label: 'NEUTRAL',
+        positiveTokens: [],
+        negativeTokens: [],
+        negated: hasNegation,
+        method: 'hybrid',
+        probabilities: probs,
+      };
+    }
+
+    const lexAvg = totalScore / scoredCount;
+    const lexW = tokens.length <= 3 ? 2.6 : (0.45 * Math.min(scoredCount, 3)) / 2;
+    const sNeg = Math.log(Math.max(probs.NEGATIVE ?? 1e-6, 1e-6)) + (lexAvg < 0 ? -lexAvg * lexW : 0);
+    const sNeu = Math.log(Math.max(probs.NEUTRAL ?? 1e-6, 1e-6));
+    const sPos = Math.log(Math.max(probs.POSITIVE ?? 1e-6, 1e-6)) + (lexAvg > 0 ? lexAvg * lexW : 0);
+
+    const maxF = Math.max(sNeg, sNeu, sPos);
+    const eNeg = Math.exp(Math.max(-50, sNeg - maxF));
+    const eNeu = Math.exp(Math.max(-50, sNeu - maxF));
+    const ePos = Math.exp(Math.max(-50, sPos - maxF));
+    const eSum = eNeg + eNeu + ePos || 1;
+    const pNeg = eNeg / eSum;
+    const pNeu = eNeu / eSum;
+    const pPos = ePos / eSum;
+
+    let fusedLabel: SentimentLabel = 'NEUTRAL';
+    if (pPos >= pNeg && pPos >= pNeu) fusedLabel = 'POSITIVE';
+    else if (pNeg >= pPos && pNeg >= pNeu) fusedLabel = 'NEGATIVE';
+
+    let fusedScore = Math.round(Math.max(-1, Math.min(1, pPos - pNeg)) * 100) / 100;
+    if (tokens.length <= 3 && fusedLabel !== 'NEUTRAL') {
+      const lexClipped = Math.max(-1, Math.min(1, lexAvg));
+      if ((fusedLabel === 'POSITIVE' && lexClipped > 0) || (fusedLabel === 'NEGATIVE' && lexClipped < 0)) {
+        fusedScore = Math.round(((fusedScore + lexClipped) / 2) * 100) / 100;
+      }
+    }
+
     return {
-      score: 0,
-      label: 'NEUTRAL',
-      positiveTokens: [],
-      negativeTokens: [],
+      score: fusedScore,
+      label: fusedLabel,
+      positiveTokens: positiveTokens.length > 0 ? positiveTokens : mlRes.pos,
+      negativeTokens: negativeTokens.length > 0 ? negativeTokens : mlRes.neg,
       negated: hasNegation,
       method: 'hybrid',
-      probabilities: mlRes.probabilities,
+      probabilities: {
+        NEGATIVE: Math.round(pNeg * 10000) / 10000,
+        NEUTRAL: Math.round(pNeu * 10000) / 10000,
+        POSITIVE: Math.round(pPos * 10000) / 10000,
+      },
     };
   }
 
