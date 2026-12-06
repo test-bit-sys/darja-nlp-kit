@@ -378,6 +378,8 @@ Classifies the customer's operational intent in Algerian Arabic / Arabizi / Fren
 - `GREETING`: تحية وتواصل (e.g. *السلام عليكم*, *واش راك خويا*, *salam*, *azul*)
 - `UNKNOWN`: غير محدد
 
+> **Inquiry guard:** bare intent verbs (*حاب، نحتاج، باغي*) paired with an inquiry marker (*نعرف، تفاصيل، كيفاش، kifach...*) and a delivery/price/availability inquiry do **not** prematurely classify as `ORDER` — unless a concrete purchase verb (*كوموندي، نشري، commander, acheter...*) is present.
+
 **TypeScript:**
 ```typescript
 import { identifyIntent } from '@dz-open-suite/darja-nlp-kit';

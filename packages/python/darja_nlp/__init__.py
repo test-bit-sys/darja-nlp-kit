@@ -112,6 +112,7 @@ from .communes import (
 from .benchmark import (
     run_core_nlp_benchmark,
     run_rag_and_tools_benchmark,
+    run_noisy_stress_benchmark,
     run_llm_comparison_benchmark,
     run_full_benchmark,
 )
@@ -225,6 +226,7 @@ __all__ = [
     'extract_communes',
     'run_core_nlp_benchmark',
     'run_rag_and_tools_benchmark',
+    'run_noisy_stress_benchmark',
     'run_llm_comparison_benchmark',
     'run_full_benchmark',
     'TamazightMatch',

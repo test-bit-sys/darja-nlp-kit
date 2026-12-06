@@ -44,9 +44,22 @@ def print_human_report(report: dict) -> None:
         print(f"  Society & RIP/OTP   : {soc['correct']}/{soc['total']} ({soc['accuracy']:.2%})")
     print(f"  Offline RAG Agent   : {rag['offline_grounded_agent']['correct']}/{rag['offline_grounded_agent']['total']} ({rag['offline_grounded_agent']['accuracy']:.2%})")
 
+    if "noisy_stress" in report:
+        ns = report["noisy_stress"]
+        print("\n=== [3/4] Noisy Social-Media / Arabizi Stress (recognised vs adversarial) ===")
+        for key in ("intent_noisy", "sentiment_noisy", "entities_noisy", "escalation_noisy", "profanity_noisy"):
+            st = ns[key]
+            rec = st.get("recognised")
+            adv = st.get("adversarial")
+            rec_s = f"{rec['correct']}/{rec['total']}" if rec else "-"
+            adv_s = f"{adv['correct']}/{adv['total']}" if adv else "-"
+            print(f"  {key.replace('_noisy', '').title():18s}: {st['correct']}/{st['total']} ({st['accuracy']:.2%})  [recognised {rec_s} | adversarial {adv_s}]")
+        dem = ns["inquiry_demotion"]
+        print(f"  Inquiry != ORDER   : {dem['not_misclassified_as_order']}/{dem['total']} demoted correctly (no premature ORDER)")
+
     if "llm_comparison" in report:
         llm = report["llm_comparison"]
-        print(f"\n=== [3/3] Live LLM vs Hybrid darja-nlp-kit ({llm.get('provider')}:{llm.get('model')}) ===")
+        print(f"\n=== [4/4] Live LLM vs Hybrid darja-nlp-kit ({llm.get('provider')}:{llm.get('model')}) ===")
         if "error" in llm:
             print(f"  Error: {llm['error']}")
         else:

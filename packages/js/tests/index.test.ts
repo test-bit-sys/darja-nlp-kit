@@ -498,6 +498,16 @@ describe('identifyIntent', () => {
     assert.equal(res.intent, 'UNKNOWN');
     assert.equal(res.confidence, 0);
   });
+
+  it('should not prematurely classify inquiries as ORDER', () => {
+    assert.equal(identifyIntent('حاب نعرف شحال التوصيل للدار').intent, 'DELIVERY_INQUIRY');
+    assert.equal(identifyIntent('نحتاج تفاصيل أكثر على الأسعار').intent, 'PRICE_INQUIRY');
+    assert.equal(identifyIntent('كيفاش نعرف وقتاش يوصل الطلب؟').intent, 'DELIVERY_INQUIRY');
+    assert.equal(identifyIntent('3afak 7ab n3ref chhal livraison l blida??').intent, 'DELIVERY_INQUIRY');
+    // Strong purchase verbs stay ORDER even with an inquiry marker present
+    assert.equal(identifyIntent('حاب نكوموندي زوج حبات لوهران').intent, 'ORDER');
+    assert.equal(identifyIntent('7ab ncommander 2 hbat l wahran svp').intent, 'ORDER');
+  });
 });
 
 describe('AI Agent Integration', () => {

@@ -53,7 +53,8 @@ _INTENT_RULES: List[Tuple[IntentType, List[str]]] = [
             'شحال التوصيل', 'كاين توصيل', 'توصلو', 'توصيل لـ', 'توصيل', 'ليفريزون', 'شحال ليفريزون',
             'وقتاش تلحق', 'وقتاش يوصل', 'شحال تاخذ وقت', 'توصلوها', 'توصيل مجاني', 'شحال فالدار',
             'livraison', 'chhal livraison', 'toussil', 'twaslou', 'we9tach tel7a9', 'wektach telhaq',
-            'chhal w9t', 'livraison gratuite', 'frais de livraison', 'delai'
+            'chhal w9t', 'livraison gratuite', 'frais de livraison', 'delai',
+            'tawsil', 'twasil', 'twesil', 'yousel', 'ywsal', 'livarez'
         ]
     ),
     (
@@ -61,6 +62,7 @@ _INTENT_RULES: List[Tuple[IntentType, List[str]]] = [
         [
             'شحال', 'بشحال', 'بقداش', 'قداش', 'سومة', 'شحال السومة', 'شحال يدير', 'شحال دير',
             'شحال راها دير', 'بشحال هاذي', 'شحال تسوى', 'بري', 'بري تاعو', 'سعر', 'شحال السعر',
+            'الأسعار', 'أسعار', 'الاسعار', 'اسعار', 'التمن',
             'prix', 'bch7al', 'ch7al', 'bchhal', 'chhal', '9dach', 'qadach', 'souma', 'c combien',
             'combien', 'chhal ydir', 'chhal tdir', 'ch7al ydir', 'tarif'
         ]
@@ -83,6 +85,24 @@ _INTENT_RULES: List[Tuple[IntentType, List[str]]] = [
             'azul', 'bonjour', 'bonsoir'
         ]
     ),
+]
+
+
+# Info-seeking markers: bare intent verbs ('حاب', 'نحتاج', 'باغي') combined with
+# one of these signal an *inquiry*, not a purchase order.
+_INQUIRY_MARKERS: List[str] = [
+    'نعرف', 'نحب نعرف', 'تفاصيل', 'كيفاش', 'كيف', 'معلومات', 'اشرح', 'اشرحلي', 'شرّح', 'شرحلي', 'قولي', 'قوللي',
+    'واش هو', 'واش هي', 'وش هو', 'وش هي', 'واش راه', 'علاش', 'wech ال', 'raka wela',
+    'kifach', 'kifesh', 'kif', 'n3ref', 'n7eb n3ref', 'detail', 'details', 'info',
+    'explique', 'expliquer', 'montrer', 'montre', 'wach', 'c est quoi', "c'est quoi", 'cest quoi',
+]
+
+# Concrete purchase-action verbs. Presence of one keeps ORDER even alongside an
+# inquiry marker (e.g. 'حاب نكوموندي'); only their absence lets an inquiry win.
+_STRONG_ORDER_VERBS: List[str] = [
+    'كوموندي', 'نكوموندي', 'كومونديلي', 'كوموندالي', 'نشري', 'نطل', 'نحجز', 'احجز', 'ابعث', 'نشريها', 'نشريهم',
+    'commander', 'ncommander', 'commande', 'reserver', 'reservation', 'acheter', 'achete', 'buy', 'je veux acheter',
+    'nchri', 'nchriha', 'nchrihoum', 'ab3at', '7jez', 'baghi nchri', 'hab nchri', '7ab nchri', 'chrit', 'livrili', 'livrer',
 ]
 
 
@@ -112,13 +132,20 @@ def identify_intent(text: str) -> IntentResult:
 
     # Priority order for operational/business intents:
     # COMPLAINT > ORDER > DELIVERY_INQUIRY > PRICE_INQUIRY > AVAILABILITY_INQUIRY
+    # Inquiry guard: 'حاب نعرف...' / 'نحتاج تفاصيل...' / 'كيفاش ...' paired with a
+    # delivery/price/availability inquiry should NOT prematurely classify as ORDER
+    # unless a concrete purchase verb (كوموندي، نشري، commander, ...) is present.
+    inquiry_marker = any(m in lower_text for m in _INQUIRY_MARKERS)
+    inquiry_commerce = bool(scores['DELIVERY_INQUIRY'] or scores['PRICE_INQUIRY'] or scores['AVAILABILITY_INQUIRY'])
+    order_strong = any(v in lower_text for v in _STRONG_ORDER_VERBS)
+    suppress_order = bool(inquiry_marker and inquiry_commerce and scores['ORDER'] and not order_strong)
+
     business_priority: List[IntentType] = [
         'COMPLAINT',
-        'ORDER',
-        'DELIVERY_INQUIRY',
-        'PRICE_INQUIRY',
-        'AVAILABILITY_INQUIRY',
     ]
+    if not suppress_order:
+        business_priority.append('ORDER')
+    business_priority.extend(['DELIVERY_INQUIRY', 'PRICE_INQUIRY', 'AVAILABILITY_INQUIRY'])
 
     best_intent: IntentType = 'UNKNOWN'
     best_keywords: List[str] = []

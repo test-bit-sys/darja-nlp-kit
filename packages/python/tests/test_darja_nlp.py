@@ -416,6 +416,17 @@ class TestIntent:
         assert res.intent == 'UNKNOWN'
         assert res.confidence == 0.0
 
+    def test_inquiry_not_premature_order(self) -> None:
+        # Inquiry verbs paired with delivery/price/availability inquiries must NOT classify as ORDER,
+        # while concrete purchase verbs (كوموندي/نشري/commander/...) still win.
+        assert identify_intent('حاب نعرف شحال التوصيل للدار').intent == 'DELIVERY_INQUIRY'
+        assert identify_intent('نحتاج تفاصيل أكثر على الأسعار').intent == 'PRICE_INQUIRY'
+        assert identify_intent('كيفاش نعرف وقتاش يوصل الطلب؟').intent == 'DELIVERY_INQUIRY'
+        assert identify_intent('3afak 7ab n3ref chhal livraison l blida??').intent == 'DELIVERY_INQUIRY'
+        # Strong purchase verbs stay ORDER even with an inquiry marker present
+        assert identify_intent('حاب نكوموندي زوج حبات لوهران').intent == 'ORDER'
+        assert identify_intent('7ab ncommander 2 hbat l wahran svp').intent == 'ORDER'
+
 
 class TestAIAgent:
 

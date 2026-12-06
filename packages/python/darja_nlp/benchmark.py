@@ -297,6 +297,111 @@ def run_rag_and_tools_benchmark() -> Dict[str, Any]:
     }
 
 
+def run_noisy_stress_benchmark() -> Dict[str, Any]:
+    """Noisy Algerian social-media / Arabizi code-switching stress benchmark.
+
+    Splits each task into cases the engine routinely handles (recognised) and
+    deliberately typo/misspelling-heavy adversarial cases (adversarial), then
+    reports per-task accuracy plus an inquiry-demotion sub-check proving that
+    info-seeking phrasing is NOT misclassified as ORDER.
+    """
+    t0 = time.perf_counter()
+
+    def intent_ok(case: Tuple[str, str]) -> bool:
+        return identify_intent(case[0]).intent == case[1]
+
+    # (text, expected intent, tier)
+    intent_cases: List[Tuple[str, str, str]] = [
+        # Inquiry demotion under code-switching / elongation (must NOT be ORDER)
+        ("3afak 7ab n3ref chhal livraison l blida??", "DELIVERY_INQUIRY", "recognised"),
+        ("wach n7eb n3ref bch7al hada ??", "PRICE_INQUIRY", "recognised"),
+        ("slm, 7ab n3ref wach kayn tawsil l setif", "DELIVERY_INQUIRY", "recognised"),
+        ("kifach n3ref w9tach yousel l3liya ?", "DELIVERY_INQUIRY", "recognised"),
+        ("zidou m3a tafasil dyal la prix barak", "PRICE_INQUIRY", "recognised"),
+        ("bch7al hadchi ??", "PRICE_INQUIRY", "recognised"),
+        ("mazal dispo hada ??", "AVAILABILITY_INQUIRY", "recognised"),
+        # Concrete purchase verbs stay ORDER despite noise
+        ("7ab ncommander 2 hbat l wahran svp", "ORDER", "recognised"),
+        ("salamu alaykom bghit nchri chargeur 3la blida", "ORDER", "recognised"),
+        ("je veux acheter ce produit livrez a alger", "ORDER", "recognised"),
+        ("waaa 7bib 7ab nkommendi hada bg est ce que dispo", "ORDER", "recognised"),
+        # Adversarial: heavy misspellings / abrupt upper-case or missing spaces
+        ("makaynsch livareson l wahran ?", "DELIVERY_INQUIRY", "adversarial"),
+        ("ya5i waxxa jabo m3loul w salvay", "COMPLAINT", "adversarial"),
+        ("slt cv khoya rak labas", "GREETING", "adversarial"),
+    ]
+
+    sentiment_cases: List[Tuple[str, str, str]] = [
+        ("waaa mli7a bzaf 3andkom \U0001F60D\U0001F60D rabi ya3fikom", "POSITIVE", "recognised"),
+        ("ya5i zamlita w mkassra w rahou ma makan walou \U0001F624\U0001F624", "NEGATIVE", "recognised"),
+        ("produit katbi3 w livraison tard \U0001F621 nulle", "NEGATIVE", "recognised"),
+        ("makayench 3liya rahi mezyaaaaan \U0001F60D", "POSITIVE", "adversarial"),
+        ("prix waa3er chwiya mais acceptable", "NEGATIVE", "adversarial"),
+    ]
+
+    escalation_cases: List[Tuple[str, bool, str]] = [
+        ("mli7 sahiti rabi y5liki \U0001F60D service 3andkom top", False, "recognised"),
+        ("waaa rassi fare9 w makan chi law3ba daba n7awed gholt 9adiim rahou kan 9am3", True, "adversarial"),
+    ]
+
+    profanity_cases: List[Tuple[str, bool, str]] = [
+        ("nik mok 3lik ya hmar rani men7out fik", True, "recognised"),
+        ("merci bcp kho mli7 service \U0001F60D", False, "recognised"),
+    ]
+
+    # Entity checks: wilaya-by-commune, operator/payment, carrier + colloquial price
+    entity_cases: List[Tuple[str, Dict[str, Any], str]] = [
+        ("nabe3 lwahran s3a 31 w n5alse b baridimob 0661234567",
+         {"wilaya": 31, "payment": "BARIDIMOB", "phone": "0661234567"}, "recognised"),
+        ("chhal livraison l tizi ouzou ? b yalidine desk",
+         {"wilaya": 15, "carrier": "YALIDINE"}, "recognised"),
+        ("sommpt 3 mlayen w 500 alf dj", {"price": 35000.0}, "recognised"),
+        ("tawsil l babl ouad 3la 16000 dzd svp", {"wilaya": 16}, "adversarial"),
+    ]
+
+    def entity_ok(txt: str, exp: Dict[str, Any]) -> bool:
+        e = extract_entities(txt)
+        if "wilaya" in exp and not any(w.code == exp["wilaya"] for w in e.wilayas):
+            return False
+        if "payment" in exp and not any(p.type == exp["payment"] for p in e.payments):
+            return False
+        if "carrier" in exp and not any(d.company == exp["carrier"] for d in e.deliveries):
+            return False
+        if "phone" in exp and not any(ph.normalized == exp["phone"] for ph in e.phones):
+            return False
+        if "price" in exp and not any(abs((p.amount or 0.0) - float(exp["price"])) < 0.01 for p in e.prices):
+            return False
+        return True
+
+    def tally(cases: List[Tuple[Any, ...]], pred_ok) -> Dict[str, Any]:
+        rec = [c for c in cases if c[-1] == "recognised"]
+        adv = [c for c in cases if c[-1] == "adversarial"]
+        return {
+            "total": len(cases),
+            "correct": sum(1 for c in cases if pred_ok(c)),
+            "accuracy": round(sum(1 for c in cases if pred_ok(c)) / len(cases), 4) if cases else 0.0,
+            "recognised": {"correct": sum(1 for c in rec if pred_ok(c)), "total": len(rec)} if rec else None,
+            "adversarial": {"correct": sum(1 for c in adv if pred_ok(c)), "total": len(adv)} if adv else None,
+        }
+
+    intent_res = tally(intent_cases, lambda c: intent_ok((c[0], c[1])))
+
+    return {
+        "intent_noisy": intent_res,
+        "sentiment_noisy": tally(sentiment_cases, lambda c: analyze_sentiment(c[0], mode="hybrid").label == c[1]),
+        "entities_noisy": tally(entity_cases, lambda c: entity_ok(c[0], c[1])),
+        "escalation_noisy": tally(escalation_cases, lambda c: detect_escalation(c[0]).needs_escalation is c[1]),
+        "profanity_noisy": tally(profanity_cases, lambda c: detect_profanity(c[0]).is_profane is c[1]),
+        "inquiry_demotion": {
+            "total": sum(1 for c in intent_cases if c[1] != "ORDER"),
+            "not_misclassified_as_order": sum(
+                1 for c in intent_cases if c[1] != "ORDER" and identify_intent(c[0]).intent == c[1]
+            ),
+        },
+        "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+    }
+
+
 def _call_chat_completion(
     base_url: str,
     api_key: str,
@@ -504,6 +609,7 @@ def run_full_benchmark(
     report: Dict[str, Any] = {
         "core_nlp": run_core_nlp_benchmark(),
         "rag_and_tools": run_rag_and_tools_benchmark(),
+        "noisy_stress": run_noisy_stress_benchmark(),
     }
     if provider:
         report["llm_comparison"] = run_llm_comparison_benchmark(

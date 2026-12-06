@@ -42,6 +42,7 @@ const INTENT_RULES: Array<{ intent: IntentType; keywords: string[] }> = [
       'وقتاش تلحق', 'وقتاش يوصل', 'شحال تاخذ وقت', 'توصلوها', 'توصيل مجاني', 'شحال فالدار',
       'livraison', 'chhal livraison', 'toussil', 'twaslou', 'we9tach tel7a9', 'wektach telhaq',
       'chhal w9t', 'livraison gratuite', 'frais de livraison', 'delai',
+      'tawsil', 'twasil', 'twesil', 'yousel', 'ywsal', 'livarez',
     ],
   },
   {
@@ -51,6 +52,7 @@ const INTENT_RULES: Array<{ intent: IntentType; keywords: string[] }> = [
       'شحال راها دير', 'بشحال هاذي', 'شحال تسوى', 'بري', 'بري تاعو', 'سعر', 'شحال السعر',
       'prix', 'bch7al', 'ch7al', 'bchhal', 'chhal', '9dach', 'qadach', 'souma', 'c combien',
       'combien', 'chhal ydir', 'chhal tdir', 'ch7al ydir', 'tarif',
+      'الأسعار', 'أسعار', 'الاسعار', 'اسعار', 'التمن',
     ],
   },
   {
@@ -71,6 +73,23 @@ const INTENT_RULES: Array<{ intent: IntentType; keywords: string[] }> = [
       'azul', 'bonjour', 'bonsoir',
     ],
   },
+];
+
+// Info-seeking markers: bare intent verbs ('حاب', 'نحتاج', 'باغي') combined with
+// one of these signal an *inquiry*, not a purchase order.
+const INQUIRY_MARKERS = [
+  'نعرف', 'نحب نعرف', 'تفاصيل', 'كيفاش', 'كيف', 'معلومات', 'اشرح', 'اشرحلي', 'شرّح', 'شرحلي', 'قولي', 'قوللي',
+  'واش هو', 'واش هي', 'وش هو', 'وش هي', 'واش راه', 'علاش', 'wech ال', 'raka wela',
+  'kifach', 'kifesh', 'kif', 'n3ref', 'n7eb n3ref', 'detail', 'details', 'info',
+  'explique', 'expliquer', 'montrer', 'montre', 'wach', 'c est quoi', "c'est quoi", 'cest quoi',
+];
+
+// Concrete purchase-action verbs. Presence of one keeps ORDER even alongside an
+// inquiry marker (e.g. 'حاب نكوموندي'); only their absence lets an inquiry win.
+const STRONG_ORDER_VERBS = [
+  'كوموندي', 'نكوموندي', 'كومونديلي', 'كوموندالي', 'نشري', 'نطل', 'نحجز', 'احجز', 'ابعث', 'نشريها', 'نشريهم',
+  'commander', 'ncommander', 'commande', 'reserver', 'reservation', 'acheter', 'achete', 'buy', 'je veux acheter',
+  'nchri', 'nchriha', 'nchrihoum', 'ab3at', '7jez', 'baghi nchri', 'hab nchri', '7ab nchri', 'chrit', 'livrili', 'livrer',
 ];
 
 export function identifyIntent(text: string): IntentResult {
@@ -99,13 +118,18 @@ export function identifyIntent(text: string): IntentResult {
 
   // Priority order for operational/business intents:
   // COMPLAINT > ORDER > DELIVERY_INQUIRY > PRICE_INQUIRY > AVAILABILITY_INQUIRY
-  const businessPriority: IntentType[] = [
-    'COMPLAINT',
-    'ORDER',
-    'DELIVERY_INQUIRY',
-    'PRICE_INQUIRY',
-    'AVAILABILITY_INQUIRY',
-  ];
+  // Inquiry guard: 'حاب نعرف...' / 'نحتاج تفاصيل...' / 'كيفاش ...' paired with a
+  // delivery/price/availability inquiry should NOT prematurely classify as ORDER
+  // unless a concrete purchase verb (كوموندي، نشري، commander, ...) is present.
+  const inquiryMarker = INQUIRY_MARKERS.some((m) => lower.includes(m));
+  const inquiryCommerce =
+    scores.DELIVERY_INQUIRY.length > 0 || scores.PRICE_INQUIRY.length > 0 || scores.AVAILABILITY_INQUIRY.length > 0;
+  const orderStrong = STRONG_ORDER_VERBS.some((v) => lower.includes(v));
+  const suppressOrder = inquiryMarker && inquiryCommerce && scores.ORDER.length > 0 && !orderStrong;
+
+  const businessPriority: IntentType[] = ['COMPLAINT'];
+  if (!suppressOrder) businessPriority.push('ORDER');
+  businessPriority.push('DELIVERY_INQUIRY', 'PRICE_INQUIRY', 'AVAILABILITY_INQUIRY');
 
   let bestIntent: IntentType = 'UNKNOWN';
   let bestKeywords: string[] = [];
