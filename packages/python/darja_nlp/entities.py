@@ -13,7 +13,7 @@ from .quantities import (
     extract_quantities,
     extract_product_attributes,
 )
-from .communes import commune_names_for_wilaya
+from .communes import extract_communes
 
 
 _DATA_DIR = Path(__file__).parent / 'data'
@@ -248,11 +248,33 @@ def _norm_geo_text(s: str) -> str:
     return re.sub(r'(^|\s)لل([\u0621-\u064A])', r'\1ل ال\2', t)
 
 
+def _mask_commune_span(text: str, phrase: str) -> str:
+    parts = [re.escape(p) for p in phrase.split() if p]
+    if not parts:
+        return text
+    pat = re.compile(r"[\s\-']+".join(parts), re.IGNORECASE)
+    return pat.sub(" ", text)
+
+
 def _extract_wilayas(text: str, wilayas: List[Dict[str, Any]]) -> List[WilayaEntity]:
     results: List[WilayaEntity] = []
     added_codes: set[int] = set()
-    lower_text = text.lower()
-    norm_text = _norm_geo_text(text)
+    commune_matches = extract_communes(text)
+
+    # Mask multi-word matched communes (e.g., 'Bab El Oued') so nested wilaya names
+    # like 'El Oued' (39) are not falsely matched before/alongside 'Alger' (16).
+    wilaya_scan_raw = text
+    for cm in commune_matches:
+        span_src = cm.matched_text or cm.name_fr or cm.name_ar
+        if len(span_src.split()) >= 2:
+            wilaya_scan_raw = _mask_commune_span(wilaya_scan_raw, span_src)
+            if cm.name_fr and cm.name_fr.lower() != span_src.lower():
+                wilaya_scan_raw = _mask_commune_span(wilaya_scan_raw, cm.name_fr)
+            if cm.name_ar and cm.name_ar != span_src:
+                wilaya_scan_raw = _mask_commune_span(wilaya_scan_raw, cm.name_ar)
+
+    lower_text = wilaya_scan_raw.lower()
+    norm_text = _norm_geo_text(wilaya_scan_raw)
 
     # 1. Direct code patterns like "wilaya 16", "w 31", "l 16"
     code_regex = re.compile(r'\b(?:wilaya|w|ولاية|ولايه|l)\s*([0-6]?[0-9])\b', re.IGNORECASE)
@@ -270,7 +292,7 @@ def _extract_wilayas(text: str, wilayas: List[Dict[str, Any]]) -> List[WilayaEnt
                     matched_text=code_match.group(0),
                 ))
 
-    # 2. Name & Aliases matching
+    # 2. Name & Aliases matching (on multi-word-commune-masked text)
     for w in wilayas:
         if w['code'] in added_codes:
             continue
@@ -291,9 +313,8 @@ def _extract_wilayas(text: str, wilayas: List[Dict[str, Any]]) -> List[WilayaEnt
             has_boundary = bool(reg.search(target_text))
             if has_boundary or len(target_cand) > 3:
                 added_codes.add(w['code'])
-                all_communes = (w.get('communes_sample', []) + w.get('communes_fr_sample', [])
-                                + commune_names_for_wilaya(w['code']))
-                matched_com = next((c for c in all_communes if c.lower() == cand_lower), None)
+                all_sample = w.get('communes_sample', []) + w.get('communes_fr_sample', [])
+                matched_com = next((c for c in all_sample if c.lower() == cand_lower), None)
                 results.append(WilayaEntity(
                     code=w['code'],
                     code_str=w['code_str'],
@@ -304,22 +325,47 @@ def _extract_wilayas(text: str, wilayas: List[Dict[str, Any]]) -> List[WilayaEnt
                 ))
                 break
 
-    # 3. Major Communes matching (all 1,541 Algerian communes + postal lookup pack)
+    # 3. Longest-first 1,541-commune extraction (prevents nested false positives)
+    matched_norms = [_norm_geo_text(cm.matched_text or cm.name_fr or cm.name_ar) for cm in commune_matches]
+    for cm in commune_matches:
+        display_commune = cm.name_ar if cm.matched_on == "name_ar" else (cm.name_fr or cm.name_ar)
+        if cm.wilaya_code in added_codes:
+            existing = next((r for r in results if r.code == cm.wilaya_code and not r.commune), None)
+            if existing is not None:
+                existing.commune = display_commune
+            continue
+        w = next((item for item in wilayas if item['code'] == cm.wilaya_code), None)
+        if w:
+            added_codes.add(w['code'])
+            results.append(WilayaEntity(
+                code=w['code'],
+                code_str=w['code_str'],
+                name_ar=w['name_ar'],
+                name_fr=w['name_fr'],
+                matched_text=cm.matched_text or display_commune,
+                commune=display_commune,
+            ))
+
+    # 4. Curated sample commune aliases fallback (including shared names across wilayas like 'عين الترك')
+    raw_lower = text.lower()
+    raw_norm = _norm_geo_text(text)
     for w in wilayas:
         if w['code'] in added_codes:
             continue
 
-        communes = (w.get('communes_sample', []) + w.get('communes_fr_sample', [])
-                    + commune_names_for_wilaya(w['code']))
+        communes = w.get('communes_sample', []) + w.get('communes_fr_sample', [])
         for com in communes:
             if not com or len(com) < 3:
                 continue
             com_lower = com.lower()
             com_norm = _norm_geo_text(com)
-            if com_lower not in lower_text and com_norm not in norm_text:
+            # Do not match a proper sub-phrase of an already matched multi-word commune (e.g., 'El Oued' in 'Bab El Oued')
+            if any(com_norm != mn and com_norm in mn for mn in matched_norms):
                 continue
-            target_text = lower_text if com_lower in lower_text else norm_text
-            target_com = com_lower if com_lower in lower_text else com_norm
+            if com_lower not in raw_lower and com_norm not in raw_norm:
+                continue
+            target_text = raw_lower if com_lower in raw_lower else raw_norm
+            target_com = com_lower if com_lower in raw_lower else com_norm
             if len(target_com) >= 4:
                 matched = True
             else:

@@ -10,7 +10,7 @@ import {
   EntitiesResult,
 } from './types';
 import { extractQuantities, extractProductAttributes } from './quantities';
-import { communeNamesForWilaya } from './communes';
+import { extractCommunes } from './communes';
 import * as path from 'path';
 import * as fs from 'fs';
 
@@ -168,11 +168,39 @@ function normGeoText(s: string): string {
     .replace(/(^|\s)لل([\u0621-\u064A])/g, '$1ل ال$2');
 }
 
+function maskCommuneSpan(text: string, phrase: string): string {
+  const parts = phrase
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((p) => p.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&'));
+  if (parts.length === 0) return text;
+  const pat = new RegExp(parts.join(`[\\s\\-']+`), 'gi');
+  return text.replace(pat, ' ');
+}
+
 function extractWilayas(text: string, wilayas: WilayaRaw[]): WilayaEntity[] {
   const results: WilayaEntity[] = [];
   const addedCodes = new Set<number>();
-  const lowerText = text.toLowerCase();
-  const normText = normGeoText(text);
+  const communeMatches = extractCommunes(text);
+
+  // Mask multi-word matched communes (e.g., 'Bab El Oued') so nested wilaya names
+  // like 'El Oued' (39) are not falsely matched before/alongside 'Alger' (16).
+  let wilayaScanRaw = text;
+  for (const cm of communeMatches) {
+    const spanSrc = cm.matchedText || cm.nameFr || cm.nameAr;
+    if (spanSrc.split(/\s+/).filter(Boolean).length >= 2) {
+      wilayaScanRaw = maskCommuneSpan(wilayaScanRaw, spanSrc);
+      if (cm.nameFr && cm.nameFr.toLowerCase() !== spanSrc.toLowerCase()) {
+        wilayaScanRaw = maskCommuneSpan(wilayaScanRaw, cm.nameFr);
+      }
+      if (cm.nameAr && cm.nameAr !== spanSrc) {
+        wilayaScanRaw = maskCommuneSpan(wilayaScanRaw, cm.nameAr);
+      }
+    }
+  }
+
+  const lowerText = wilayaScanRaw.toLowerCase();
+  const normText = normGeoText(wilayaScanRaw);
 
   // 1. Direct code patterns like "wilaya 16", "w 31", "l 16", "w16"
   const codeRegex = /\b(?:wilaya|w|ولاية|ولايه|l)\s*([0-6]?[0-9])\b/gi;
@@ -194,7 +222,7 @@ function extractWilayas(text: string, wilayas: WilayaRaw[]): WilayaEntity[] {
     }
   }
 
-  // 2. Name & Aliases matching
+  // 2. Name & Aliases matching (on multi-word-commune-masked text)
   for (const w of wilayas) {
     if (addedCodes.has(w.code)) continue;
 
@@ -218,8 +246,8 @@ function extractWilayas(text: string, wilayas: WilayaRaw[]): WilayaEntity[] {
 
       if (matchedCand) {
         addedCodes.add(w.code);
-        const allCommunes = [...(w.communes_sample || []), ...(w.communes_fr_sample || []), ...communeNamesForWilaya(w.code)];
-        const matchedCommune = allCommunes.find((c) => c.toLowerCase() === candLower) || null;
+        const allSample = [...(w.communes_sample || []), ...(w.communes_fr_sample || [])];
+        const matchedCommune = allSample.find((c) => c.toLowerCase() === candLower) || null;
         results.push({
           code: w.code,
           codeStr: w.code_str,
@@ -233,20 +261,48 @@ function extractWilayas(text: string, wilayas: WilayaRaw[]): WilayaEntity[] {
     }
   }
 
-  // 3. Major Communes matching (all 1,541 Algerian communes + postal lookup pack)
+  // 3. Longest-first 1,541-commune extraction (prevents nested false positives)
+  const matchedNorms = communeMatches.map((cm) => normGeoText(cm.matchedText || cm.nameFr || cm.nameAr));
+  for (const cm of communeMatches) {
+    const displayCommune = cm.matchedOn === 'name_ar' ? cm.nameAr : (cm.nameFr || cm.nameAr);
+    if (addedCodes.has(cm.wilayaCode)) {
+      const existing = results.find((r) => r.code === cm.wilayaCode && !r.commune);
+      if (existing) {
+        existing.commune = displayCommune;
+      }
+      continue;
+    }
+    const w = wilayas.find((item) => item.code === cm.wilayaCode);
+    if (w) {
+      addedCodes.add(w.code);
+      results.push({
+        code: w.code,
+        codeStr: w.code_str,
+        nameAr: w.name_ar,
+        nameFr: w.name_fr,
+        matchedText: cm.matchedText || displayCommune,
+        commune: displayCommune,
+      });
+    }
+  }
+
+  // 4. Curated sample commune aliases fallback (including shared names across wilayas like 'عين الترك')
+  const rawLower = text.toLowerCase();
+  const rawNorm = normGeoText(text);
   for (const w of wilayas) {
     if (addedCodes.has(w.code)) continue;
 
-    const communes = [...(w.communes_sample || []), ...(w.communes_fr_sample || []), ...communeNamesForWilaya(w.code)];
+    const communes = [...(w.communes_sample || []), ...(w.communes_fr_sample || [])];
     for (const com of communes) {
       if (!com || com.length < 3) continue;
       const comLower = com.toLowerCase();
       const comNorm = normGeoText(com);
-      const inRaw = lowerText.includes(comLower);
-      const inNorm = normText.includes(comNorm);
+      if (matchedNorms.some((mn) => comNorm !== mn && mn.includes(comNorm))) continue;
+      const inRaw = rawLower.includes(comLower);
+      const inNorm = rawNorm.includes(comNorm);
       if (!inRaw && !inNorm) continue;
 
-      const targetText = inRaw ? lowerText : normText;
+      const targetText = inRaw ? rawLower : rawNorm;
       const targetCom = inRaw ? comLower : comNorm;
       let matchedCom = targetCom.length >= 4;
       if (!matchedCom) {

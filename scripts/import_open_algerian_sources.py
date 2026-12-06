@@ -18,6 +18,7 @@ Usage examples:
 from __future__ import annotations
 
 import argparse
+import ast
 import csv
 import json
 import sys
@@ -55,11 +56,13 @@ def _iter_rows(path: Path, batch_size: int = 2048) -> Iterator[Dict[str, Any]]:
                 if isinstance(item, dict):
                     yield item
         elif isinstance(data, dict):
-            for val in data.values():
+            for key, val in data.items():
                 if isinstance(val, list):
                     for item in val:
                         if isinstance(item, dict):
                             yield item
+                elif isinstance(val, dict):
+                    yield {"_id": key, **val}
     elif suffix in (".csv", ".tsv"):
         delim = "\t" if suffix == ".tsv" else ","
         with open(path, "r", encoding="utf-8", errors="replace", newline="") as f:
@@ -85,12 +88,23 @@ def import_elner_dz(input_path: Path, out_dir: Path, top_n: int = 5000) -> Path:
             try:
                 ents = json.loads(ents)
             except Exception:
-                ents = []
+                try:
+                    ents = ast.literal_eval(ents)
+                except Exception:
+                    ents = []
         for ent in ents:
             if not isinstance(ent, dict):
                 continue
-            name = str(ent.get("text") or ent.get("mention") or ent.get("surface") or "").strip()
-            etype = str(ent.get("type") or ent.get("label") or "MISC").upper()
+            name = str(
+                ent.get("text")
+                or ent.get("mention")
+                or ent.get("surface")
+                or ent.get("entity")
+                or ""
+            ).strip()
+            etype = str(ent.get("type_label") or ent.get("type") or ent.get("label") or "MISC").upper()
+            if etype in ("NONE", "NULL", ""):
+                etype = str(ent.get("label") or "MISC").upper()
             if etype not in counts:
                 etype = "MISC"
             if 2 <= len(name) <= 60:
@@ -114,21 +128,41 @@ def import_elner_dz(input_path: Path, out_dir: Path, top_n: int = 5000) -> Path:
 def import_algerian_law(input_path: Path, out_dir: Path, limit: int = 5000) -> Path:
     """Stream Algerian legal Q&A or statute rows into a DarjaRAG-compatible KB pack."""
     entries: List[Dict[str, Any]] = []
-    for idx, row in enumerate(_iter_rows(input_path)):
+    seen_pairs: set[Tuple[str, str]] = set()
+    for row in _iter_rows(input_path):
         if len(entries) >= limit:
             break
-        q = str(row.get("query") or row.get("question") or row.get("title") or "").strip()
-        a = str(row.get("article") or row.get("answer") or row.get("content") or row.get("text") or "").strip()
+        if "label" in row and str(row["label"]).strip().lower() not in ("1", "true"):
+            continue
+        q = str(row.get("query") or row.get("question") or row.get("query_text") or row.get("title") or "").strip()
+        article_id = str(row.get("article_id") or "").strip()
+        a = str(
+            row.get("article_text")
+            or row.get("article_structured")
+            or row.get("article")
+            or row.get("answer")
+            or row.get("positive")
+            or row.get("content")
+            or row.get("text")
+            or ""
+        ).strip()
         if not q or not a:
             continue
+        pair_key = (article_id or a[:80], q[:80])
+        if pair_key in seen_pairs:
+            continue
+        seen_pairs.add(pair_key)
+        title = f"{article_id} — {q}" if article_id else q
+        structured = str(row.get("article_structured") or "").strip()
+        content_ar = f"{article_id}: {structured or a}" if article_id and not (structured or a).startswith(article_id) else (structured or a)
         entries.append({
-            "id": f"law_ext_{idx + 1:05d}",
+            "id": f"law_ext_{len(entries) + 1:05d}",
             "category": "law_and_rights",
-            "title_ar": q[:160],
+            "title_ar": title[:160],
             "title_fr": str(row.get("title_fr") or ""),
-            "keywords": list({w for w in q.split() if len(w) >= 3})[:12],
-            "content_ar": a,
-            "content_darja": str(row.get("content_darja") or a),
+            "keywords": list({w for w in (q + " " + article_id).split() if len(w) >= 3})[:12],
+            "content_ar": content_ar,
+            "content_darja": str(row.get("content_darja") or q),
             "steps": [],
             "documents_required": [],
             "official_note": "مستورد من مصدر قانوني مفتوح المصدر؛ يُراجع النص الرسمي عند الحاجة.",
@@ -146,8 +180,22 @@ def import_tamazight(input_path: Path, out_dir: Path, limit: int = 10000) -> Pat
     for row in _iter_rows(input_path):
         if len(items) >= limit:
             break
-        tz = str(row.get("kab") or row.get("ber") or row.get("tamazight") or row.get("source") or "").strip()
-        tr = str(row.get("ar") or row.get("fr") or row.get("en") or row.get("target") or "").strip()
+        tz = str(
+            row.get("kab")
+            or row.get("ber")
+            or row.get("tamazight")
+            or row.get("source_string")
+            or row.get("source")
+            or ""
+        ).strip()
+        tr = str(
+            row.get("ar")
+            or row.get("fr")
+            or row.get("en")
+            or row.get("target_string")
+            or row.get("target")
+            or ""
+        ).strip()
         if tz and tr:
             items.append({"tamazight": tz, "translation": tr})
 

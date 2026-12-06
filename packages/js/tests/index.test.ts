@@ -760,7 +760,7 @@ describe('Cultural Knowledge and Slang Detection', () => {
 
   it('should return OpenAI tool definitions including cultural and society detection', () => {
     const tools = getOpenAiToolDefinitions();
-    assert.equal(tools.length, 13);
+    assert.equal(tools.length, 14);
     const names = tools.map((t: any) => t.function.name);
     assert.ok(names.includes('parse_algerian_message'));
     assert.ok(names.includes('get_wilaya_details'));
@@ -775,6 +775,7 @@ describe('Cultural Knowledge and Slang Detection', () => {
     assert.ok(names.includes('analyze_algerian_society'));
     assert.ok(names.includes('parse_algerian_rip_ccp'));
     assert.ok(names.includes('get_algerian_holidays'));
+    assert.ok(names.includes('resolve_algerian_commune'));
   });
 });
 
@@ -1273,6 +1274,19 @@ describe('Algerian Society, Tamazight, RIP/CCP, Holidays & HTTP Endpoints', () =
       assert.equal(rJson.scam_warning, true);
       assert.equal(rJson.accounts.length, 1);
       assert.equal(rJson.accounts[0].is_algerie_poste_rip, true);
+
+      const cRes = await fetch(`http://127.0.0.1:${port}/api/tools/commune`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: '16008' }),
+      });
+      assert.equal(cRes.status, 200);
+      const cJson: any = await cRes.json();
+      assert.equal(cJson.wilaya_code, 16);
+      assert.equal(cJson.commune_name_fr, 'Bab El Oued');
+
+      const toolCommune = executeAgentTool('resolve_algerian_commune', { query: 'باب الوادي' });
+      assert.equal(toolCommune.postal_code, '16008');
     } finally {
       (server as any).closeAllConnections?.();
       await new Promise<void>((resolve) => server.close(() => resolve()));
@@ -1331,7 +1345,9 @@ describe('communes & postal resolution', () => {
     assert.ok(codes.includes(16));
     assert.ok(!codes.includes(39)); // 'El Oued' must NOT shadow 'Bab El Oued'
     const ent = extractEntities('commande livraison vers Bab El Oued avec Yalidine');
-    assert.ok(ent.wilayas.some((w) => w.code === 16));
+    const entCodes = ent.wilayas.map((w) => w.code);
+    assert.ok(entCodes.includes(16));
+    assert.ok(!entCodes.includes(39)); // 'El Oued' must NOT shadow 'Bab El Oued'
   });
 
   it('should auto-load optional RAG packs gracefully (no-op on clean checkout)', () => {

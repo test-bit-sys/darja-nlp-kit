@@ -43,6 +43,7 @@ from .tools_dz import (
     convert_algerian_currency,
     estimate_algerian_shipping,
     lookup_algerian_admin_guide,
+    resolve_algerian_commune,
 )
 
 
@@ -109,6 +110,7 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
                     "POST /api/tools/currency",
                     "POST /api/tools/admin",
                     "POST /api/tools/rip",
+                    "POST /api/tools/commune",
                     "GET  /api/wilayas",
                     "GET  /api/wilayas/<code_1_to_69>",
                     "GET  /api/culture",
@@ -249,6 +251,14 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
                 self._send_error("Field 'query' or 'text' is required in JSON body")
                 return
             self._send_json(lookup_algerian_admin_guide(query, category=body.get("category"), top_k=int(body.get("top_k", 3))))
+            return
+
+        if path == "/api/tools/commune":
+            query = str(body.get("query") or body.get("text") or body.get("postal_code") or "").strip()
+            if not query:
+                self._send_error("Field 'query' (or 'text' / 'postal_code') is required in JSON body")
+                return
+            self._send_json(resolve_algerian_commune(query))
             return
 
         if path == "/api/society":

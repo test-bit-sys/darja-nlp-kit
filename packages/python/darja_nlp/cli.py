@@ -41,7 +41,7 @@ from .society import (
     parse_algerian_rip_ccp,
 )
 from .server import start_server
-from .tools_dz import convert_algerian_currency, estimate_algerian_shipping
+from .tools_dz import convert_algerian_currency, estimate_algerian_shipping, resolve_algerian_commune
 
 
 def main():
@@ -207,6 +207,11 @@ def main():
     p_hol.add_argument("--month", type=int, default=None, help="Calendar month (1-12)")
     p_hol.add_argument("--day", type=int, default=None, help="Calendar day (1-31)")
     p_hol.add_argument("--json", action="store_true", help="Output raw JSON")
+
+    # Command: commune
+    p_com = subparsers.add_parser("commune", help="Resolve an Algerian commune name or 5-digit postal code")
+    p_com.add_argument("query", nargs="+", help="Commune name or 5-digit postal code (e.g., Bab El Oued or 16008)")
+    p_com.add_argument("--json", action="store_true", help="Output raw JSON")
 
     args = parser.parse_args()
 
@@ -686,6 +691,20 @@ def main():
             else:
                 for h in hol.get("fixed_holidays", []):
                     print(f"{h['day']:02d}/{h['month']:02d} — {h['name_ar']}")
+
+    elif args.command == "commune":
+        query = " ".join(args.query).strip()
+        res = resolve_algerian_commune(query)
+        if args.json:
+            print(json.dumps(res, ensure_ascii=False, indent=2))
+        else:
+            if res.get("error"):
+                print(f"Not found: {res['error']}")
+            else:
+                print(
+                    f"{res.get('commune_name_fr')} / {res.get('commune_name_ar')} "
+                    f"(Wilaya {res.get('wilaya_code_str')}, Postal {res.get('postal_code') or 'N/A'})"
+                )
 
 
 if __name__ == "__main__":

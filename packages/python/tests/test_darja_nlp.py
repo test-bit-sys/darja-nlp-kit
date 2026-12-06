@@ -654,7 +654,7 @@ class TestCulturalKnowledge:
 
     def test_openai_tool_definitions(self) -> None:
         tools = get_openai_tool_definitions()
-        assert len(tools) == 13
+        assert len(tools) == 14
         names = [t["function"]["name"] for t in tools]
         assert "parse_algerian_message" in names
         assert "get_wilaya_details" in names
@@ -669,6 +669,7 @@ class TestCulturalKnowledge:
         assert "analyze_algerian_society" in names
         assert "parse_algerian_rip_ccp" in names
         assert "get_algerian_holidays" in names
+        assert "resolve_algerian_commune" in names
 
 
 class TestAlgeriaGeo69Wilayas:
@@ -1193,6 +1194,8 @@ class TestAlgerianSocietyAndOpenPacks:
         assert "******" in t_rip["accounts"][0]["masked"]
         t_hol = execute_agent_tool("get_algerian_holidays", {"month": 11, "day": 1})
         assert t_hol["matched_fixed_holiday"]["day"] == 1
+        t_com = execute_agent_tool("resolve_algerian_commune", {"query": "16008"})
+        assert t_com["wilaya_code"] == 16 and t_com["commune_name_fr"] == "Bab El Oued"
 
         httpd = HTTPServer(("127.0.0.1", 0), DarjaRequestHandler)
         port = httpd.server_address[1]
@@ -1206,6 +1209,7 @@ class TestAlgerianSocietyAndOpenPacks:
             for endpoint, payload, fn in [
                 ("/api/society", {"text": "جامعة باب الزوار USTHB"}, lambda d: len(d["universities"]) == 1),
                 ("/api/tools/rip", {"text": "00799999001234567891 otp baridimob", "mask": True}, lambda d: d["scam_warning"] is True and len(d["accounts"]) == 1),
+                ("/api/tools/commune", {"query": "باب الوادي"}, lambda d: d["wilaya_code"] == 16 and d["postal_code"] == "16008"),
             ]:
                 req = urllib.request.Request(
                     f"http://127.0.0.1:{port}{endpoint}",
@@ -1301,9 +1305,10 @@ class TestAlgerianSocietyAndOpenPacks:
         codes = {c.wilaya_code for c in ex}
         assert 16 in codes and 39 not in codes  # 'El Oued' must NOT shadow 'Bab El Oued'
 
-        # Entity extraction resolves a full commune -> wilaya
+        # Entity extraction resolves a full commune -> wilaya WITHOUT nested false positives
         ent = extract_entities("commande livraison vers Bab El Oued avec Yalidine")
-        assert any(w.code == 16 for w in ent.wilayas)
+        ent_codes = [w.code for w in ent.wilayas]
+        assert 16 in ent_codes and 39 not in ent_codes
 
     def test_rag_auto_loads_optional_packs_gracefully(self) -> None:
         from darja_nlp import DarjaRAG

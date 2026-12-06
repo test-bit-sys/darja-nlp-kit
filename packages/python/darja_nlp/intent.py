@@ -92,7 +92,7 @@ _INTENT_RULES: List[Tuple[IntentType, List[str]]] = [
 # one of these signal an *inquiry*, not a purchase order.
 _INQUIRY_MARKERS: List[str] = [
     'نعرف', 'نحب نعرف', 'تفاصيل', 'كيفاش', 'كيف', 'معلومات', 'اشرح', 'اشرحلي', 'شرّح', 'شرحلي', 'قولي', 'قوللي',
-    'واش هو', 'واش هي', 'وش هو', 'وش هي', 'واش راه', 'علاش', 'wech ال', 'raka wela',
+    'واش هو', 'واش هي', 'وش هو', 'وش هي', 'واش راه', 'علاش', 'raka wela',
     'kifach', 'kifesh', 'kif', 'n3ref', 'n7eb n3ref', 'detail', 'details', 'info',
     'explique', 'expliquer', 'montrer', 'montre', 'wach', 'c est quoi', "c'est quoi", 'cest quoi',
 ]

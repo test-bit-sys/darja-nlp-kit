@@ -20,6 +20,7 @@ import {
   convertAlgerianCurrency,
   estimateAlgerianShipping,
   lookupAlgerianAdminGuide,
+  resolveAlgerianCommune,
 } from './tools_dz';
 import { CulturalAnalysisResult, DialectRegion, EscalationResult, IntentType, SentimentLabel } from './types';
 import * as path from 'path';
@@ -578,6 +579,20 @@ export function getOpenAiToolDefinitions(): Array<Record<string, unknown>> {
         },
       },
     },
+    {
+      type: 'function',
+      function: {
+        name: 'resolve_algerian_commune',
+        description: 'Resolve any of the 1,541 Algerian communes or official Algerie Poste 5-digit postal codes into its commune name (AR/FR), daira, wilaya code, and postal code.',
+        parameters: {
+          type: 'object',
+          properties: {
+            query: { type: 'string', description: "Commune name in Arabic/French/Darja or 5-digit Algerian postal code (e.g., 'باب الوادي', 'Bab El Oued', '16008')." },
+          },
+          required: ['query'],
+        },
+      },
+    },
   ];
 }
 
@@ -733,6 +748,10 @@ export function executeAgentTool(name: string, args: Record<string, any> = {}): 
     const month = args.month !== undefined && args.month !== null ? Number(args.month) : undefined;
     const day = args.day !== undefined && args.day !== null ? Number(args.day) : undefined;
     return getAlgerianHolidays(month, day);
+  }
+
+  if (name === 'resolve_algerian_commune') {
+    return resolveAlgerianCommune(String(args.query || args.text || ''));
   }
 
   return { error: `Unknown darja-nlp tool: ${name}` };

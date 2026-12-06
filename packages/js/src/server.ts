@@ -36,6 +36,7 @@ import {
   convertAlgerianCurrency,
   estimateAlgerianShipping,
   lookupAlgerianAdminGuide,
+  resolveAlgerianCommune,
 } from './tools_dz';
 import { SentimentMode } from './types';
 
@@ -133,6 +134,7 @@ export function startServer(options: ServerOptions = {}): http.Server {
             'POST /api/tools/currency',
             'POST /api/tools/admin',
             'POST /api/tools/rip',
+            'POST /api/tools/commune',
             'GET  /api/wilayas',
             'GET  /api/wilayas/:code',
             'GET  /api/culture',
@@ -305,6 +307,16 @@ export function startServer(options: ServerOptions = {}): http.Server {
             return;
           }
           sendJson(lookupAlgerianAdminGuide(query, body.category, Number(body.top_k || 3)));
+          return;
+        }
+
+        if (pathname === '/api/tools/commune') {
+          const query = String(body.query || body.text || body.postal_code || '').trim();
+          if (!query) {
+            sendError("Field 'query' (or 'text' / 'postal_code') is required in JSON body", 400);
+            return;
+          }
+          sendJson(resolveAlgerianCommune(query));
           return;
         }
 
