@@ -27,11 +27,11 @@ Handles Arabic script, Arabizi (Latin transliteration with numbers), and French/
 - **Unified Ergonomic Pipeline (`DarjaPipeline` & `analyze()`)** — Run normalization, Arabizi transliteration, hybrid ML sentiment, intent, regional dialect, entities, escalation, moderation, cultural analysis, and natural replies in a single customizable call with `.extendLexicon()`, `.addStopwords()`, `.addProfanity()`, `.addDialogueRule()`, and batch support
 - **Zero-Dependency Custom Classifier (`DarjaClassifier`)** — Built-in Naive Bayes (unigram, bigram, and character subword features) with `.fit()`, `.partialFit()` / `.partial_fit()`, `.evaluate()` (accuracy & macro-F1), and JSON serialization (`toJSON`/`fromJSON` and `to_dict`/`from_dict`) interoperable between Python and Node.js
 - **Stateful Multi-Turn Chat Session (`DarjaChat`)** — Turn-by-turn customer session that accumulates entities (wilayas, phones, quantities, colors, sizes, prices, payments, carriers), tracks detected script/dialect, detects human escalation, and prompts only for missing order slots
-- **Hybrid 55K-Trained Sentiment Engine + Built-In Benchmark** — Combines multi-word Darja lexicon rules (536 positive/negative entries, circumfix negation, double negation, intensifiers) with an 8,000-feature ML linear classifier (`data/sentiment_model.json`) trained on 55,732 authentic Algerian samples; configurable `mode` (`'hybrid' | 'ml' | 'lexicon'`) and reproducible CLI `eval` command (`70.83%` ML / `68.00%` hybrid across 600 held-out Algerian test samples)
+- **Hybrid 55K-Trained Sentiment Engine + Built-In Benchmark** — Combines multi-word Darja lexicon rules (549 positive/negative entries, circumfix negation, double negation, intensifiers) with a 16,000-feature TF-IDF logistic classifier (`data/sentiment_model.json`) trained on 55,705 authentic Algerian samples; configurable `mode` (`'hybrid' | 'ml' | 'lexicon'`) and reproducible CLI `eval` / `run_benchmark.py` suite (**`77.83%` ML / `77.33%` hybrid** accuracy across 600 held-out Algerian test samples)
 - **Conversational Dialogue & KB Retrieval (`respondToDarja`)** — Authentic colloquial response engine (e.g., `wach ya khoy` $\rightarrow$ `We cv hamdoulah w nta kho? Koulchi mlih?`), automatic Arabic/Arabizi script parity, multiple personas (`casual`, `merchant`, `assistant`), `customRules`, and zero-dependency TF-IDF cosine retrieval over 599 grounded Algerian entries (`data/dialogue_kb.json` from `DziriAlign`, `DziriEval`, and e-commerce dialogues)
 - **Content Moderation & Profanity Shield** — Filter and censor 36 categorized Algerian profanity entries (Arabic & Arabizi variants with 7/3/9/2/5 digit substitutions), severity grading (`low`, `medium`, `high`), and runtime `customTerms`
 - **Algeria-Geo 69 Wilayas & 1,541 Communes** — 100% synchronized with [`algeria-geo`](https://github.com/test-bit-sys/algeria-geo), covering all 69 official Wilayas (Law 26-06 reform including 59–69: Aflou through El Abiodh Sidi Cheikh), 538 Dairas, and 1,541 Communes with fast pre-filtered extraction. Resolve any commune by Arabic/French name or **real Algérie Poste postal code** (`resolve_algerian_commune` / `resolveAlgerianCommune`) via the committed `algerian_communes.json` reference pack
-- **Open-Source Knowledge Packs & Hybrid RAG** — `DarjaRAG` indexes 27 curated Algerian guides and **auto-loads optional open-source packs** (`data/packs/pack_*_kb.json`) produced by `scripts/import_open_algerian_sources.py` (ELNER-DZ, algerian-law, Tamazight/agbalu, geoalgeria, kuliya) — a graceful no-op on clean CI where `data/packs/` is absent
+- **Open-Source Knowledge Packs & Hybrid RAG** — `DarjaRAG` indexes 33 curated Algerian guides (administration, school & university calendar `PROGRES/BEM/BAC`, `CNR/CASNOS` retirement, `Carte Grise`, customs, traditions, and `NESDA/Startup`) and **auto-loads optional open-source packs** (`data/packs/pack_*_kb.json`) produced by `scripts/import_open_algerian_sources.py` (ELNER-DZ, algerian-law, Tamazight/AmaWar, geoalgeria, kuliya) — a graceful no-op on clean CI where `data/packs/` is absent
 - **Franco-Darja Lexicon & Algerian Memes** — 60 Franco-Darja loanwords and hybrid verbs (`ncommandi`, `caba`, `dispo`, `mrigel`, `pointure`), 30 iconic Algerian memes (`memes.json`), plus 76 cultural entries (29 proverbs, 15 viral trends, 17 landmarks/markets, 15 dishes) and 37 street/commercial slang expressions
 - **Text Normalization & Arabizi-to-Arabic Transliteration** — Unify Arabic letter variants, strip diacritics, reduce elongation, preserve standalone prices/phones, and transliterate Arabizi using 157 irregular overrides and a 252-word French loanwords whitelist
 - **Stopword Removal & Mixed-Script Tokenization** — 592 categorized Algerian Darja stopwords (Arabic script + Arabizi) with prefix stripping and `ما...ش` / `ma...ch` circumfix negation detection
@@ -39,7 +39,8 @@ Handles Arabic script, Arabizi (Latin transliteration with numbers), and French/
 - **Regional Dialect Identification** — Token-accurate detection across `WEST`, `EAST`, `CENTER`, `SOUTH`, and `GENERAL_DARJA` using merged regional markers from `data/dialects.json`
 - **Smart Human Escalation Engine** — Detect angry customers, human-agent requests, and legal threats with urgency levels (`CRITICAL`, `HIGH`, `MEDIUM`)
 - **Authentic Algerian LLM Fine-Tuning & DPO Corpora** — 8,628 supervised instruction/chat/cultural samples in Alpaca, ShareGPT, and OpenAI JSONL formats, plus 1,000 Algerian DPO preference pairs (`DziriAlign`) and 3,000 parallel Darja-English translation pairs
-- **Zero-Dependency CLI & Local HTTP Microservice** — Ready-to-run CORS-enabled REST API (including `POST /api/analyze` and `POST /api/batch`) and CLI subcommands (`analyze`, `normalize`, `arabizi`, `parse`, `intent`, `escalation`, `sentiment`, `culture`, `eval`, `server`) for n8n, Make.com, webhooks, and AI agents (6 OpenAI Tool Definitions included)
+- **Zero-Dependency CLI, Microservice & DzCrowd Gamified Portal** — Ready-to-run CORS-enabled REST API (including `POST /api/analyze`, `POST /api/tools/commune`, `POST /api/tools/rip`, `GET /crowd`), **14 OpenAI & MCP Tool Definitions**, and CLI subcommands (`analyze`, `normalize`, `arabizi`, `parse`, `intent`, `escalation`, `sentiment`, `culture`, `commune`, `rip`, `holidays`, `crowd`, `eval`, `server`) for n8n, Make.com, webhooks, and AI agents
+- **DzCrowd Gamified Data Collection (`darja-nlp crowd --serve`)** — Zero-dependency `/crowd` mobile-first 5-round quiz & A/B RLHF battle arena across all 69 Wilayas with automated PII masking (phones, CCP, RIP), profanity filtering, peer-voting promotion, and export to `DarjaRAG` packs, ShareGPT SFT JSONL, and DPO preference JSONL
 
 ## Installation
 
@@ -825,7 +826,7 @@ To power both zero-dependency classical inference and LLM fine-tuning (Llama 3.1
 - **`data/fine_tuning/algerian_corpus_openai.jsonl`** — **8,628** samples in OpenAI Chat Completions JSONL format.
 - **`data/fine_tuning/algerian_dpo_align.jsonl`** — **1,000** authentic Algerian DPO preference pairs (`prompt`, `chosen`, `rejected`) from `touati-kamel/DziriAlign`.
 - **`data/fine_tuning/algerian_translation_pairs.json`** — **3,000** parallel bilingual pairs (Algerian Darja ↔ English).
-- **`data/sentiment_model.json`** — 8,000 Chi2-selected unigram/bigram/subword linear sentiment model trained on **55,732** authentic Algerian samples (verified **70.83% ML / 68.00% hybrid** accuracy across 600 held-out samples in `data/eval_benchmark.json`).
+- **`data/sentiment_model.json`** — 16,000 Chi2-selected unigram/bigram/subword TF-IDF linear sentiment model trained on **55,705** authentic Algerian samples (verified **77.83% ML / 77.33% hybrid** accuracy across 600 held-out samples in `data/eval_benchmark.json`).
 - **`data/dialogue_kb.json`** — **599** grounded Algerian response entries used by the zero-dependency TF-IDF retriever.
 
 ### Authentic Algerian Data Sources Integrated:
@@ -867,11 +868,11 @@ darja-nlp-kit/
 │       ├── ci.yml                 # GitHub Actions CI workflow (sync check + Py & JS tests)
 │       └── publish.yml            # Release publishing to npm & PyPI
 ├── data/                          # Shared linguistic, ML, and cultural datasets
-│   ├── sentiment_model.json       # 8,000-feature Chi2+SGD model (55.7K training samples)
+│   ├── sentiment_model.json       # 16,000-feature Chi2+TF-IDF LogReg model (55.7K training samples)
 │   ├── dialogue_kb.json           # 599 grounded Algerian KB retrieval entries
 │   ├── eval_benchmark.json        # 600 held-out Algerian sentiment evaluation samples
 │   ├── stopwords.json             # 592 categorized Darja stopwords
-│   ├── lexicon.json               # 536 sentiment terms + negators + intensifiers
+│   ├── lexicon.json               # 549 sentiment terms + negators + intensifiers
 │   ├── arabizi_rules.json         # 157 overrides + 252 French loanwords whitelist
 │   ├── wilayas.json               # All 69 Algerian Wilayas (Law 26-06) + 1,541 Communes
 │   ├── dialects.json              # Regional dialect markers & metadata (WEST, EAST, CENTER, SOUTH)
@@ -899,7 +900,7 @@ darja-nlp-kit/
 │   ├── run_llm_chat_demo.py       # Local interactive web chat: Raw LLM (Groq) vs Hybrid darja-nlp-kit
 │   ├── build_playground.py        # Builds zero-dep HTML web playground (docs/index.html)
 │   ├── train_fine_tuning.py       # LoRA / SFT fine-tuning starter script
-│   └── sync_data.py               # Syncs all 16 JSON files & README across Python & JS packages
+│   └── sync_data.py               # Syncs all 18 JSON datasets & README across Python & JS packages
 └── README.md
 ```
 

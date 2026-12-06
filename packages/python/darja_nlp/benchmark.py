@@ -216,6 +216,12 @@ def run_rag_and_tools_benchmark() -> Dict[str, Any]:
         ("اللغة الأمازيغية القبائلية والشاوية والتنوع في الجزائر", "dz_society_languages_tamazight"),
         ("الأعياد الوطنية 5 جويلية و 1 نوفمبر ويناير", "dz_society_holidays_calendar"),
         ("كرة القدم الجزائرية المنتخب الوطني الخضر والبطولة", "dz_society_football_culture"),
+        ("الرزنامة المدرسية العطل و BEM و BAC وتوجيه PROGRES", "dz_edu_academic_calendar"),
+        ("التقاعد في الجزائر CNR وسنوات العمل و CASNOS", "dz_work_retirement_cnr"),
+        ("البطاقة الرمادية carte grise ورخصة السياقة والقسيمة vignette", "dz_admin_carte_grise_permis"),
+        ("الجمارك douane والشراء من الخارج AliExpress و DHL", "dz_commerce_customs_cabas"),
+        ("الأعراس التقاليد الكاراكو الشدة التلمسانية والتصديرة", "dz_culture_weddings_traditions"),
+        ("تمويل المشاريع المؤسسات الناشئة Startup NESDA ANADE", "dz_finance_startup_anade"),
     ]
 
     r1 = 0

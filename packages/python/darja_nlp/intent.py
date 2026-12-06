@@ -82,7 +82,7 @@ _INTENT_RULES: List[Tuple[IntentType, List[str]]] = [
             'سلام', 'سلام عليكم', 'السلام عليكم', 'صباح الخير', 'مساء الخير', 'يعطيك الصحة', 'صحيت',
             'واش راك', 'كيراك', 'كيراكم', 'شراكم', 'واش خويا', 'عيشك', 'خويا لعزيز', 'ربي يحفظك',
             'salam', 'slm', 'salam alikoum', 'sbah lkhir', 'msa lkhir', 'sahit', 'kirak', 'wach rak',
-            'azul', 'bonjour', 'bonsoir'
+            'wach rakom', 'slt', 'salut', 'rak labas', 'labas', 'koulchi mlih', 'marhaba', 'azul', 'bonjour', 'bonsoir'
         ]
     ),
 ]
