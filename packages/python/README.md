@@ -30,7 +30,8 @@ Handles Arabic script, Arabizi (Latin transliteration with numbers), and French/
 - **Hybrid 55K-Trained Sentiment Engine + Built-In Benchmark** — Combines multi-word Darja lexicon rules (536 positive/negative entries, circumfix negation, double negation, intensifiers) with an 8,000-feature ML linear classifier (`data/sentiment_model.json`) trained on 55,732 authentic Algerian samples; configurable `mode` (`'hybrid' | 'ml' | 'lexicon'`) and reproducible CLI `eval` command (`70.83%` ML / `68.00%` hybrid across 600 held-out Algerian test samples)
 - **Conversational Dialogue & KB Retrieval (`respondToDarja`)** — Authentic colloquial response engine (e.g., `wach ya khoy` $\rightarrow$ `We cv hamdoulah w nta kho? Koulchi mlih?`), automatic Arabic/Arabizi script parity, multiple personas (`casual`, `merchant`, `assistant`), `customRules`, and zero-dependency TF-IDF cosine retrieval over 599 grounded Algerian entries (`data/dialogue_kb.json` from `DziriAlign`, `DziriEval`, and e-commerce dialogues)
 - **Content Moderation & Profanity Shield** — Filter and censor 36 categorized Algerian profanity entries (Arabic & Arabizi variants with 7/3/9/2/5 digit substitutions), severity grading (`low`, `medium`, `high`), and runtime `customTerms`
-- **Algeria-Geo 69 Wilayas & 1,541 Communes** — 100% synchronized with [`algeria-geo`](https://github.com/test-bit-sys/algeria-geo), covering all 69 official Wilayas (Law 26-06 reform including 59–69: Aflou through El Abiodh Sidi Cheikh), 538 Dairas, and 1,541 Communes with fast pre-filtered extraction
+- **Algeria-Geo 69 Wilayas & 1,541 Communes** — 100% synchronized with [`algeria-geo`](https://github.com/test-bit-sys/algeria-geo), covering all 69 official Wilayas (Law 26-06 reform including 59–69: Aflou through El Abiodh Sidi Cheikh), 538 Dairas, and 1,541 Communes with fast pre-filtered extraction. Resolve any commune by Arabic/French name or **real Algérie Poste postal code** (`resolve_algerian_commune` / `resolveAlgerianCommune`) via the committed `algerian_communes.json` reference pack
+- **Open-Source Knowledge Packs & Hybrid RAG** — `DarjaRAG` indexes 27 curated Algerian guides and **auto-loads optional open-source packs** (`data/packs/pack_*_kb.json`) produced by `scripts/import_open_algerian_sources.py` (ELNER-DZ, algerian-law, Tamazight/agbalu, geoalgeria, kuliya) — a graceful no-op on clean CI where `data/packs/` is absent
 - **Franco-Darja Lexicon & Algerian Memes** — 60 Franco-Darja loanwords and hybrid verbs (`ncommandi`, `caba`, `dispo`, `mrigel`, `pointure`), 30 iconic Algerian memes (`memes.json`), plus 76 cultural entries (29 proverbs, 15 viral trends, 17 landmarks/markets, 15 dishes) and 37 street/commercial slang expressions
 - **Text Normalization & Arabizi-to-Arabic Transliteration** — Unify Arabic letter variants, strip diacritics, reduce elongation, preserve standalone prices/phones, and transliterate Arabizi using 157 irregular overrides and a 252-word French loanwords whitelist
 - **Stopword Removal & Mixed-Script Tokenization** — 592 categorized Algerian Darja stopwords (Arabic script + Arabizi) with prefix stripping and `ما...ش` / `ma...ch` circumfix negation detection
@@ -341,6 +342,29 @@ res = extract_entities('livrili l Rouiba b 2 mlayen w 500 alf b yalidine stop de
 # res.phones[0].normalized == '0555123456'
 ```
 
+### Commune & Postal Resolution — all 1,541 communes
+
+`extract_entities(...)` resolves **all 1,541 Algerian communes** (Arabic, French/ASCII, and attached-directional `لـ` forms such as *لباب الوادي*). For direct lookups, `resolve_algerian_commune` / `resolveAlgerianCommune` resolve a commune by name or a real Algérie Poste postal code, and `resolve_wilaya` accepts commune names and postal codes:
+
+**Python:**
+```python
+from darja_nlp import resolve_algerian_commune, resolve_wilaya
+
+resolve_algerian_commune("باب الوادي")
+# { commune_name_fr: "Bab El Oued", wilaya_code: 16, postal_code: "16008", ... }
+
+resolve_algerian_commune("31019")            # by postal code -> Mers El Kebir (Oran, 31)
+resolve_wilaya("باب الوادي")["code"]          # 16
+```
+
+**TypeScript:**
+```typescript
+import { resolveAlgerianCommune, resolveWilaya } from '@dz-open-suite/darja-nlp-kit';
+
+resolveAlgerianCommune('Bab El Oued');      // { commune_name_ar: 'باب الوادي', wilaya_code: 16, postal_code: '16008', ... }
+resolveWilaya('31019')?.code;               // 31
+```
+
 ---
 
 ### `identifyIntent(text)` / `identify_intent(text)`
@@ -411,7 +435,8 @@ All linguistic data lives in `/data` and is synced to both packages:
 
 | File | Description |
 |---|---|
-| `wilayas.json` | All 69 Algerian Wilayas with Arabic/French names, codes, popular aliases, and **550+ commercial communes** |
+| `wilayas.json` | All 69 Algerian Wilayas with Arabic/French names, codes, popular aliases, and commercial communes |
+| `algerian_communes.json` | All **1,541 communes** across the 69 wilayas with Arabic/French/ASCII names, daira, and **real Algérie Poste postal codes** (merged open data: geoalgeria + riadh2002) |
 | `dialects.json` | Dialect regions (WEST, EAST, CENTER, SOUTH, GENERAL_DARJA) with vocabulary markers, greetings, closure, and tone guides |
 | `dialogues.json` | 100+ authentic multi-dialect Algerian customer-merchant dialogues across 7 intents and domains |
 | `stopwords.json` | 590+ categorized regional and general stopwords across 13 grammatical categories |
@@ -852,9 +877,11 @@ darja-nlp-kit/
 │       └── pyproject.toml
 ├── scripts/
 │   ├── build_v2_data_and_models.py # Trains sentiment_model.json, builds KB/benchmark & SFT/DPO corpora
+│   ├── build_commune_lookup.py    # Builds committed 1,541-commune lookup pack from geoalgeria + riadh2002
+│   ├── import_open_algerian_sources.py # Streams open-source datasets into gitignored data/packs/ RAG packs
 │   ├── build_playground.py        # Builds zero-dep HTML web playground (docs/index.html)
 │   ├── train_fine_tuning.py       # LoRA / SFT fine-tuning starter script
-│   └── sync_data.py               # Syncs all 15 JSON files & README across Python & JS packages
+│   └── sync_data.py               # Syncs all 16 JSON files & README across Python & JS packages
 └── README.md
 ```
 

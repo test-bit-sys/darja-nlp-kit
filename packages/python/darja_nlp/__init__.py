@@ -98,6 +98,16 @@ from .tools_dz import (
     estimate_algerian_shipping,
     convert_algerian_currency,
     lookup_algerian_admin_guide,
+    resolve_algerian_commune,
+)
+from .communes import (
+    CommuneMatch,
+    all_communes,
+    get_communes_by_wilaya,
+    commune_names_for_wilaya,
+    resolve_commune,
+    resolve_postal_code,
+    extract_communes,
 )
 from .benchmark import (
     run_core_nlp_benchmark,
@@ -205,6 +215,14 @@ __all__ = [
     'estimate_algerian_shipping',
     'convert_algerian_currency',
     'lookup_algerian_admin_guide',
+    'resolve_algerian_commune',
+    'CommuneMatch',
+    'all_communes',
+    'get_communes_by_wilaya',
+    'commune_names_for_wilaya',
+    'resolve_commune',
+    'resolve_postal_code',
+    'extract_communes',
     'run_core_nlp_benchmark',
     'run_rag_and_tools_benchmark',
     'run_llm_comparison_benchmark',

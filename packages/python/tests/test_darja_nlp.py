@@ -1250,6 +1250,60 @@ class TestAlgerianSocietyAndOpenPacks:
             p_geo = import_geoalgeria(geo_in, out_dir)
             assert json.loads(p_geo.read_text(encoding="utf-8"))["communes"][0]["postal_code"] == "16008"
 
+    def test_communes_and_postal_resolution(self) -> None:
+        from darja_nlp import (
+            all_communes,
+            get_communes_by_wilaya,
+            resolve_commune,
+            resolve_postal_code,
+            extract_communes,
+            resolve_algerian_commune,
+            resolve_wilaya,
+            extract_entities,
+        )
+
+        comms = all_communes()
+        assert len(comms) == 1541
+        assert len({c.wilaya_code for c in comms}) == 69
+        assert len(get_communes_by_wilaya(16)) == 57
+
+        # Resolve by Arabic name, French/ASCII name, and Algerie Poste postal code
+        ar = resolve_commune("باب الوادي")
+        assert ar is not None and ar.wilaya_code == 16 and ar.postal_code == "16008"
+        fr = resolve_commune("Tizi Ouzou")
+        assert fr is not None and fr.wilaya_code == 15
+        pc = resolve_postal_code("31019")
+        assert pc is not None and pc.wilaya_code == 31 and pc.name_fr == "Mers El Kebir"
+
+        # resolve_algerian_commune tool (unified snake_case payload)
+        tool = resolve_algerian_commune("باب الوادي")
+        assert tool["commune_name_fr"] == "Bab El Oued"
+        assert tool["wilaya_code"] == 16 and tool["postal_code"] == "16008"
+        assert resolve_algerian_commune("garbagexyz123").get("error")
+
+        # resolve_wilaya by commune name and postal code
+        assert resolve_wilaya("باب الوادي")["code"] == 16
+        assert resolve_wilaya("31019")["code"] == 31
+
+        # Free-text extraction: exact commune, no nested false-positive wilaya
+        ex = extract_communes("commande livraison vers Bab El Oued avec Yalidine")
+        codes = {c.wilaya_code for c in ex}
+        assert 16 in codes and 39 not in codes  # 'El Oued' must NOT shadow 'Bab El Oued'
+
+        # Entity extraction resolves a full commune -> wilaya
+        ent = extract_entities("commande livraison vers Bab El Oued avec Yalidine")
+        assert any(w.code == 16 for w in ent.wilayas)
+
+    def test_rag_auto_loads_optional_packs_gracefully(self) -> None:
+        from darja_nlp import DarjaRAG
+        # Clean CI has no data/packs/ -> from_default_kb still works and indexes core docs
+        rag = DarjaRAG.from_default_kb()
+        assert isinstance(rag._loaded_optional_packs, int)
+        assert len(rag.documents) >= 27
+        assert len(rag.query("كيفاش نخرج جواز السفر البيومتري", top_k=3)) >= 1
+        # add_kb_file on a missing path is a graceful no-op
+        assert rag.add_kb_file(Path("/nonexistent/pack_absent_kb.json")) == 0
+
     def test_sentiment_v3_and_non_commerce_order_guard(self) -> None:
         from darja_nlp import DarjaAIAgent, DarjaChat, analyze_sentiment
 

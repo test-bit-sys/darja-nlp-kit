@@ -46,7 +46,17 @@ export {
   estimateAlgerianShipping,
   convertAlgerianCurrency,
   lookupAlgerianAdminGuide,
+  resolveAlgerianCommune,
 } from './tools_dz';
+export {
+  allCommunes,
+  getCommunesByWilaya,
+  communeNamesForWilaya,
+  resolveCommune,
+  resolvePostalCode,
+  extractCommunes,
+} from './communes';
+export type { CommuneMatch } from './communes';
 export {
   getSocietyData,
   detectTamazightTerms,

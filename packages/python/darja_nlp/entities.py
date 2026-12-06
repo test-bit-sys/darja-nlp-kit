@@ -13,6 +13,7 @@ from .quantities import (
     extract_quantities,
     extract_product_attributes,
 )
+from .communes import commune_names_for_wilaya
 
 
 _DATA_DIR = Path(__file__).parent / 'data'
@@ -290,7 +291,8 @@ def _extract_wilayas(text: str, wilayas: List[Dict[str, Any]]) -> List[WilayaEnt
             has_boundary = bool(reg.search(target_text))
             if has_boundary or len(target_cand) > 3:
                 added_codes.add(w['code'])
-                all_communes = w.get('communes_sample', []) + w.get('communes_fr_sample', [])
+                all_communes = (w.get('communes_sample', []) + w.get('communes_fr_sample', [])
+                                + commune_names_for_wilaya(w['code']))
                 matched_com = next((c for c in all_communes if c.lower() == cand_lower), None)
                 results.append(WilayaEntity(
                     code=w['code'],
@@ -302,12 +304,13 @@ def _extract_wilayas(text: str, wilayas: List[Dict[str, Any]]) -> List[WilayaEnt
                 ))
                 break
 
-    # 3. Major Communes matching (1,541 Algerian communes)
+    # 3. Major Communes matching (all 1,541 Algerian communes + postal lookup pack)
     for w in wilayas:
         if w['code'] in added_codes:
             continue
 
-        communes = w.get('communes_sample', []) + w.get('communes_fr_sample', [])
+        communes = (w.get('communes_sample', []) + w.get('communes_fr_sample', [])
+                    + commune_names_for_wilaya(w['code']))
         for com in communes:
             if not com or len(com) < 3:
                 continue

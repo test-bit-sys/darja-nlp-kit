@@ -158,20 +158,27 @@ def import_tamazight(input_path: Path, out_dir: Path, limit: int = 10000) -> Pat
 
 
 def import_geoalgeria(input_path: Path, out_dir: Path) -> Path:
-    """Stream geoalgeria / algeria-cities postal codes & lat/lon coordinates."""
+    """Stream geoalgeria / algeria-cities postal codes & lat/lon coordinates.
+
+    Recognises the geoalgeria schema (``commune_name_ar``, ``commune_name_fr``,
+    ``daira_name_ar``, ``postal_code``) as well as the older algeria-cities keys
+    (``commune_name``, ``post_code``, ``lat``/``lng``).
+    """
     communes: List[Dict[str, Any]] = []
     for row in _iter_rows(input_path):
         w_code = row.get("wilaya_code") or row.get("code_wilaya") or row.get("wilaya_id")
-        name_ar = row.get("commune_name") or row.get("name_ar") or row.get("commune_ar") or ""
-        name_fr = row.get("commune_name_ascii") or row.get("name_fr") or row.get("commune_fr") or ""
-        postal = row.get("post_code") or row.get("postal_code") or row.get("zip_code") or ""
-        lat = row.get("lat") or row.get("latitude")
-        lon = row.get("lng") or row.get("lon") or row.get("longitude")
+        name_ar = row.get("commune_name_ar") or row.get("commune_name") or row.get("name_ar") or row.get("commune_ar") or ""
+        name_fr = row.get("commune_name_fr") or row.get("commune_name_ascii") or row.get("name_fr") or row.get("commune_fr") or ""
+        daira = row.get("daira_name_ar") or row.get("daira_name_fr") or row.get("daira") or ""
+        postal = row.get("postal_code") or row.get("post_code") or row.get("zip_code") or ""
+        lat = row.get("latitude") or row.get("lat")
+        lon = row.get("longitude") or row.get("lng") or row.get("lon")
         if name_ar or name_fr:
             communes.append({
                 "wilaya_code": int(w_code) if str(w_code).isdigit() else w_code,
                 "name_ar": str(name_ar).strip(),
                 "name_fr": str(name_fr).strip(),
+                "daira": str(daira).strip(),
                 "postal_code": str(postal).strip(),
                 "lat": float(lat) if lat not in (None, "") else None,
                 "lon": float(lon) if lon not in (None, "") else None,

@@ -13,6 +13,18 @@ from .normalizer import normalize
 
 _DATA_DIR = Path(__file__).resolve().parent / "data"
 
+
+def _packs_dirs() -> List[Path]:
+    """Return the first existing optional data/packs directory (repo-root first).
+
+    ``data/packs/`` holds locally-imported open-source knowledge packs and is
+    gitignored, so this is usually absent (clean CI / fresh install) and returns [].
+    """
+    for candidate in (Path(__file__).resolve().parents[3] / "data" / "packs", _DATA_DIR / "packs"):
+        if candidate.is_dir():
+            return [candidate]
+    return []
+
 _RE_TOK = re.compile(r"[a-zA-Z0-9\u0600-\u06FF']+")
 _RE_LATIN = re.compile(r"[a-zA-Z]")
 
@@ -93,6 +105,7 @@ class DarjaRAG:
         self._doc_ngrams: List[Set[str]] = []
         self._df: Dict[str, int] = {}
         self._avg_len: float = 1.0
+        self._loaded_optional_packs: int = 0
 
     def add_document(self, doc: RAGDocument) -> None:
         """Index a single RAGDocument incrementally."""
@@ -125,6 +138,7 @@ class DarjaRAG:
 
     def add_kb_file(self, kb_path: Path) -> int:
         """Load and index entries from any DarjaKB-formatted JSON file (e.g., imported open-source packs)."""
+        kb_path = Path(kb_path)
         if not kb_path.exists():
             return 0
         data = json.loads(kb_path.read_text(encoding="utf-8"))
@@ -159,10 +173,24 @@ class DarjaRAG:
 
     @classmethod
     def from_default_kb(cls) -> "DarjaRAG":
-        """Build a DarjaRAG index from built-in dz_knowledge_kb.json and any optional packs."""
+        """Build a DarjaRAG index from built-in dz_knowledge_kb.json and any optional packs.
+
+        Optionally auto-loads ``data/packs/pack_*_kb.json`` open-source packs when
+        present on disk (e.g. a local checkout that ran the importer). This is a
+        graceful no-op on clean CI or fresh installs where ``data/packs/`` is absent
+        (the directory is gitignored).
+        """
         rag = cls()
         kb_path = _DATA_DIR / "dz_knowledge_kb.json"
         rag.add_kb_file(kb_path)
+
+        packs_count = 0
+        for packs_dir in _packs_dirs():
+            if not packs_dir.is_dir():
+                continue
+            for pack_path in sorted(packs_dir.glob("pack_*_kb.json")):
+                packs_count += rag.add_kb_file(pack_path)
+        rag._loaded_optional_packs = packs_count  # type: ignore[attr-defined]
         return rag
 
     def query(

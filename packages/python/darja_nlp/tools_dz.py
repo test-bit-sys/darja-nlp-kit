@@ -5,6 +5,7 @@ import re
 from typing import Any, Dict, List, Optional, Union
 
 from .entities import extract_entities, load_wilayas
+from .communes import resolve_commune, resolve_postal_code
 from .normalizer import normalize
 from .rag import search_algerian_knowledge
 
@@ -37,7 +38,7 @@ _RE_PLAIN_NUM = re.compile(r"^\s*(\d+(?:[.,]\d+)?)\s*$")
 
 
 def resolve_wilaya(query: Union[int, str]) -> Optional[Dict[str, Any]]:
-    """Resolve an Algerian wilaya (01-69) by numeric code, Arabic/French name, or commune."""
+    """Resolve an Algerian wilaya (01-69) by numeric code, Arabic/French name, commune, or postal code."""
     if query is None:
         return None
     wilayas = load_wilayas()
@@ -47,7 +48,10 @@ def resolve_wilaya(query: Union[int, str]) -> Optional[Dict[str, Any]]:
 
     if raw.isdigit():
         num = int(raw)
-        return next((w for w in wilayas if w["code"] == num), None)
+        by_code = next((w for w in wilayas if w["code"] == num), None)
+        if by_code:
+            return by_code
+        # not a 1..69 wilaya code -> fall through (e.g. a 5-digit Algérie Poste code)
 
     norm_q = normalize(raw).lower()
     for w in wilayas:
@@ -57,11 +61,16 @@ def resolve_wilaya(query: Union[int, str]) -> Optional[Dict[str, Any]]:
             if nm and normalize(str(nm)).lower() == norm_q:
                 return w
 
-    # Fallback: commune match or entities extractor
+    # Fallback: exact commune name or Algérie Poste postal code -> wilaya
+    com = resolve_commune(raw) or resolve_postal_code(raw)
+    if com:
+        return next((w for w in wilayas if w["code"] == com.wilaya_code), None)
+
+    # Fallback: commune match (normalized sample lists) or entities extractor
     for w in wilayas:
         communes = w.get("communes_sample", []) + w.get("communes_fr_sample", [])
-        for com in communes:
-            if com and normalize(str(com)).lower() == norm_q:
+        for c in communes:
+            if c and normalize(str(c)).lower() == norm_q:
                 return w
 
     ent = extract_entities(raw)
@@ -69,6 +78,25 @@ def resolve_wilaya(query: Union[int, str]) -> Optional[Dict[str, Any]]:
         code = ent.wilayas[0].code
         return next((w for w in wilayas if w["code"] == code), None)
     return None
+
+
+def resolve_algerian_commune(query: str, mask: bool = False) -> Dict[str, Any]:
+    """Resolve any of the 1,541 Algerian communes by name or Algérie Poste postal code."""
+    if not query or not str(query).strip():
+        return {"error": "Empty commune name or postal code."}
+    match = resolve_postal_code(str(query)) or resolve_commune(str(query))
+    if not match:
+        return {"error": f"Could not resolve commune or postal code: {query}"}
+    return {
+        "query": str(query),
+        "matched_on": match.matched_on or ("postal_code" if match.postal_code and match.postal_code in str(query) else "name"),
+        "commune_name_ar": match.name_ar,
+        "commune_name_fr": match.name_fr,
+        "daira": match.daira,
+        "wilaya_code": match.wilaya_code,
+        "wilaya_code_str": match.wilaya_code_str,
+        "postal_code": match.postal_code,
+    }
 
 
 def _classify_wilaya_zone(code: int) -> str:

@@ -31,6 +31,7 @@ def main() -> None:
         'dialogue_kb.json',
         'dz_knowledge_kb.json',
         'algerian_society.json',
+        'algerian_communes.json',
         'sentiment_model.json'
     ]
 
@@ -90,6 +91,8 @@ def main() -> None:
                 print(f'  [STATS] {src_name}: {overrides} overrides, {french} French whitelist entries')
             elif src_name == 'wilayas.json':
                 print(f'  [STATS] {src_name}: {len(data)} wilayas registered')
+            elif src_name == 'algerian_communes.json':
+                print(f"  [STATS] {src_name}: {data.get('count')} communes across {data.get('wilayas')} wilayas")
 
 
 if __name__ == '__main__':

@@ -89,6 +89,7 @@ export class DarjaRAG {
   private docNgrams: Array<Set<string>> = [];
   private df: Map<string, number> = new Map();
   private avgLen = 1;
+  public loadedOptionalPacks = 0;
 
   constructor(k1 = 1.5, b = 0.75) {
     this.k1 = k1;
@@ -159,6 +160,25 @@ export class DarjaRAG {
     const rag = new DarjaRAG();
     const kbPath = path.join(__dirname, '..', 'data', 'dz_knowledge_kb.json');
     rag.addKbFile(kbPath);
+
+    // Optionally auto-load data/packs/pack_*_kb.json open-source packs when present
+    // on disk (gitignored, local-only). Graceful no-op on clean CI / fresh installs.
+    let packsCount = 0;
+    for (const packsDir of packsDirs()) {
+      if (!fs.existsSync(packsDir)) continue;
+      let entries: string[] = [];
+      try {
+        entries = fs.readdirSync(packsDir);
+      } catch {
+        continue;
+      }
+      for (const name of entries.sort()) {
+        if (name.startsWith('pack_') && name.endsWith('_kb.json')) {
+          packsCount += rag.addKbFile(path.join(packsDir, name));
+        }
+      }
+    }
+    rag.loadedOptionalPacks = packsCount;
     return rag;
   }
 
@@ -225,6 +245,19 @@ export class DarjaRAG {
 }
 
 let _defaultRag: DarjaRAG | null = null;
+
+/** Return the first existing optional data/packs directory (repo-root first).
+ *  data/packs/ holds locally-imported open-source packs and is gitignored, so
+ *  this is usually absent (clean CI / fresh install) and returns []. */
+function packsDirs(): string[] {
+  for (const candidate of [
+    path.join(__dirname, '..', '..', '..', 'data', 'packs'),
+    path.join(__dirname, '..', 'data', 'packs'),
+  ]) {
+    if (fs.existsSync(candidate)) return [candidate];
+  }
+  return [];
+}
 
 export function getDefaultRag(): DarjaRAG {
   if (!_defaultRag) {

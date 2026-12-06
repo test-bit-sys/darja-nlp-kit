@@ -10,6 +10,7 @@ import {
   EntitiesResult,
 } from './types';
 import { extractQuantities, extractProductAttributes } from './quantities';
+import { communeNamesForWilaya } from './communes';
 import * as path from 'path';
 import * as fs from 'fs';
 
@@ -217,7 +218,7 @@ function extractWilayas(text: string, wilayas: WilayaRaw[]): WilayaEntity[] {
 
       if (matchedCand) {
         addedCodes.add(w.code);
-        const allCommunes = [...(w.communes_sample || []), ...(w.communes_fr_sample || [])];
+        const allCommunes = [...(w.communes_sample || []), ...(w.communes_fr_sample || []), ...communeNamesForWilaya(w.code)];
         const matchedCommune = allCommunes.find((c) => c.toLowerCase() === candLower) || null;
         results.push({
           code: w.code,
@@ -232,11 +233,11 @@ function extractWilayas(text: string, wilayas: WilayaRaw[]): WilayaEntity[] {
     }
   }
 
-  // 3. Major Communes matching (1,541 Algerian communes)
+  // 3. Major Communes matching (all 1,541 Algerian communes + postal lookup pack)
   for (const w of wilayas) {
     if (addedCodes.has(w.code)) continue;
 
-    const communes = [...(w.communes_sample || []), ...(w.communes_fr_sample || [])];
+    const communes = [...(w.communes_sample || []), ...(w.communes_fr_sample || []), ...communeNamesForWilaya(w.code)];
     for (const com of communes) {
       if (!com || com.length < 3) continue;
       const comLower = com.toLowerCase();

@@ -2,6 +2,7 @@
  * Algerian E-Commerce, Currency, Shipping (69 Wilayas), and Admin Grounding Tools.
  */
 import { extractEntities, getWilayas } from './entities';
+import { resolveCommune, resolvePostalCode } from './communes';
 import { normalize } from './normalizer';
 import { searchAlgerianKnowledge } from './rag';
 import { WilayaRaw } from './types';
@@ -41,7 +42,9 @@ export function resolveWilaya(query: number | string): WilayaRaw | null {
 
   if (/^\d+$/.test(raw)) {
     const code = parseInt(raw, 10);
-    return wilayas.find((w) => w.code === code) || null;
+    const byCode = wilayas.find((w) => w.code === code);
+    if (byCode) return byCode;
+    // not a 1..69 wilaya code -> fall through (e.g. a 5-digit Algérie Poste code)
   }
 
   const normQ = normalize(raw).toLowerCase();
@@ -50,6 +53,12 @@ export function resolveWilaya(query: number | string): WilayaRaw | null {
     if (names.some((nm) => nm && normalize(String(nm)).toLowerCase() === normQ)) {
       return w;
     }
+  }
+
+  // Fallback: exact commune name or Algérie Poste postal code -> wilaya
+  const com = resolveCommune(raw) || resolvePostalCode(raw);
+  if (com) {
+    return wilayas.find((w) => w.code === com.wilayaCode) || null;
   }
 
   for (const w of wilayas) {
@@ -65,6 +74,28 @@ export function resolveWilaya(query: number | string): WilayaRaw | null {
     return wilayas.find((w) => w.code === code) || null;
   }
   return null;
+}
+
+export function resolveAlgerianCommune(query: string): Record<string, any> {
+  if (!query || !String(query).trim()) {
+    return { error: 'Empty commune name or postal code.' };
+  }
+  const match = resolvePostalCode(String(query)) || resolveCommune(String(query));
+  if (!match) {
+    return { error: `Could not resolve commune or postal code: ${query}` };
+  }
+  const matchedOn = match.matchedOn
+    || (match.postalCode && String(query).includes(match.postalCode) ? 'postal_code' : 'name');
+  return {
+    query: String(query),
+    matched_on: matchedOn,
+    commune_name_ar: match.nameAr,
+    commune_name_fr: match.nameFr,
+    daira: match.daira,
+    wilaya_code: match.wilayaCode,
+    wilaya_code_str: match.wilayaCodeStr,
+    postal_code: match.postalCode,
+  };
 }
 
 function classifyWilayaZone(code: number): string {

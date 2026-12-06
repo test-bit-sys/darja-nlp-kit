@@ -46,7 +46,15 @@ import {
   estimateAlgerianShipping,
   convertAlgerianCurrency,
   lookupAlgerianAdminGuide,
+  resolveAlgerianCommune,
 } from '../src/tools_dz';
+import {
+  allCommunes,
+  getCommunesByWilaya,
+  resolveCommune,
+  resolvePostalCode,
+  extractCommunes,
+} from '../src/communes';
 
 describe('normalize', () => {
   it('should unify alef variants', () => {
@@ -1273,5 +1281,53 @@ describe('Algerian Society, Tamazight, RIP/CCP, Holidays & HTTP Endpoints', () =
     const mlPos = analyzeSentiment('خدمة هايلة بزاف يعطيكم الصحة 👍', { mode: 'ml' });
     assert.equal(mlPos.label, 'POSITIVE');
     assert.ok(mlPos.probabilities);
+  });
+});
+
+describe('communes & postal resolution', () => {
+  it('should resolve all 1,541 communes across 69 wilayas', () => {
+    const comms = allCommunes();
+    assert.equal(comms.length, 1541);
+    const codes = new Set(comms.map((c) => c.wilayaCode));
+    assert.equal(codes.size, 69);
+    assert.equal(getCommunesByWilaya(16).length, 57);
+  });
+
+  it('should resolve commune by Arabic name, French name, and postal code', () => {
+    const ar = resolveCommune('باب الوادي');
+    assert.ok(ar && ar.wilayaCode === 16 && ar.postalCode === '16008');
+    const fr = resolveCommune('Tizi Ouzou');
+    assert.ok(fr && fr.wilayaCode === 15);
+    const pc = resolvePostalCode('31019');
+    assert.ok(pc && pc.wilayaCode === 31 && pc.nameFr === 'Mers El Kebir');
+  });
+
+  it('should expose resolveAlgerianCommune tool with snake_case payload', () => {
+    const tool = resolveAlgerianCommune('باب الوادي');
+    assert.equal(tool.commune_name_fr, 'Bab El Oued');
+    assert.equal(tool.wilaya_code, 16);
+    assert.equal(tool.postal_code, '16008');
+    assert.ok(resolveAlgerianCommune('garbagexyz123').error);
+  });
+
+  it('should resolve wilaya by commune name and postal code', () => {
+    assert.equal(resolveWilaya('باب الوادي')?.code, 16);
+    assert.equal(resolveWilaya('31019')?.code, 31);
+  });
+
+  it('should extract communes from free text without nested false positives', () => {
+    const ex = extractCommunes('commande livraison vers Bab El Oued avec Yalidine');
+    const codes = ex.map((c) => c.wilayaCode);
+    assert.ok(codes.includes(16));
+    assert.ok(!codes.includes(39)); // 'El Oued' must NOT shadow 'Bab El Oued'
+    const ent = extractEntities('commande livraison vers Bab El Oued avec Yalidine');
+    assert.ok(ent.wilayas.some((w) => w.code === 16));
+  });
+
+  it('should auto-load optional RAG packs gracefully (no-op on clean checkout)', () => {
+    const rag = DarjaRAG.fromDefaultKB();
+    assert.equal(typeof rag.loadedOptionalPacks, 'number');
+    assert.ok(rag.documents.length >= 27);
+    assert.ok(rag.query('كيفاش نخرج جواز السفر البيومتري', 3).length >= 1);
   });
 });
