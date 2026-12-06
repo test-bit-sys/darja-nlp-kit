@@ -25,6 +25,13 @@ from .cultural import detect_cultural_references
 from .dialogue import respond_to_darja
 from .profanity import censor_profanity, detect_profanity
 from .chat import DarjaChat
+from .rag import search_algerian_knowledge
+from .tools_dz import (
+    convert_algerian_currency,
+    estimate_algerian_shipping,
+    lookup_algerian_admin_guide,
+    resolve_wilaya,
+)
 
 _DATA_DIR = Path(__file__).parent / 'data'
 _dialogues_cache: Optional[List[Dict[str, Any]]] = None
@@ -168,6 +175,32 @@ def build_agent_context(message: str, store_name: str = "Bazar El Djazair") -> D
         "sizes": entities.attributes.sizes if entities.attributes else [],
     }
 
+    # Hybrid RAG knowledge & deterministic Commerce/Currency grounding
+    rag_hits = search_algerian_knowledge(raw_message, top_k=2, min_score=1.1)
+    rag_knowledge = [
+        {
+            "id": h.doc_id,
+            "title": h.title,
+            "category": h.category,
+            "score": h.score,
+            "content_darja": h.metadata.get("content_darja") or h.content,
+            "steps": h.metadata.get("steps", []),
+        }
+        for h in rag_hits
+    ]
+    shipping_estimates = []
+    if entities.wilayas and (intent.intent in ("DELIVERY_INQUIRY", "PRICE_INQUIRY", "ORDER") or entities.deliveries or entities.delivery_mode):
+        mode_arg = "stop_desk" if (entities.delivery_mode and entities.delivery_mode.mode == "STOP_DESK") else "home"
+        carrier_arg = entities.deliveries[0].company.lower() if entities.deliveries else "yalidine"
+        est = estimate_algerian_shipping(to_wilaya=entities.wilayas[0].code, mode=mode_arg, carrier=carrier_arg)
+        if "error" not in est:
+            shipping_estimates.append(est)
+    currency_conversions = [
+        convert_algerian_currency(p.raw)
+        for p in entities.prices
+        if p.amount is not None
+    ]
+
     return {
         "store_name": store_name,
         "raw_message": raw_message,
@@ -207,7 +240,10 @@ def build_agent_context(message: str, store_name: str = "Bazar El Djazair") -> D
             "phones": phones_summary,
             "quantities": quantities_summary,
             "product_attributes": product_attributes_summary,
+            "shipping_estimates": shipping_estimates,
+            "currency_conversions": [c for c in currency_conversions if "error" not in c],
         },
+        "rag_knowledge": rag_knowledge,
         "few_shot_examples": get_few_shot_dialogues(
             region=dialect.region,
             intent=intent.intent,
@@ -268,6 +304,26 @@ def format_agent_system_prompt(context: Dict[str, Any]) -> str:
         cult_summary = cult_data.get("summary") or cult_data.get("culturalSummary") or ""
         cultural_section = f"\n[إشارات ثقافية وشعبية مرصودة في رسالة الزبون]:\n- الدلالات الشعبية: {cult_summary}\n👉 إرشاد الرد: أظهر فهماً ذكياً وتفاعلاً طيباً مع المثل الشعبي أو الأكلة أو المعلم المذكور بروح جزائرية أصيلة.\n"
 
+    shipping_ests = facts.get("shipping_estimates") or facts.get("shippingEstimates") or []
+    currency_convs = facts.get("currency_conversions") or facts.get("currencyConversions") or []
+    commerce_section = ""
+    if shipping_ests or currency_convs:
+        lines = []
+        for s in shipping_ests:
+            lines.append(f"- تقدير الشحن المرجعي: {s.get('summary_ar', '')}")
+        for c in currency_convs:
+            lines.append(f"- تحويل العملة الدقيق: {c.get('summary_ar', '')}")
+        commerce_section = "\n[حسابات التجارة والعملة الدقيقة (ممنوع تغيير الأرقام)]:\n" + "\n".join(lines) + "\n"
+
+    rag_items = context.get("rag_knowledge") or context.get("ragKnowledge") or []
+    rag_section = ""
+    if rag_items:
+        rag_lines = [
+            f"- {r.get('title', '')}: {r.get('content_darja', '')}"
+            for r in rag_items[:2]
+        ]
+        rag_section = "\n[معارف جزائرية مسترجعة عبر RAG (اعتمد عليها في الإجابة)]:\n" + "\n".join(rag_lines) + "\n"
+
     prompt = f"""أنت مساعد خدمة عملاء ذكي وبشري جداً لمتجر إلكتروني جزائري '{store}'.
 مهمتك الرد على الزبون الجزائري بدارجة واقعية ومتقنة 100%، كأنك تاجر جزائري محترف ولطيف.{escalation_notice}
 [السياق المستخرج من رسالة الزبون]:
@@ -285,7 +341,7 @@ def format_agent_system_prompt(context: Dict[str, Any]) -> str:
 - شركات التوصيل: {', '.join(facts['delivery_companies']) if facts['delivery_companies'] else 'غير محددة'}
 - نمط التوصيل: {facts['delivery_mode'] if facts['delivery_mode'] else 'غير محدد'}
 - أرقام الهاتف: {', '.join(facts['phones']) if facts['phones'] else 'غير متوفرة'}
-{cultural_section}
+{commerce_section}{rag_section}{cultural_section}
 {few_shots_section}
 [قواعد صارمة للرد]:
 1. تحدث بدارجة جزائرية عفوية ومحترمة (لا تستخدم فصحى معربة أو لهجات مشرقية إطلاقاً).
@@ -405,6 +461,69 @@ def get_openai_tool_definitions() -> List[Dict[str, Any]]:
                     "required": ["text"]
                 }
             }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "search_algerian_knowledge",
+                "description": "Search Algerian Hybrid RAG knowledge base (administration, BaridiMob/CCP, commerce, telecom, emergency numbers) in Arabic, Arabizi, or French.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "query": {"type": "string", "description": "User question in Darja, Arabic, Arabizi, or French."},
+                        "category": {"type": "string", "description": "Optional filter: administration, finance_payments, commerce_logistics, telecom_digital."},
+                        "top_k": {"type": "integer", "description": "Number of passages to return (default 3)."}
+                    },
+                    "required": ["query"]
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "lookup_algerian_admin_guide",
+                "description": "Look up step-by-step Algerian administrative and civic document guides (CNIB, biometric passport, Auto-Entrepreneur, CNRC, CNAS/CASNOS, ANEM, Casier B3).",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "query": {"type": "string", "description": "Document or administrative topic query."},
+                        "top_k": {"type": "integer", "description": "Maximum number of guides to return."}
+                    },
+                    "required": ["query"]
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "estimate_algerian_shipping",
+                "description": "Estimate indicative Algerian e-commerce shipping cost (DZD/centimes) and delivery hours across all 69 wilayas (home or stop_desk).",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "to_wilaya": {"type": "string", "description": "Destination wilaya code (1-69) or Arabic/French name."},
+                        "from_wilaya": {"type": "string", "description": "Origin wilaya code or name (default: 16 Alger)."},
+                        "mode": {"type": "string", "enum": ["home", "stop_desk"], "description": "Delivery mode."},
+                        "carrier": {"type": "string", "description": "Carrier name (yalidine, zr_express, maystro, guepex, ems)."},
+                        "weight_kg": {"type": "number", "description": "Parcel weight in kg (default 1.0)."}
+                    },
+                    "required": ["to_wilaya"]
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "convert_algerian_currency",
+                "description": "Convert accurately between Algerian Dinars (DZD), Centimes, Millions, and Doro (1 doro = 5 DZD).",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "amount_or_text": {"type": "string", "description": "Darja price expression (e.g. '500 دورو', '2 مليون') or numeric DZD amount."}
+                    },
+                    "required": ["amount_or_text"]
+                }
+            }
         }
     ]
 
@@ -520,6 +639,44 @@ def execute_agent_tool(name: str, arguments: Optional[Dict[str, Any]] = None) ->
         store = str(args.get("store_name", "Bazar El Djazair"))
         ctx = build_agent_context(text, store_name=store)
         return {"context": ctx, "system_prompt": format_agent_system_prompt(ctx)}
+
+    if name == "search_algerian_knowledge":
+        query = str(args.get("query", ""))
+        category = args.get("category")
+        top_k = int(args.get("top_k", 3))
+        hits = search_algerian_knowledge(query, top_k=top_k, category=category)
+        return {
+            "query": query,
+            "count": len(hits),
+            "results": [
+                {
+                    "id": h.doc_id,
+                    "title": h.title,
+                    "category": h.category,
+                    "score": h.score,
+                    "content": h.content,
+                    "matched_terms": h.matched_terms,
+                }
+                for h in hits
+            ],
+        }
+
+    if name == "lookup_algerian_admin_guide":
+        query = str(args.get("query", ""))
+        top_k = int(args.get("top_k", 3))
+        return lookup_algerian_admin_guide(query, category=args.get("category"), top_k=top_k)
+
+    if name == "estimate_algerian_shipping":
+        return estimate_algerian_shipping(
+            to_wilaya=args.get("to_wilaya", ""),
+            from_wilaya=args.get("from_wilaya", 16),
+            mode=str(args.get("mode", "home")),
+            carrier=str(args.get("carrier", "yalidine")),
+            weight_kg=float(args.get("weight_kg", 1.0)),
+        )
+
+    if name == "convert_algerian_currency":
+        return convert_algerian_currency(args.get("amount_or_text", ""))
 
     return {"error": f"Unknown darja-nlp tool: {name}"}
 
@@ -684,6 +841,21 @@ class DarjaAIAgent:
         if self.provider != "offline" and not turn.escalation.needs_escalation:
             reply_text, executed_tools = self._call_openai_compatible(system_prompt, message)
             used_provider = self.provider
+        elif self.provider == "offline" and not turn.escalation.needs_escalation and turn.intent not in ("ORDER_CONFIRMED", "ORDER_SLOT_FILLING"):
+            facts = ctx.get("grounded_facts", {})
+            currency_convs = facts.get("currency_conversions") or []
+            shipping_ests = facts.get("shipping_estimates") or []
+            rag_docs = ctx.get("rag_knowledge") or []
+            if currency_convs and any(k in message.lower() for k in ("دورو", "doro", "سنتيم", "centime", "مليون", "melyoun", "تساوي", "تسوى")):
+                reply_text = currency_convs[0]["summary_ar"]
+                executed_tools.append("convert_algerian_currency")
+            elif shipping_ests and turn.intent in ("DELIVERY_INQUIRY", "PRICE_INQUIRY"):
+                reply_text = shipping_ests[0]["summary_ar"]
+                executed_tools.append("estimate_algerian_shipping")
+            elif rag_docs and float(rag_docs[0].get("score", 0.0)) >= 2.0:
+                top_doc = rag_docs[0]
+                reply_text = f"{top_doc['title']}:\n{top_doc['content_darja']}"
+                executed_tools.append("search_algerian_knowledge")
 
         self.conversation_history.append({"role": "user", "content": message})
         self.conversation_history.append({"role": "assistant", "content": reply_text})

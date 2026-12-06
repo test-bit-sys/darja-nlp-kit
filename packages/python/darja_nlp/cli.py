@@ -31,8 +31,11 @@ from .dialogue import respond_to_darja
 from .profanity import detect_profanity, censor_profanity
 from .pipeline import analyze as run_analyze
 from .agent import DarjaAIAgent, LLM_PROVIDERS, build_agent_context, format_agent_system_prompt
+from .benchmark import run_full_benchmark
 from .mcp import run_mcp_server
+from .rag import search_algerian_knowledge
 from .server import start_server
+from .tools_dz import convert_algerian_currency, estimate_algerian_shipping
 
 
 def main():
@@ -144,6 +147,37 @@ def main():
     p_eval = subparsers.add_parser("eval", help="Evaluate toolkit sentiment accuracy on real held-out Algerian benchmark")
     p_eval.add_argument("--mode", choices=["hybrid", "lexicon", "ml"], default="hybrid")
     p_eval.add_argument("--json", action="store_true", help="Output raw JSON")
+
+    # Command: rag
+    p_rag = subparsers.add_parser("rag", help="Search Algerian administrative, financial & commerce RAG knowledge base")
+    p_rag.add_argument("query", help="Question in Darja, Arabic, Arabizi, or French")
+    p_rag.add_argument("--category", default=None, help="Optional category filter")
+    p_rag.add_argument("--top-k", type=int, default=3, help="Number of results")
+    p_rag.add_argument("--json", action="store_true", help="Output raw JSON")
+
+    # Command: shipping
+    p_ship = subparsers.add_parser("shipping", help="Estimate indicative Algerian shipping across 69 wilayas")
+    p_ship.add_argument("to_wilaya", help="Destination wilaya code (1-69) or name")
+    p_ship.add_argument("--from-wilaya", default="16", help="Origin wilaya (default: 16 Alger)")
+    p_ship.add_argument("--mode", choices=["home", "stop_desk"], default="home")
+    p_ship.add_argument("--carrier", default="yalidine")
+    p_ship.add_argument("--weight", type=float, default=1.0)
+    p_ship.add_argument("--json", action="store_true", help="Output raw JSON")
+
+    # Command: currency
+    p_curr = subparsers.add_parser("currency", help="Convert Algerian DZD, Centimes, Millions, and Doro")
+    p_curr.add_argument("amount", help="Expression like '500 دورو', '2 مليون', or numeric DZD")
+    p_curr.add_argument("--json", action="store_true", help="Output raw JSON")
+
+    # Command: benchmark
+    p_bench = subparsers.add_parser("benchmark", help="Run comprehensive local & optional API benchmark suite")
+    p_bench.add_argument("--provider", default=None, help="Optional LLM provider (ollama, openai, gemini, groq, deepseek, openrouter)")
+    p_bench.add_argument("--model", default=None, help="Optional model override")
+    p_bench.add_argument("--api-key", default=None, help="Optional API key")
+    p_bench.add_argument("--base-url", default=None, help="Optional OpenAI-compatible base URL")
+    p_bench.add_argument("--dzirieval-limit", type=int, default=20, help="Stratified DziriEval limit when --provider is set")
+    p_bench.add_argument("--out", default=None, help="Optional output JSON report path")
+    p_bench.add_argument("--json", action="store_true", help="Output raw JSON")
 
     # Command: server
     p_srv = subparsers.add_parser("server", help="Start local zero-dependency HTTP microservice (for n8n, Make, webhooks)")
@@ -456,6 +490,62 @@ def main():
             print(f"Overall Accuracy : {ok}/{len(bench)} ({summary['accuracy']:.2%})")
             for src, stats in summary["by_source"].items():
                 print(f"  - {src:20s}: {stats['correct']}/{stats['total']} ({stats['accuracy']:.2%})")
+
+    elif args.command == "rag":
+        hits = search_algerian_knowledge(args.query, top_k=args.top_k, category=args.category)
+        out = [
+            {"id": h.doc_id, "title": h.title, "category": h.category, "score": h.score, "content": h.content}
+            for h in hits
+        ]
+        if args.json:
+            print(json.dumps(out, ensure_ascii=False, indent=2))
+        else:
+            for i, h in enumerate(hits, 1):
+                print(f"[{i}] {h.title} ({h.category}, score={h.score})")
+                print(f"    {h.metadata.get('content_darja') or h.content}")
+
+    elif args.command == "shipping":
+        res = estimate_algerian_shipping(
+            to_wilaya=args.to_wilaya,
+            from_wilaya=args.from_wilaya,
+            mode=args.mode,
+            carrier=args.carrier,
+            weight_kg=args.weight,
+        )
+        if args.json:
+            print(json.dumps(res, ensure_ascii=False, indent=2))
+        else:
+            print(res.get("summary_ar") or res.get("error"))
+
+    elif args.command == "currency":
+        res = convert_algerian_currency(args.amount)
+        if args.json:
+            print(json.dumps(res, ensure_ascii=False, indent=2))
+        else:
+            print(res.get("summary_ar") or res.get("error"))
+
+    elif args.command == "benchmark":
+        report = run_full_benchmark(
+            provider=args.provider,
+            model=args.model,
+            api_key=args.api_key,
+            base_url=args.base_url,
+            dzirieval_limit=args.dzirieval_limit,
+        )
+        if args.out:
+            out_path = Path(args.out)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        if args.json:
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        else:
+            core = report["core_nlp"]
+            rag = report["rag_and_tools"]
+            print(f"Core NLP Sentiment (hybrid): {core['sentiment']['hybrid']['accuracy']:.2%} | Arabizi: {core['arabizi_transliteration']['accuracy']:.2%} | Entities: {core['entities_extraction']['accuracy']:.2%}")
+            print(f"RAG Retrieval: Recall@1={rag['rag_retrieval']['recall_at_1']:.2%} Recall@3={rag['rag_retrieval']['recall_at_3']:.2%} MRR={rag['rag_retrieval']['mrr']:.4f}")
+            print(f"Currency Tool: {rag['currency_tool']['accuracy']:.2%} | 69-Wilaya Shipping: {rag['shipping_69_wilayas_tool']['accuracy']:.2%}")
+            if "llm_comparison" in report:
+                print(json.dumps(report["llm_comparison"], ensure_ascii=False, indent=2))
 
     elif args.command == "agent-prompt":
         ctx = build_agent_context(args.text, store_name=args.store)

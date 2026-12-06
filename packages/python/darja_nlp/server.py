@@ -32,6 +32,12 @@ from .dialogue import respond_to_darja
 from .profanity import detect_profanity, censor_profanity
 from .agent import build_agent_context, format_agent_system_prompt
 from .pipeline import analyze as run_pipeline_analyze
+from .rag import search_algerian_knowledge
+from .tools_dz import (
+    convert_algerian_currency,
+    estimate_algerian_shipping,
+    lookup_algerian_admin_guide,
+)
 
 
 class DarjaRequestHandler(BaseHTTPRequestHandler):
@@ -91,6 +97,10 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
                     "POST /api/normalize",
                     "POST /api/arabizi",
                     "POST /api/agent-context",
+                    "POST /api/rag",
+                    "POST /api/tools/shipping",
+                    "POST /api/tools/currency",
+                    "POST /api/tools/admin",
                     "GET  /api/wilayas",
                     "GET  /api/wilayas/<code_1_to_69>",
                     "GET  /api/culture",
@@ -164,6 +174,65 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
             tasks = body.get("tasks")
             results = [run_pipeline_analyze(str(t), tasks=tasks).to_dict() for t in texts]
             self._send_json({"count": len(results), "results": results})
+            return
+
+        if path == "/api/rag":
+            query = str(body.get("query") or body.get("text") or "").strip()
+            if not query:
+                self._send_error("Field 'query' or 'text' is required in JSON body")
+                return
+            hits = search_algerian_knowledge(
+                query,
+                top_k=int(body.get("top_k", 3)),
+                category=body.get("category"),
+            )
+            self._send_json({
+                "query": query,
+                "count": len(hits),
+                "results": [
+                    {
+                        "id": h.doc_id,
+                        "title": h.title,
+                        "category": h.category,
+                        "score": h.score,
+                        "content": h.content,
+                        "matched_terms": h.matched_terms,
+                    }
+                    for h in hits
+                ],
+            })
+            return
+
+        if path == "/api/tools/shipping":
+            to_w = body.get("to_wilaya") or body.get("to")
+            if not to_w:
+                self._send_error("Field 'to_wilaya' is required in JSON body")
+                return
+            res = estimate_algerian_shipping(
+                to_wilaya=to_w,
+                from_wilaya=body.get("from_wilaya", 16),
+                mode=str(body.get("mode", "home")),
+                carrier=str(body.get("carrier", "yalidine")),
+                weight_kg=float(body.get("weight_kg", 1.0)),
+            )
+            self._send_json(res, status=400 if "error" in res else 200)
+            return
+
+        if path == "/api/tools/currency":
+            amt = body.get("amount_or_text") if body.get("amount_or_text") is not None else (body.get("amount") if body.get("amount") is not None else body.get("text"))
+            if amt is None or amt == "":
+                self._send_error("Field 'amount_or_text', 'amount', or 'text' is required in JSON body")
+                return
+            res = convert_algerian_currency(amt)
+            self._send_json(res, status=400 if "error" in res else 200)
+            return
+
+        if path == "/api/tools/admin":
+            query = str(body.get("query") or body.get("text") or "").strip()
+            if not query:
+                self._send_error("Field 'query' or 'text' is required in JSON body")
+                return
+            self._send_json(lookup_algerian_admin_guide(query, category=body.get("category"), top_k=int(body.get("top_k", 3))))
             return
 
         text = body.get("text", "")

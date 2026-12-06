@@ -27,6 +27,12 @@ import { respondToDarja, DialoguePersona, DialogueScript, DialogueStrategy } fro
 import { detectProfanity, censorProfanity } from './profanity';
 import { buildAgentContext, formatAgentSystemPrompt } from './agent';
 import { analyze as runPipelineAnalyze } from './pipeline';
+import { searchAlgerianKnowledge } from './rag';
+import {
+  convertAlgerianCurrency,
+  estimateAlgerianShipping,
+  lookupAlgerianAdminGuide,
+} from './tools_dz';
 import { SentimentMode } from './types';
 
 export interface ServerOptions {
@@ -85,6 +91,10 @@ export function startServer(options: ServerOptions = {}): http.Server {
             'POST /api/normalize',
             'POST /api/arabizi',
             'POST /api/agent-context',
+            'POST /api/rag',
+            'POST /api/tools/shipping',
+            'POST /api/tools/currency',
+            'POST /api/tools/admin',
             'GET  /api/wilayas',
             'GET  /api/wilayas/:code',
             'GET  /api/culture',
@@ -187,6 +197,66 @@ export function startServer(options: ServerOptions = {}): http.Server {
             runPipelineAnalyze(String(t), { tasks: body.tasks })
           );
           sendJson({ count: results.length, results });
+          return;
+        }
+
+        if (pathname === '/api/rag') {
+          const query = String(body.query || body.text || '').trim();
+          if (!query) {
+            sendError("Field 'query' or 'text' is required in JSON body", 400);
+            return;
+          }
+          const hits = searchAlgerianKnowledge(query, Number(body.top_k || 3), body.category);
+          sendJson({
+            query,
+            count: hits.length,
+            results: hits.map((h) => ({
+              id: h.docId,
+              title: h.title,
+              category: h.category,
+              score: h.score,
+              content: h.content,
+              matched_terms: h.matchedTerms,
+            })),
+          });
+          return;
+        }
+
+        if (pathname === '/api/tools/shipping') {
+          const toW = body.to_wilaya ?? body.to;
+          if (!toW) {
+            sendError("Field 'to_wilaya' is required in JSON body", 400);
+            return;
+          }
+          const resObj = estimateAlgerianShipping({
+            toWilaya: toW,
+            fromWilaya: body.from_wilaya ?? 16,
+            mode: String(body.mode || 'home'),
+            carrier: String(body.carrier || 'yalidine'),
+            weightKg: Number(body.weight_kg ?? 1.0),
+          });
+          sendJson(resObj, resObj.error ? 400 : 200);
+          return;
+        }
+
+        if (pathname === '/api/tools/currency') {
+          const amt = body.amount_or_text ?? body.amount ?? body.text;
+          if (amt === undefined || amt === null || amt === '') {
+            sendError("Field 'amount_or_text', 'amount', or 'text' is required in JSON body", 400);
+            return;
+          }
+          const resObj = convertAlgerianCurrency(amt);
+          sendJson(resObj, resObj.error ? 400 : 200);
+          return;
+        }
+
+        if (pathname === '/api/tools/admin') {
+          const query = String(body.query || body.text || '').trim();
+          if (!query) {
+            sendError("Field 'query' or 'text' is required in JSON body", 400);
+            return;
+          }
+          sendJson(lookupAlgerianAdminGuide(query, body.category, Number(body.top_k || 3)));
           return;
         }
 

@@ -39,6 +39,14 @@ export { DarjaClassifier } from './classifier';
 export type { ClassifierOptions, ClassificationPrediction, ClassMetrics, EvaluationResult, SerializedClassifier } from './classifier';
 export { DarjaChat } from './chat';
 export type { ChatMessage, ChatSlots, ChatTurnResult, DarjaChatOptions } from './chat';
+export { DarjaRAG, getDefaultRag, searchAlgerianKnowledge } from './rag';
+export type { RAGDocument, RAGHit } from './rag';
+export {
+  resolveWilaya,
+  estimateAlgerianShipping,
+  convertAlgerianCurrency,
+  lookupAlgerianAdminGuide,
+} from './tools_dz';
 export { startServer } from './server';
 export type { ServerOptions } from './server';
 export type {

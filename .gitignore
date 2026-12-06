@@ -25,3 +25,5 @@ Thumbs.db
 scratch*
 *.parquet
 scratch_corpus/
+data/clean_corpus/
+benchmark_reports/

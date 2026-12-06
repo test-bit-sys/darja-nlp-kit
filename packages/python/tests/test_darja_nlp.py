@@ -643,7 +643,7 @@ class TestCulturalKnowledge:
 
     def test_openai_tool_definitions(self) -> None:
         tools = get_openai_tool_definitions()
-        assert len(tools) == 6
+        assert len(tools) == 10
         names = [t["function"]["name"] for t in tools]
         assert "parse_algerian_message" in names
         assert "get_wilaya_details" in names
@@ -651,6 +651,10 @@ class TestCulturalKnowledge:
         assert "detect_cultural_references" in names
         assert "respond_to_darja" in names
         assert "moderate_darja_text" in names
+        assert "search_algerian_knowledge" in names
+        assert "lookup_algerian_admin_guide" in names
+        assert "estimate_algerian_shipping" in names
+        assert "convert_algerian_currency" in names
 
 
 class TestAlgeriaGeo69Wilayas:
@@ -977,6 +981,140 @@ class TestDarjaAIAgentAndMCP:
         assert call_resp is not None and call_resp["result"]["isError"] is False
         payload = json.loads(call_resp["result"]["content"][0]["text"])
         assert payload["name_fr"] == "Alger"
+
+
+class TestHybridRAGAndDZTools:
+
+    def test_rag_arabic_arabizi_and_custom_docs(self) -> None:
+        from darja_nlp import DarjaRAG, RAGDocument, search_algerian_knowledge
+
+        hits_az = search_algerian_knowledge("kifach ndir carte auto entrepreneur anae", top_k=2)
+        assert hits_az and hits_az[0].doc_id == "dz_admin_auto_entrepreneur"
+
+        hits_ar = search_algerian_knowledge("تحويل الدراهم في بريدي موب برقم RIP", top_k=2)
+        assert hits_ar and hits_ar[0].doc_id == "dz_finance_baridimob"
+
+        custom_rag = DarjaRAG()
+        custom_rag.add_document(RAGDocument(
+            doc_id="store_warranty",
+            title="ضمان المتجر الجزائري",
+            content="المتجر يقدم ضمان عام كامل على جميع الهواتف مع استبدال مجاني.",
+            category="store_policy",
+            keywords=["garantie", "ضمان", "استبدال"],
+        ))
+        res = custom_rag.query("garantie هاتف", top_k=1)
+        assert res and res[0].doc_id == "store_warranty"
+
+    def test_shipping_currency_admin_and_agent_grounding(self) -> None:
+        from darja_nlp import (
+            DarjaAIAgent,
+            build_agent_context,
+            convert_algerian_currency,
+            estimate_algerian_shipping,
+            execute_agent_tool,
+            lookup_algerian_admin_guide,
+            resolve_wilaya,
+        )
+
+        assert resolve_wilaya("أفلو")["code"] == 59  # type: ignore[index]
+        ship_home = estimate_algerian_shipping(to_wilaya=59, from_wilaya=16, mode="home")
+        ship_desk = estimate_algerian_shipping(to_wilaya=59, from_wilaya=16, mode="stop_desk")
+        assert ship_home["estimated_price_dzd"] > ship_desk["estimated_price_dzd"]
+        assert ship_home["to_wilaya"]["code"] == 59
+
+        conv = convert_algerian_currency("500 دورو")
+        assert conv["dzd"] == 2500 and conv["centimes"] == 250000 and conv["doro"] == 500
+
+        guide = lookup_algerian_admin_guide("جواز السفر البيومتري باسبور")
+        assert guide["count"] >= 1 and guide["results"][0]["id"] == "dz_admin_passport"
+
+        ctx = build_agent_context("500 دورو شحال تساوي؟ وشحال التوصيل لأفلو 59 ستوب ديسك؟")
+        assert ctx["grounded_facts"]["currency_conversions"]
+        assert ctx["grounded_facts"]["shipping_estimates"]
+
+        tool_curr = execute_agent_tool("convert_algerian_currency", {"amount_or_text": "2 مليون"})
+        assert tool_curr["dzd"] == 20000
+
+        bot = DarjaAIAgent(provider="offline")
+        r_curr = bot.ask("500 دورو شحال تساوي بالدينار؟")
+        assert "2,500" in r_curr.reply
+        assert "convert_algerian_currency" in r_curr.tool_calls_executed
+
+        r_rag = bot.ask("كيفاش ندير بطاقة المقاول الذاتي auto entrepreneur؟")
+        assert "المقاول الذاتي" in r_rag.reply
+        assert "search_algerian_knowledge" in r_rag.tool_calls_executed
+
+    def test_new_server_endpoints_and_benchmark_suite(self) -> None:
+        import json
+        import threading
+        import urllib.request
+        from http.server import HTTPServer
+        from darja_nlp.benchmark import run_core_nlp_benchmark, run_rag_and_tools_benchmark
+        from darja_nlp.server import DarjaRequestHandler
+
+        httpd = HTTPServer(("127.0.0.1", 0), DarjaRequestHandler)
+        port = httpd.server_address[1]
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            for endpoint, payload, check_fn in [
+                ("/api/rag", {"query": "baridimob rip"}, lambda d: d["count"] >= 1 and d["results"][0]["id"] == "dz_finance_baridimob"),
+                ("/api/tools/shipping", {"to_wilaya": 68, "mode": "stop_desk"}, lambda d: d["to_wilaya"]["code"] == 68 and d["estimated_price_dzd"] > 0),
+                ("/api/tools/currency", {"amount_or_text": "500 دورو"}, lambda d: d["dzd"] == 2500),
+                ("/api/tools/admin", {"query": "السجل التجاري CNRC"}, lambda d: d["results"][0]["id"] == "dz_admin_cnrc_ecommerce"),
+            ]:
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}{endpoint}",
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    body = json.loads(resp.read().decode("utf-8"))
+                    assert check_fn(body), f"Check failed for {endpoint}: {body}"
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+
+        core_b = run_core_nlp_benchmark()
+        assert core_b["arabizi_transliteration"]["accuracy"] >= 0.9
+        assert core_b["entities_extraction"]["accuracy"] >= 0.9
+        rag_b = run_rag_and_tools_benchmark()
+        assert rag_b["rag_retrieval"]["recall_at_3"] >= 0.9
+        assert rag_b["currency_tool"]["accuracy"] == 1.0
+        assert rag_b["shipping_69_wilayas_tool"]["accuracy"] == 1.0
+
+    def test_streaming_corpus_cleaner_filters(self) -> None:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+        from build_clean_algerian_corpus import (
+            _load_extra_algerian_markers,
+            chunk_long_text,
+            evaluate_algerian_text,
+            sanitize_text,
+            text_hash64,
+        )
+
+        ar_m, lat_m = _load_extra_algerian_markers()
+        ok_dz, _, meta_dz = evaluate_algerian_text(
+            sanitize_text("واش خويا راني حاب نكوموندي هاد السلعة لولاية وهران"), ar_m, lat_m
+        )
+        assert ok_dz and meta_dz["tier"] == "gold"
+
+        ok_it, reason_it, _ = evaluate_algerian_text(
+            sanitize_text("Una delle cose più belle sentire il Coran"), ar_m, lat_m
+        )
+        assert not ok_it and reason_it == "non_algerian_latin"
+
+        ok_ma, reason_ma, _ = evaluate_algerian_text(
+            sanitize_text("واخا خويا دابا عافاك كايدير هادشي مزيان"), ar_m, lat_m
+        )
+        assert not ok_ma and reason_ma == "foreign_arabic_dialect"
+
+        assert sanitize_text("سومة 4000 دج بزاااااف") == "سومة 4000 دج بزااف"
+        chunks = list(chunk_long_text("واش خويا رانا هنا. " * 60, min_chars=100, max_chars=250))
+        assert len(chunks) >= 3 and all(len(c) <= 250 for c in chunks)
+        assert text_hash64("سلام   خويا") == text_hash64("سلام خويا")
+
 
 
 

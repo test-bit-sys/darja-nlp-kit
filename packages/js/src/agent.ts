@@ -9,6 +9,12 @@ import { detectCulturalReferences } from './cultural';
 import { respondToDarja, DialoguePersona } from './dialogue';
 import { detectProfanity, censorProfanity } from './profanity';
 import { DarjaChat, ChatSlots } from './chat';
+import { searchAlgerianKnowledge } from './rag';
+import {
+  convertAlgerianCurrency,
+  estimateAlgerianShipping,
+  lookupAlgerianAdminGuide,
+} from './tools_dz';
 import { CulturalAnalysisResult, DialectRegion, EscalationResult, IntentType, SentimentLabel } from './types';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -54,7 +60,10 @@ export interface AgentContext {
     phones: string[];
     quantities: string[];
     productAttributes: { colors: string[]; sizes: string[] };
+    shippingEstimates?: Array<Record<string, any>>;
+    currencyConversions?: Array<Record<string, any>>;
   };
+  ragKnowledge?: Array<Record<string, any>>;
   fewShotExamples?: DialogueExample[];
   cultural?: CulturalAnalysisResult;
 }
@@ -191,6 +200,34 @@ export function buildAgentContext(message: string, storeName = 'Bazar El Djazair
     sizes: entities.attributes?.sizes || [],
   };
 
+  const ragHits = searchAlgerianKnowledge(rawMessage, 2, undefined, 1.1);
+  const ragKnowledge = ragHits.map((h) => ({
+    id: h.docId,
+    title: h.title,
+    category: h.category,
+    score: h.score,
+    contentDarja: h.metadata.contentDarja || h.content,
+    steps: h.metadata.steps || [],
+  }));
+
+  const shippingEstimates: Array<Record<string, any>> = [];
+  if (
+    entities.wilayas.length > 0 &&
+    (['DELIVERY_INQUIRY', 'PRICE_INQUIRY', 'ORDER'].includes(intent.intent) ||
+      (entities.deliveries || []).length > 0 ||
+      Boolean(entities.deliveryMode))
+  ) {
+    const modeArg = entities.deliveryMode?.mode === 'STOP_DESK' ? 'stop_desk' : 'home';
+    const carrierArg = entities.deliveries?.[0]?.company?.toLowerCase() || 'yalidine';
+    const est = estimateAlgerianShipping({ toWilaya: entities.wilayas[0].code, mode: modeArg, carrier: carrierArg });
+    if (!est.error) shippingEstimates.push(est);
+  }
+
+  const currencyConversions = entities.prices
+    .filter((p) => p.amount !== null)
+    .map((p) => convertAlgerianCurrency(p.raw))
+    .filter((c) => !c.error);
+
   return {
     storeName,
     rawMessage,
@@ -224,7 +261,10 @@ export function buildAgentContext(message: string, storeName = 'Bazar El Djazair
       phones: phonesSummary,
       quantities: quantitiesSummary,
       productAttributes: productAttributesSummary,
+      shippingEstimates,
+      currencyConversions,
     },
+    ragKnowledge,
     fewShotExamples: getFewShotDialogues(dialect.region, intent.intent, 2),
     cultural,
   };
@@ -260,6 +300,23 @@ export function formatAgentSystemPrompt(context: AgentContext): string {
     culturalSection = `\n[إشارات ثقافية وشعبية مرصودة في رسالة الزبون]:\n- الدلالات الشعبية: ${context.cultural.culturalSummary}\n👉 إرشاد الرد: أظهر فهماً ذكياً وتفاعلاً طيباً مع المثل الشعبي أو الأكلة أو المعلم المذكور بروح جزائرية أصيلة.\n`;
   }
 
+  const shippingEsts = facts.shippingEstimates || [];
+  const currencyConvs = facts.currencyConversions || [];
+  let commerceSection = '';
+  if (shippingEsts.length > 0 || currencyConvs.length > 0) {
+    const lines: string[] = [];
+    for (const s of shippingEsts) lines.push(`- تقدير الشحن المرجعي: ${s.summary_ar || ''}`);
+    for (const c of currencyConvs) lines.push(`- تحويل العملة الدقيق: ${c.summary_ar || ''}`);
+    commerceSection = `\n[حسابات التجارة والعملة الدقيقة (ممنوع تغيير الأرقام)]:\n${lines.join('\n')}\n`;
+  }
+
+  const ragItems = context.ragKnowledge || [];
+  let ragSection = '';
+  if (ragItems.length > 0) {
+    const ragLines = ragItems.slice(0, 2).map((r) => `- ${r.title || ''}: ${r.contentDarja || ''}`);
+    ragSection = `\n[معارف جزائرية مسترجعة عبر RAG (اعتمد عليها في الإجابة)]:\n${ragLines.join('\n')}\n`;
+  }
+
   return `أنت مساعد خدمة عملاء ذكي وبشري جداً لمتجر إلكتروني جزائري '${store}'.
 مهمتك الرد على الزبون الجزائري بدارجة واقعية ومتقنة 100%، كأنك تاجر جزائري محترف ولطيف.${escalationNotice}
 [السياق المستخرج من رسالة الزبون]:
@@ -277,7 +334,7 @@ export function formatAgentSystemPrompt(context: AgentContext): string {
 - شركات التوصيل: ${facts.deliveryCompanies.length > 0 ? facts.deliveryCompanies.join(', ') : 'غير محددة'}
 - نمط التوصيل: ${facts.deliveryMode || 'غير محدد'}
 - أرقام الهاتف: ${facts.phones.length > 0 ? facts.phones.join(', ') : 'غير متوفرة'}
-${culturalSection}
+${commerceSection}${ragSection}${culturalSection}
 ${fewShotsSection}
 [قواعد صارمة للرد]:
 1. تحدث بدارجة جزائرية عفوية ومحترمة (لا تستخدم فصحى معربة أو لهجات مشرقية إطلاقاً).
@@ -396,6 +453,69 @@ export function getOpenAiToolDefinitions(): Array<Record<string, unknown>> {
         },
       },
     },
+    {
+      type: 'function',
+      function: {
+        name: 'search_algerian_knowledge',
+        description: 'Search Algerian Hybrid RAG knowledge base (administration, BaridiMob/CCP, commerce, telecom, emergency numbers) in Arabic, Arabizi, or French.',
+        parameters: {
+          type: 'object',
+          properties: {
+            query: { type: 'string', description: 'User question in Darja, Arabic, Arabizi, or French.' },
+            category: { type: 'string', description: 'Optional filter: administration, finance_payments, commerce_logistics, telecom_digital.' },
+            top_k: { type: 'integer', description: 'Number of passages to return (default 3).' },
+          },
+          required: ['query'],
+        },
+      },
+    },
+    {
+      type: 'function',
+      function: {
+        name: 'lookup_algerian_admin_guide',
+        description: 'Look up step-by-step Algerian administrative and civic document guides (CNIB, biometric passport, Auto-Entrepreneur, CNRC, CNAS/CASNOS, ANEM, Casier B3).',
+        parameters: {
+          type: 'object',
+          properties: {
+            query: { type: 'string', description: 'Document or administrative topic query.' },
+            top_k: { type: 'integer', description: 'Maximum number of guides to return.' },
+          },
+          required: ['query'],
+        },
+      },
+    },
+    {
+      type: 'function',
+      function: {
+        name: 'estimate_algerian_shipping',
+        description: 'Estimate indicative Algerian e-commerce shipping cost (DZD/centimes) and delivery hours across all 69 wilayas (home or stop_desk).',
+        parameters: {
+          type: 'object',
+          properties: {
+            to_wilaya: { type: 'string', description: 'Destination wilaya code (1-69) or Arabic/French name.' },
+            from_wilaya: { type: 'string', description: 'Origin wilaya code or name (default: 16 Alger).' },
+            mode: { type: 'string', enum: ['home', 'stop_desk'], description: 'Delivery mode.' },
+            carrier: { type: 'string', description: 'Carrier name (yalidine, zr_express, maystro, guepex, ems).' },
+            weight_kg: { type: 'number', description: 'Parcel weight in kg (default 1.0).' },
+          },
+          required: ['to_wilaya'],
+        },
+      },
+    },
+    {
+      type: 'function',
+      function: {
+        name: 'convert_algerian_currency',
+        description: 'Convert accurately between Algerian Dinars (DZD), Centimes, Millions, and Doro (1 doro = 5 DZD).',
+        parameters: {
+          type: 'object',
+          properties: {
+            amount_or_text: { type: 'string', description: "Darja price expression (e.g. '500 دورو', '2 مليون') or numeric DZD amount." },
+          },
+          required: ['amount_or_text'],
+        },
+      },
+    },
   ];
 }
 
@@ -498,6 +618,45 @@ export function executeAgentTool(name: string, args: Record<string, any> = {}): 
     const store = String(args.store_name || 'Bazar El Djazair');
     const ctx = buildAgentContext(text, store);
     return { context: ctx, system_prompt: formatAgentSystemPrompt(ctx) };
+  }
+
+  if (name === 'search_algerian_knowledge') {
+    const query = String(args.query || '');
+    const category = args.category ? String(args.category) : undefined;
+    const topK = Number(args.top_k || 3);
+    const hits = searchAlgerianKnowledge(query, topK, category);
+    return {
+      query,
+      count: hits.length,
+      results: hits.map((h) => ({
+        id: h.docId,
+        title: h.title,
+        category: h.category,
+        score: h.score,
+        content: h.content,
+        matched_terms: h.matchedTerms,
+      })),
+    };
+  }
+
+  if (name === 'lookup_algerian_admin_guide') {
+    const query = String(args.query || '');
+    const topK = Number(args.top_k || 3);
+    return lookupAlgerianAdminGuide(query, args.category ? String(args.category) : undefined, topK);
+  }
+
+  if (name === 'estimate_algerian_shipping') {
+    return estimateAlgerianShipping({
+      toWilaya: args.to_wilaya ?? '',
+      fromWilaya: args.from_wilaya ?? 16,
+      mode: String(args.mode || 'home'),
+      carrier: String(args.carrier || 'yalidine'),
+      weightKg: Number(args.weight_kg ?? 1.0),
+    });
+  }
+
+  if (name === 'convert_algerian_currency') {
+    return convertAlgerianCurrency(args.amount_or_text ?? '');
   }
 
   return { error: `Unknown darja-nlp tool: ${name}` };
@@ -605,10 +764,28 @@ export class DarjaAIAgent {
   askOffline(message: string): AgentReply {
     const turn = this.chatSession.send(message);
     const ctx = buildAgentContext(message, this.storeName);
+    let replyText = turn.reply;
+    const executed: string[] = [];
+    if (!turn.escalation.needsEscalation && turn.intent !== 'ORDER_CONFIRMED' && turn.intent !== 'ORDER_SLOT_FILLING') {
+      const currencyConvs = ctx.groundedFacts.currencyConversions || [];
+      const shippingEsts = ctx.groundedFacts.shippingEstimates || [];
+      const ragDocs = ctx.ragKnowledge || [];
+      const low = message.toLowerCase();
+      if (currencyConvs.length > 0 && ['دورو', 'doro', 'سنتيم', 'centime', 'مليون', 'melyoun', 'تساوي', 'تسوى'].some((k) => low.includes(k))) {
+        replyText = String(currencyConvs[0].summary_ar || replyText);
+        executed.push('convert_algerian_currency');
+      } else if (shippingEsts.length > 0 && ['DELIVERY_INQUIRY', 'PRICE_INQUIRY'].includes(turn.intent)) {
+        replyText = String(shippingEsts[0].summary_ar || replyText);
+        executed.push('estimate_algerian_shipping');
+      } else if (ragDocs.length > 0 && Number(ragDocs[0].score || 0) >= 2.0) {
+        replyText = `${ragDocs[0].title}:\n${ragDocs[0].contentDarja}`;
+        executed.push('search_algerian_knowledge');
+      }
+    }
     this.conversationHistory.push({ role: 'user', content: message });
-    this.conversationHistory.push({ role: 'assistant', content: turn.reply });
+    this.conversationHistory.push({ role: 'assistant', content: replyText });
     return {
-      reply: turn.reply,
+      reply: replyText,
       provider: 'offline',
       model: 'offline-darja-kb',
       intent: turn.intent,
@@ -618,7 +795,7 @@ export class DarjaAIAgent {
       readyToConfirm: turn.readyToConfirm,
       missingSlots: turn.missingSlots,
       context: ctx,
-      toolCallsExecuted: [],
+      toolCallsExecuted: executed,
     };
   }
 

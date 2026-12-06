@@ -30,6 +30,13 @@ import { DarjaChat } from '../src/chat';
 import { DarjaAIAgent, executeAgentTool } from '../src/agent';
 import { handleMcpMessage } from '../src/mcp';
 import { startServer } from '../src/server';
+import { searchAlgerianKnowledge, DarjaRAG } from '../src/rag';
+import {
+  resolveWilaya,
+  estimateAlgerianShipping,
+  convertAlgerianCurrency,
+  lookupAlgerianAdminGuide,
+} from '../src/tools_dz';
 
 describe('normalize', () => {
   it('should unify alef variants', () => {
@@ -725,7 +732,7 @@ describe('Cultural Knowledge and Slang Detection', () => {
 
   it('should return OpenAI tool definitions including cultural detection', () => {
     const tools = getOpenAiToolDefinitions();
-    assert.equal(tools.length, 6);
+    assert.equal(tools.length, 10);
     const names = tools.map((t: any) => t.function.name);
     assert.ok(names.includes('parse_algerian_message'));
     assert.ok(names.includes('get_wilaya_details'));
@@ -733,6 +740,10 @@ describe('Cultural Knowledge and Slang Detection', () => {
     assert.ok(names.includes('detect_cultural_references'));
     assert.ok(names.includes('respond_to_darja'));
     assert.ok(names.includes('moderate_darja_text'));
+    assert.ok(names.includes('search_algerian_knowledge'));
+    assert.ok(names.includes('lookup_algerian_admin_guide'));
+    assert.ok(names.includes('estimate_algerian_shipping'));
+    assert.ok(names.includes('convert_algerian_currency'));
   });
 });
 
@@ -1066,5 +1077,47 @@ describe('DarjaAIAgent & MCP Server', () => {
     assert.equal(callResp?.result.isError, false);
     const payload = JSON.parse(callResp?.result.content[0].text);
     assert.equal(payload.name_fr, 'Alger');
+  });
+});
+
+describe('Hybrid RAG & Algerian Commerce/Admin Tools', () => {
+  it('should retrieve Algerian admin/finance guides across Arabic and Arabizi', () => {
+    const hitsAz = searchAlgerianKnowledge('kifach ndir carte auto entrepreneur anae', 2);
+    assert.ok(hitsAz.length > 0 && hitsAz[0].docId === 'dz_admin_auto_entrepreneur');
+
+    const hitsAr = searchAlgerianKnowledge('تحويل الدراهم في بريدي موب برقم RIP', 2);
+    assert.ok(hitsAr.length > 0 && hitsAr[0].docId === 'dz_finance_baridimob');
+
+    const custom = new DarjaRAG();
+    custom.addDocument({
+      docId: 'custom_1',
+      title: 'ضمان المتجر',
+      content: 'ضمان لمدة سنة كاملة مع استبدال مجاني',
+      keywords: ['garantie', 'ضمان'],
+    });
+    const res = custom.query('garantie', 1);
+    assert.equal(res[0].docId, 'custom_1');
+  });
+
+  it('should compute 69-wilaya shipping, convert doro/centimes, and ground offline agent', async () => {
+    assert.equal(resolveWilaya('أفلو')?.code, 59);
+    const home59 = estimateAlgerianShipping({ toWilaya: 59, fromWilaya: 16, mode: 'home' });
+    const desk59 = estimateAlgerianShipping({ toWilaya: 59, fromWilaya: 16, mode: 'stop_desk' });
+    assert.ok(home59.estimated_price_dzd > desk59.estimated_price_dzd);
+
+    const conv = convertAlgerianCurrency('500 دورو');
+    assert.equal(conv.dzd, 2500);
+    assert.equal(conv.centimes, 250000);
+
+    const guide = lookupAlgerianAdminGuide('جواز السفر البيومتري باسبور');
+    assert.ok(guide.count >= 1 && guide.results[0].id === 'dz_admin_passport');
+
+    const toolRes = executeAgentTool('convert_algerian_currency', { amount_or_text: '2 مليون' });
+    assert.equal(toolRes.dzd, 20000);
+
+    const bot = new DarjaAIAgent({ provider: 'offline' });
+    const r1 = await bot.ask('500 دورو شحال تساوي بالدينار؟');
+    assert.ok(r1.reply.includes('2,500'));
+    assert.ok(r1.toolCallsExecuted.includes('convert_algerian_currency'));
   });
 });

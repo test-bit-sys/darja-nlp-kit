@@ -5,7 +5,7 @@ import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional, Tuple
 
 _DATA_DIR = Path(__file__).resolve().parent / "data"
 
@@ -28,6 +28,35 @@ class ProfanityResult:
     censored_text: str = ""
 
 _profanity_data: Optional[Dict[str, Any]] = None
+_compiled_builtin_patterns: Optional[List[Tuple[str, str, SeverityType, str, str, re.Pattern[str]]]] = None
+
+
+def _get_compiled_builtin_patterns() -> List[Tuple[str, str, SeverityType, str, str, re.Pattern[str]]]:
+    global _compiled_builtin_patterns
+    if _compiled_builtin_patterns is not None:
+        return _compiled_builtin_patterns
+    data = load_profanity_data()
+    compiled: List[Tuple[str, str, SeverityType, str, str, re.Pattern[str]]] = []
+    for item in data.get("terms", []):
+        term_name = item.get("term", "")
+        term_ar = item.get("ar", "")
+        arabizi_variants = item.get("arabizi", [])
+        category = item.get("category", "insult_street")
+        severity = item.get("severity", "medium")
+        variants = ([term_ar] if term_ar else []) + list(arabizi_variants)
+        for var in variants:
+            if var:
+                escaped = re.escape(var)
+                compiled.append((
+                    term_name or var,
+                    category,
+                    severity,
+                    var,
+                    var.lower(),
+                    re.compile(rf'(?<!\w){escaped}(?!\w)', re.IGNORECASE),
+                ))
+    _compiled_builtin_patterns = compiled
+    return compiled
 
 def load_profanity_data() -> Dict[str, Any]:
     global _profanity_data
@@ -53,66 +82,42 @@ def detect_profanity(text: str, custom_terms: Optional[List[str]] = None) -> Pro
     if not text or not text.strip():
         return ProfanityResult(is_profane=False, severity="none", matches=[], censored_text=text)
 
-    data = load_profanity_data()
-    terms_list = list(data.get("terms", []))
+    norm_text = _normalize_for_matching(text)
+    patterns = list(_get_compiled_builtin_patterns())
     if custom_terms:
         for ct in custom_terms:
             if ct and ct.strip():
-                terms_list.append({
-                    "term": ct.strip(),
-                    "ar": ct.strip(),
-                    "arabizi": [ct.strip()],
-                    "category": "custom",
-                    "severity": "medium",
-                })
-    
+                v = ct.strip()
+                escaped = re.escape(v)
+                patterns.append((v, "custom", "medium", v, v.lower(), re.compile(rf'(?<!\w){escaped}(?!\w)', re.IGNORECASE)))
+
     matches: List[ProfanityMatch] = []
-    norm_text = _normalize_for_matching(text)
     censored = list(text)
 
     highest_severity: SeverityType = "none"
     severity_order = {"none": 0, "low": 1, "medium": 2, "high": 3}
 
-    for item in terms_list:
-        term_ar = item.get("ar", "")
-        arabizi_variants = item.get("arabizi", [])
-        category = item.get("category", "insult_street")
-        severity = item.get("severity", "medium")
+    for term_name, category, severity, var, var_low, pattern in patterns:
+        if var_low not in norm_text:
+            continue
+        for m in pattern.finditer(norm_text):
+            start, end = m.span()
+            matched_str = text[start:end] if end <= len(text) else var
 
-        variants = []
-        if term_ar:
-            variants.append(term_ar)
-        variants.extend(arabizi_variants)
+            matches.append(ProfanityMatch(
+                term=term_name,
+                category=category,
+                severity=severity,
+                matched_text=matched_str,
+                start=start,
+                end=end,
+            ))
 
-        for var in variants:
-            if not var:
-                continue
-            # Regex word boundary pattern matching both Latin & Arabic
-            # In Arabic / Darja, regex boundaries with \b can behave differently with arabic chars,
-            # so we use lookbehind/lookahead or boundary check
-            escaped = re.escape(var)
-            pattern = re.compile(rf'(?<!\w){escaped}(?!\w)', re.IGNORECASE)
-            
-            for m in pattern.finditer(norm_text):
-                start, end = m.span()
-                matched_str = text[start:end] if end <= len(text) else var
-                
-                match_obj = ProfanityMatch(
-                    term=item.get("term", var),
-                    category=category,
-                    severity=severity,
-                    matched_text=matched_str,
-                    start=start,
-                    end=end
-                )
-                matches.append(match_obj)
-                
-                if severity_order.get(severity, 0) > severity_order.get(highest_severity, 0):
-                    highest_severity = severity
+            if severity_order.get(severity, 0) > severity_order.get(highest_severity, 0):
+                highest_severity = severity
 
-                # Mask in censored text
-                for i in range(start, min(end, len(censored))):
-                    censored[i] = "*"
+            for i in range(start, min(end, len(censored))):
+                censored[i] = "*"
 
     is_profane = len(matches) > 0
     return ProfanityResult(

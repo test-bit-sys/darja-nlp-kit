@@ -87,6 +87,24 @@ from .chat import (
     ChatTurnResult,
     ChatMessage,
 )
+from .rag import (
+    DarjaRAG,
+    RAGDocument,
+    RAGHit,
+    search_algerian_knowledge,
+)
+from .tools_dz import (
+    resolve_wilaya,
+    estimate_algerian_shipping,
+    convert_algerian_currency,
+    lookup_algerian_admin_guide,
+)
+from .benchmark import (
+    run_core_nlp_benchmark,
+    run_rag_and_tools_benchmark,
+    run_llm_comparison_benchmark,
+    run_full_benchmark,
+)
 from .server import start_server
 
 __version__ = '1.0.0'
@@ -167,5 +185,17 @@ __all__ = [
     'DarjaChat',
     'ChatTurnResult',
     'ChatMessage',
+    'DarjaRAG',
+    'RAGDocument',
+    'RAGHit',
+    'search_algerian_knowledge',
+    'resolve_wilaya',
+    'estimate_algerian_shipping',
+    'convert_algerian_currency',
+    'lookup_algerian_admin_guide',
+    'run_core_nlp_benchmark',
+    'run_rag_and_tools_benchmark',
+    'run_llm_comparison_benchmark',
+    'run_full_benchmark',
     'start_server',
 ]

@@ -223,7 +223,7 @@ _COMPOUND_PRICE_PATTERN = re.compile(
 )
 
 _PRICE_DORO_NUMERIC_PATTERN = re.compile(r'(?:^|\s|[^\w\u0600-\u06FF])(\d+(?:[.,]\d+)?)\s*(?:دورو|doro|doros)(?=$|\s|[^\w\u0600-\u06FF])', re.IGNORECASE)
-_PRICE_NUMERIC_PATTERN = re.compile(r'(?:^|\s|[^\w\u0600-\u06FF])(\d+(?:[.,]\d+)?)\s*(da|dzd|دج|دينار|الف|ألف|alf)(?=$|\s|[^\w\u0600-\u06FF])', re.IGNORECASE)
+_PRICE_NUMERIC_PATTERN = re.compile(r'(?:^|\s|[^\w\u0600-\u06FF])(\d+(?:[.,]\d+)?)\s*(da|dzd|دج|دينار|الف|ألف|alf)(?:\s+(da|dzd|دج|دينار))?(?=$|\s|[^\w\u0600-\u06FF])', re.IGNORECASE)
 _DYNAMIC_MILLIONS_PATTERN = re.compile(r'(?:^|\s|[^\w\u0600-\u06FF])(\d+(?:[.,]\d+)?)\s*(?:ملاين|ملايين|مليون|mlyon|melyon|melyoun|mlayen|mlayin|mlayoun)(?=$|\s|[^\w\u0600-\u06FF])', re.IGNORECASE)
 _DARJA_AMOUNTS = [
     (re.compile(r'(?:^|\s|[^\w\u0600-\u06FF])(عشرين\s*دورو|20\s*doro)(?=$|\s|[^\w\u0600-\u06FF])', re.IGNORECASE), 100.0),
@@ -241,10 +241,17 @@ _DARJA_AMOUNTS = [
 ]
 
 
+def _norm_geo_text(s: str) -> str:
+    """Normalize Arabic alef/ta-marbuta/alef-maqsura and 'لل' preposition for wilaya matching."""
+    t = re.sub(r'[أإآ]', 'ا', s.lower()).replace('ة', 'ه').replace('ى', 'ي')
+    return re.sub(r'(^|\s)لل([\u0621-\u064A])', r'\1ل ال\2', t)
+
+
 def _extract_wilayas(text: str, wilayas: List[Dict[str, Any]]) -> List[WilayaEntity]:
     results: List[WilayaEntity] = []
     added_codes: set[int] = set()
     lower_text = text.lower()
+    norm_text = _norm_geo_text(text)
 
     # 1. Direct code patterns like "wilaya 16", "w 31", "l 16"
     code_regex = re.compile(r'\b(?:wilaya|w|ولاية|ولايه|l)\s*([0-6]?[0-9])\b', re.IGNORECASE)
@@ -272,13 +279,16 @@ def _extract_wilayas(text: str, wilayas: List[Dict[str, Any]]) -> List[WilayaEnt
             if not cand or len(cand) < 2:
                 continue
             cand_lower = cand.lower()
-            if cand_lower not in lower_text:
+            cand_norm = _norm_geo_text(cand)
+            if cand_lower not in lower_text and cand_norm not in norm_text:
                 continue
-            escaped = re.escape(cand_lower)
+            target_text = lower_text if cand_lower in lower_text else norm_text
+            target_cand = cand_lower if cand_lower in lower_text else cand_norm
+            escaped = re.escape(target_cand)
             reg = re.compile(rf'(^|\s|[.,!?;:()]){escaped}($|\s|[.,!?;:()])', re.IGNORECASE)
 
-            has_boundary = bool(reg.search(lower_text))
-            if has_boundary or len(cand_lower) > 3:
+            has_boundary = bool(reg.search(target_text))
+            if has_boundary or len(target_cand) > 3:
                 added_codes.add(w['code'])
                 all_communes = w.get('communes_sample', []) + w.get('communes_fr_sample', [])
                 matched_com = next((c for c in all_communes if c.lower() == cand_lower), None)
@@ -302,14 +312,17 @@ def _extract_wilayas(text: str, wilayas: List[Dict[str, Any]]) -> List[WilayaEnt
             if not com or len(com) < 3:
                 continue
             com_lower = com.lower()
-            if com_lower not in lower_text:
+            com_norm = _norm_geo_text(com)
+            if com_lower not in lower_text and com_norm not in norm_text:
                 continue
-            if len(com_lower) >= 4:
+            target_text = lower_text if com_lower in lower_text else norm_text
+            target_com = com_lower if com_lower in lower_text else com_norm
+            if len(target_com) >= 4:
                 matched = True
             else:
-                escaped = re.escape(com_lower)
+                escaped = re.escape(target_com)
                 reg = re.compile(rf'(^|\s|[.,!?;:()]){escaped}($|\s|[.,!?;:()])', re.IGNORECASE)
-                matched = bool(reg.search(lower_text))
+                matched = bool(reg.search(target_text))
 
             if matched:
                 added_codes.add(w['code'])
@@ -393,7 +406,8 @@ def _extract_prices(text: str) -> List[PriceEntity]:
         unit = match.group(2).lower()
         val = float(raw_val)
         if unit in ('الف', 'ألف', 'alf'):
-            val = val * 1000.0
+            # If followed by explicit dinar unit ("150 الف دج"), multiply by 1000; otherwise Algerian centimes ("150 الف" = 1500 DZD)
+            val = val * (1000.0 if match.group(3) else 10.0)
         results.append(PriceEntity(
             raw=match.group(0).strip(),
             amount=val,

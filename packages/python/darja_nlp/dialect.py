@@ -13,6 +13,8 @@ DialectRegion = Literal['WEST', 'EAST', 'CENTER', 'SOUTH', 'GENERAL_DARJA']
 
 _DATA_DIR = Path(__file__).parent / 'data'
 _dialects_data: Optional[Dict[str, Any]] = None
+_merged_markers_cache: Optional[Dict[str, List[str]]] = None
+_marker_lookup_cache: Optional[tuple[Dict[str, List[tuple[str, str]]], List[tuple[str, str, str]]]] = None
 
 
 def _load_dialects_json() -> Dict[str, Any]:
@@ -85,6 +87,9 @@ class DialectResult:
 
 def _get_merged_markers() -> Dict[str, List[str]]:
     """Combine built-in regional markers with dynamically enriched dialects.json markers."""
+    global _merged_markers_cache
+    if _merged_markers_cache is not None:
+        return _merged_markers_cache
     data = _load_dialects_json()
     regions_data = data.get('regions', {})
     merged: Dict[str, List[str]] = {}
@@ -97,7 +102,27 @@ def _get_merged_markers() -> Dict[str, List[str]]:
                 seen.add(low)
                 items.append(m)
         merged[region] = items
+    _merged_markers_cache = merged
     return merged
+
+
+def _get_marker_lookup() -> tuple[Dict[str, List[tuple[str, str]]], List[tuple[str, str, str]]]:
+    global _marker_lookup_cache
+    if _marker_lookup_cache is not None:
+        return _marker_lookup_cache
+    single_map: Dict[str, List[tuple[str, str]]] = {}
+    phrase_list: List[tuple[str, str, str]] = []
+    for region, markers in _get_merged_markers().items():
+        for marker in markers:
+            low = marker.lower().strip()
+            if not low:
+                continue
+            if ' ' in low:
+                phrase_list.append((region, marker, f' {low} '))
+            else:
+                single_map.setdefault(low, []).append((region, marker))
+    _marker_lookup_cache = (single_map, phrase_list)
+    return _marker_lookup_cache
 
 
 def detect_dialect(text: str) -> DialectResult:
@@ -121,16 +146,14 @@ def detect_dialect(text: str) -> DialectResult:
         'SOUTH': [],
     }
 
-    for region, markers in _get_merged_markers().items():
-        for marker in markers:
-            lower_marker = marker.lower().strip()
-            if not lower_marker:
-                continue
-            if ' ' in lower_marker:
-                if f' {lower_marker} ' in padded_tokens:
-                    scores[region].append(marker)
-            elif lower_marker in token_set:
-                scores[region].append(marker)
+    single_map, phrase_list = _get_marker_lookup()
+    for tok in token_set:
+        if tok in single_map:
+            for reg, orig in single_map[tok]:
+                scores[reg].append(orig)
+    for reg, orig, padded_phrase in phrase_list:
+        if padded_phrase in padded_tokens:
+            scores[reg].append(orig)
 
     top_region: DialectRegion = 'GENERAL_DARJA'
     max_count = 0

@@ -29,6 +29,7 @@ def main() -> None:
         'memes.json',
         'eval_benchmark.json',
         'dialogue_kb.json',
+        'dz_knowledge_kb.json',
         'sentiment_model.json'
     ]
 

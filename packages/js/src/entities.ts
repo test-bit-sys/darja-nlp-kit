@@ -141,7 +141,7 @@ const COMPOUND_PRICE_PATTERN = new RegExp(
 );
 
 const PRICE_DORO_NUMERIC_PATTERN = /(?:^|\s|[^\w\u0600-\u06FF])(\d+(?:[.,]\d+)?)\s*(?:دورو|doro|doros)(?=$|\s|[^\w\u0600-\u06FF])/gi;
-const PRICE_NUMERIC_PATTERN = /(?:^|\s|[^\w\u0600-\u06FF])(\d+(?:[.,]\d+)?)\s*(da|dzd|دج|دينار|الف|ألف|alf)(?=$|\s|[^\w\u0600-\u06FF])/gi;
+const PRICE_NUMERIC_PATTERN = /(?:^|\s|[^\w\u0600-\u06FF])(\d+(?:[.,]\d+)?)\s*(da|dzd|دج|دينار|الف|ألف|alf)(?:\s+(da|dzd|دج|دينار))?(?=$|\s|[^\w\u0600-\u06FF])/gi;
 const DYNAMIC_MILLIONS_PATTERN = /(?:^|\s|[^\w\u0600-\u06FF])(\d+(?:[.,]\d+)?)\s*(?:ملاين|ملايين|مليون|mlyon|melyon|melyoun|mlayen|mlayin|mlayoun)(?=$|\s|[^\w\u0600-\u06FF])/gi;
 const DARJA_AMOUNTS: Array<{ pattern: RegExp; value: number }> = [
   { pattern: /(?:^|\s|[^\w\u0600-\u06FF])(عشرين\s*دورو|20\s*doro)(?=$|\s|[^\w\u0600-\u06FF])/i, value: 100 },
@@ -158,10 +158,20 @@ const DARJA_AMOUNTS: Array<{ pattern: RegExp; value: number }> = [
   { pattern: /(?:^|\s|[^\w\u0600-\u06FF])(عشر\s*ملاين|3achr\s*mlayen)(?=$|\s|[^\w\u0600-\u06FF])/i, value: 100000 },
 ];
 
+function normGeoText(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/(^|\s)لل([\u0621-\u064A])/g, '$1ل ال$2');
+}
+
 function extractWilayas(text: string, wilayas: WilayaRaw[]): WilayaEntity[] {
   const results: WilayaEntity[] = [];
   const addedCodes = new Set<number>();
   const lowerText = text.toLowerCase();
+  const normText = normGeoText(text);
 
   // 1. Direct code patterns like "wilaya 16", "w 31", "l 16", "w16"
   const codeRegex = /\b(?:wilaya|w|ولاية|ولايه|l)\s*([0-6]?[0-9])\b/gi;
@@ -191,13 +201,18 @@ function extractWilayas(text: string, wilayas: WilayaRaw[]): WilayaEntity[] {
     for (const cand of candidates) {
       if (!cand || cand.length < 2) continue;
       const candLower = cand.toLowerCase();
-      if (!lowerText.includes(candLower)) continue;
+      const candNorm = normGeoText(cand);
+      const inRaw = lowerText.includes(candLower);
+      const inNorm = normText.includes(candNorm);
+      if (!inRaw && !inNorm) continue;
 
-      let matchedCand = candLower.length > 3;
+      const targetText = inRaw ? lowerText : normText;
+      const targetCand = inRaw ? candLower : candNorm;
+      let matchedCand = targetCand.length > 3;
       if (!matchedCand) {
-        const escaped = candLower.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&');
+        const escaped = targetCand.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&');
         const reg = new RegExp(`(^|\\s|[.,!?;:()])${escaped}($|\\s|[.,!?;:()])`, 'i');
-        matchedCand = reg.test(lowerText);
+        matchedCand = reg.test(targetText);
       }
 
       if (matchedCand) {
@@ -225,13 +240,18 @@ function extractWilayas(text: string, wilayas: WilayaRaw[]): WilayaEntity[] {
     for (const com of communes) {
       if (!com || com.length < 3) continue;
       const comLower = com.toLowerCase();
-      if (!lowerText.includes(comLower)) continue;
+      const comNorm = normGeoText(com);
+      const inRaw = lowerText.includes(comLower);
+      const inNorm = normText.includes(comNorm);
+      if (!inRaw && !inNorm) continue;
 
-      let matchedCom = comLower.length >= 4;
+      const targetText = inRaw ? lowerText : normText;
+      const targetCom = inRaw ? comLower : comNorm;
+      let matchedCom = targetCom.length >= 4;
       if (!matchedCom) {
-        const escaped = comLower.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&');
+        const escaped = targetCom.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&');
         const reg = new RegExp(`(^|\\s|[.,!?;:()])${escaped}($|\\s|[.,!?;:()])`, 'i');
-        matchedCom = reg.test(lowerText);
+        matchedCom = reg.test(targetText);
       }
 
       if (matchedCom) {
@@ -325,7 +345,8 @@ function extractPrices(text: string): PriceEntity[] {
     const unit = numMatch[2].toLowerCase();
     let val = parseFloat(rawVal);
     if (unit === 'الف' || unit === 'ألف' || unit === 'alf') {
-      val = val * 1000;
+      // If followed by explicit dinar unit ("150 الف دج"), multiply by 1000; otherwise Algerian centimes ("150 الف" = 1500 DZD)
+      val = val * (numMatch[3] ? 1000 : 10);
     }
     results.push({
       raw: numMatch[0].trim(),
