@@ -78,7 +78,7 @@ function formatPostalAccount(a: {
 
 export function startServer(options: ServerOptions = {}): http.Server {
   const host = options.host || '0.0.0.0';
-  const port = options.port || 8080;
+  const port = options.port ?? 8080;
 
   const server = http.createServer((req, res) => {
     // Set CORS headers
@@ -614,17 +614,19 @@ export function startServer(options: ServerOptions = {}): http.Server {
   });
 
   server.listen(port, host, () => {
-    console.log(`🚀 darja-nlp-kit Microservice running on http://${host}:${port}`);
+    const bound = server.address();
+    const activePort = typeof bound === 'object' && bound ? bound.port : port;
+    console.log(`🚀 darja-nlp-kit Microservice running on http://${host}:${activePort}`);
     console.log(`📦 Ready for n8n, Make.com, webhooks, and local AI automations.`);
     console.log(`Endpoints:`);
-    console.log(`  • GET  http://${host}:${port}/api/health`);
-    console.log(`  • GET  http://${host}:${port}/api/wilayas`);
-    console.log(`  • POST http://${host}:${port}/api/parse`);
-    console.log(`  • POST http://${host}:${port}/api/intent`);
-    console.log(`  • POST http://${host}:${port}/api/sentiment`);
-    console.log(`  • POST http://${host}:${port}/api/dialect`);
-    console.log(`  • POST http://${host}:${port}/api/escalation`);
-    console.log(`  • POST http://${host}:${port}/api/agent-context`);
+    console.log(`  • GET  http://${host}:${activePort}/api/health`);
+    console.log(`  • GET  http://${host}:${activePort}/api/wilayas`);
+    console.log(`  • POST http://${host}:${activePort}/api/parse`);
+    console.log(`  • POST http://${host}:${activePort}/api/intent`);
+    console.log(`  • POST http://${host}:${activePort}/api/sentiment`);
+    console.log(`  • POST http://${host}:${activePort}/api/dialect`);
+    console.log(`  • POST http://${host}:${activePort}/api/escalation`);
+    console.log(`  • POST http://${host}:${activePort}/api/agent-context`);
   });
 
   return server;

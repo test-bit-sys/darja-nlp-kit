@@ -1020,6 +1020,7 @@ describe('HTTP Microservice Integration', () => {
     await new Promise<void>((resolve) => server.once('listening', () => resolve()));
     const addr = server.address();
     const port = typeof addr === 'object' && addr ? addr.port : 0;
+    assert.ok(port > 0 && port !== 8080);
 
     try {
       const wRes = await fetch(`http://127.0.0.1:${port}/api/wilayas/16`);
@@ -1038,6 +1039,7 @@ describe('HTTP Microservice Integration', () => {
       assert.equal(body.intent.intent, 'ORDER');
       assert.ok(body.entities.wilayas.some((w: any) => w.code === 19));
     } finally {
+      (server as any).closeAllConnections?.();
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   });
@@ -1216,6 +1218,7 @@ describe('Algerian Society, Tamazight, RIP/CCP, Holidays & HTTP Endpoints', () =
     await new Promise<void>((resolve) => server.once('listening', () => resolve()));
     const addr = server.address();
     const port = typeof addr === 'object' && addr ? addr.port : 0;
+    assert.ok(port > 0 && port !== 8080);
     try {
       const hRes = await fetch(`http://127.0.0.1:${port}/api/holidays?month=7&day=5`);
       assert.equal(hRes.status, 200);
@@ -1253,6 +1256,7 @@ describe('Algerian Society, Tamazight, RIP/CCP, Holidays & HTTP Endpoints', () =
       assert.equal(rJson.accounts.length, 1);
       assert.equal(rJson.accounts[0].is_algerie_poste_rip, true);
     } finally {
+      (server as any).closeAllConnections?.();
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
 
