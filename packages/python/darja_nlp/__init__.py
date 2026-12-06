@@ -128,6 +128,11 @@ from .society import (
     get_algerian_holidays,
     analyze_algerian_society,
 )
+from .crowd import (
+    DarjaCrowdStore,
+    CrowdSubmissionResult,
+    get_default_crowd_store,
+)
 from .server import start_server
 
 __version__ = '1.0.0'
@@ -239,5 +244,8 @@ __all__ = [
     'parse_algerian_rip_ccp',
     'get_algerian_holidays',
     'analyze_algerian_society',
+    'DarjaCrowdStore',
+    'CrowdSubmissionResult',
+    'get_default_crowd_store',
     'start_server',
 ]

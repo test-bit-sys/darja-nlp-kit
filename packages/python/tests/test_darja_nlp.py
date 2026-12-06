@@ -1341,6 +1341,106 @@ class TestAlgerianSocietyAndOpenPacks:
         hyb_neg = analyze_sentiment("ماشي هايل خلاص الخدمة ناقصة", mode="hybrid")
         assert hyb_neg.score < 0 and hyb_neg.negated is True
 
+    def test_dzcrowd_collection_privacy_voting_exports_and_http(self) -> None:
+        import json
+        import tempfile
+        import threading
+        import urllib.request
+        from http.server import HTTPServer
+        from darja_nlp import DarjaCrowdStore, DarjaRAG
+        from darja_nlp.server import DarjaRequestHandler
+
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            db_path = td_path / "test_crowd.db"
+            store = DarjaCrowdStore(db_path=db_path, verify_threshold=2)
+
+            # 1. Consent gate
+            no_consent = store.submit(category="dialect_phrase", text="راني جاي", consent=False)
+            assert no_consent.accepted is False
+
+            # 2. Profanity gate
+            prof = store.submit(category="dialect_phrase", text="يا كلب يا حمار", consent=True)
+            assert prof.accepted is False
+
+            # 3. PII redaction + auto-wilaya resolution + dedup
+            ok1 = store.submit(
+                category="admin_real_life",
+                text="لتجديد بطاقة الشفاء في باب الوادي اتصل على 0661234567 أو RIP 00799999001234567891",
+                meaning="احضر شهادة العمل ونسخة من بطاقة التعريف البيومترية",
+                consent=True,
+            )
+            assert ok1.accepted is True and ok1.id is not None
+            assert ok1.status == "pending"
+            assert ok1.pii_redacted_count >= 2
+            assert "0661234567" not in ok1.sanitized_text
+            assert "00799999001234567891" not in ok1.sanitized_text
+            assert ok1.wilaya_code == 16
+
+            # Duplicate check
+            dup = store.submit(
+                category="admin_real_life",
+                text="لتجديد بطاقة الشفاء في باب الوادي اتصل على 0661234567 أو RIP 00799999001234567891",
+                meaning="تكرار",
+                consent=True,
+            )
+            assert dup.accepted is False
+
+            # 4. Peer voting (prevent double voting + promote pending -> verified at +2)
+            assert len(store.list_next_pending(limit=5)) == 1
+            v1 = store.vote(ok1.id, "up", voter_id="u1")
+            assert v1["status"] == "pending"
+            v_dup = store.vote(ok1.id, "up", voter_id="u1")
+            assert "error" in v_dup
+            v2 = store.vote(ok1.id, "up", voter_id="u2")
+            assert v2["status"] == "verified"
+
+            # 5. Export RAG pack & SFT JSONL and verify DarjaRAG can ingest it
+            rag_path = td_path / "pack_crowd_verified_kb.json"
+            sft_path = td_path / "crowd_sft_train.jsonl"
+            rag_pack = store.export_verified_rag_pack(rag_path)
+            sft_rows = store.export_verified_sft_jsonl(sft_path)
+            assert rag_pack["count"] == 1 and len(sft_rows) == 1
+            assert sft_path.exists()
+
+            rag = DarjaRAG()
+            assert rag.add_kb_file(rag_path) == 1
+            assert len(rag.query("تجديد بطاقة الشفاء باب الوادي", top_k=1)) == 1
+
+            # 6. HTTP /crowd UI & /api/crowd/* integration
+            httpd = HTTPServer(("127.0.0.1", 0), DarjaRequestHandler)
+            httpd.crowd_store = store  # type: ignore[attr-defined]
+            port = httpd.server_address[1]
+            th = threading.Thread(target=httpd.serve_forever, daemon=True)
+            th.start()
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/crowd", timeout=5) as resp:
+                    html = resp.read().decode("utf-8")
+                    assert "دزاير كراود" in html and "tab-contribute" in html
+
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/crowd/submit",
+                    data=json.dumps({
+                        "category": "dialect_phrase",
+                        "text": "كيراك غاية خويا",
+                        "meaning": "كيف حالك هل أنت بخير يا أخي",
+                        "wilaya_code": 31,
+                        "consent": True,
+                    }).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    sub_json = json.loads(resp.read().decode("utf-8"))
+                    assert sub_json["accepted"] is True and sub_json["wilaya_code"] == 31
+
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/crowd/stats", timeout=5) as resp:
+                    st = json.loads(resp.read().decode("utf-8"))
+                    assert st["total"] == 2 and st["verified"] == 1 and st["wilayas_covered"] == 2
+            finally:
+                httpd.shutdown()
+                httpd.server_close()
+
 
 
 

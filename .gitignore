@@ -27,4 +27,6 @@ scratch*
 scratch_corpus/
 data/clean_corpus/
 data/packs/
+data/crowd/
+*.db
 benchmark_reports/

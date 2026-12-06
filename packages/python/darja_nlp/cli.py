@@ -213,6 +213,17 @@ def main():
     p_com.add_argument("query", nargs="+", help="Commune name or 5-digit postal code (e.g., Bab El Oued or 16008)")
     p_com.add_argument("--json", action="store_true", help="Output raw JSON")
 
+    # Command: crowd
+    p_crowd = subparsers.add_parser("crowd", help="DzCrowd community data collection portal, stats, and exports")
+    p_crowd.add_argument("--serve", action="store_true", help="Start HTTP server with the Mobile-First /crowd UI")
+    p_crowd.add_argument("--host", default="127.0.0.1", help="Bind host for --serve (default 127.0.0.1)")
+    p_crowd.add_argument("--port", type=int, default=8080, help="Port for --serve (default 8080)")
+    p_crowd.add_argument("--db", default=None, help="Optional custom SQLite DB path")
+    p_crowd.add_argument("--stats", action="store_true", help="Show collection stats and 69-wilaya leaderboard")
+    p_crowd.add_argument("--export-rag", default=None, help="Export verified entries as DarjaRAG JSON pack")
+    p_crowd.add_argument("--export-sft", default=None, help="Export verified entries as ShareGPT/SFT JSONL")
+    p_crowd.add_argument("--json", action="store_true", help="Output raw JSON")
+
     args = parser.parse_args()
 
     if not args.command:
@@ -705,6 +716,38 @@ def main():
                     f"{res.get('commune_name_fr')} / {res.get('commune_name_ar')} "
                     f"(Wilaya {res.get('wilaya_code_str')}, Postal {res.get('postal_code') or 'N/A'})"
                 )
+
+    elif args.command == "crowd":
+        from http.server import HTTPServer
+        from .crowd import DarjaCrowdStore
+        from .server import DarjaRequestHandler
+
+        store = DarjaCrowdStore(db_path=args.db)
+        if args.export_rag:
+            pack = store.export_verified_rag_pack(args.export_rag)
+            print(f"[OK] Exported {pack['count']} verified entries to RAG pack: {args.export_rag}")
+        if args.export_sft:
+            rows = store.export_verified_sft_jsonl(args.export_sft)
+            print(f"[OK] Exported {len(rows)} verified samples to SFT JSONL: {args.export_sft}")
+        if args.stats or (not args.serve and not args.export_rag and not args.export_sft):
+            st = store.get_stats()
+            if args.json:
+                print(json.dumps(st, ensure_ascii=False, indent=2))
+            else:
+                print("=== DzCrowd Community Dataset Stats ===")
+                print(f"Total    : {st['total']} (Verified: {st['verified']}, Pending: {st['pending']})")
+                print(f"Wilayas  : {st['wilayas_covered']}/{st['wilayas_total']}")
+                for row in st["leaderboard"]:
+                    print(f"  - W{row['wilaya_code']:02d} {row['wilaya_name_ar']}: {row['verified']} verified / {row['total']} total")
+        if args.serve:
+            httpd = HTTPServer((args.host, args.port), DarjaRequestHandler)
+            httpd.crowd_store = store  # type: ignore[attr-defined]
+            print(f"DzCrowd Portal running on http://{args.host}:{args.port}/crowd")
+            try:
+                httpd.serve_forever()
+            except KeyboardInterrupt:
+                print("\nStopping DzCrowd server...")
+                httpd.server_close()
 
 
 if __name__ == "__main__":

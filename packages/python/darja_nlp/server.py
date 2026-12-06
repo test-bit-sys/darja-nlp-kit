@@ -45,6 +45,12 @@ from .tools_dz import (
     lookup_algerian_admin_guide,
     resolve_algerian_commune,
 )
+from .crowd import (
+    MICRO_PROMPTS,
+    get_default_crowd_store,
+    submission_to_dict,
+)
+from .crowd_ui import CROWD_HTML
 
 
 class DarjaRequestHandler(BaseHTTPRequestHandler):
@@ -117,6 +123,13 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
                     "GET  /api/holidays",
                     "GET  /api/memes",
                     "GET  /api/franco",
+                    "GET  /crowd",
+                    "GET  /api/crowd/stats",
+                    "GET  /api/crowd/prompts",
+                    "GET  /api/crowd/next",
+                    "GET  /api/crowd/export",
+                    "POST /api/crowd/submit",
+                    "POST /api/crowd/vote",
                 ],
             })
         elif path == "/api/culture":
@@ -176,6 +189,36 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
             self._send_json(get_memes_data())
         elif path == "/api/franco":
             self._send_json(get_franco_darja_data())
+        elif path == "/crowd":
+            self._set_cors_headers(200, "text/html; charset=utf-8")
+            self.wfile.write(CROWD_HTML.encode("utf-8"))
+        elif path == "/api/crowd/stats":
+            store = getattr(self.server, "crowd_store", None) or get_default_crowd_store()
+            qs = parse_qs(parsed.query)
+            lim_str = (qs.get("limit") or ["15"])[0]
+            lim = int(lim_str) if lim_str.isdigit() else 15
+            self._send_json(store.get_stats(leaderboard_limit=lim))
+        elif path == "/api/crowd/prompts":
+            self._send_json({"prompts": MICRO_PROMPTS})
+        elif path == "/api/crowd/next":
+            store = getattr(self.server, "crowd_store", None) or get_default_crowd_store()
+            qs = parse_qs(parsed.query)
+            lim_str = (qs.get("limit") or ["10"])[0]
+            lim = int(lim_str) if lim_str.isdigit() else 10
+            ex_voter = (qs.get("exclude_voter") or [None])[0]
+            cat = (qs.get("category") or [None])[0]
+            self._send_json({"items": store.list_next_pending(limit=lim, exclude_voter=ex_voter, category=cat)})
+        elif path == "/api/crowd/export":
+            store = getattr(self.server, "crowd_store", None) or get_default_crowd_store()
+            qs = parse_qs(parsed.query)
+            fmt = ((qs.get("format") or ["rag"])[0]).lower()
+            if fmt == "sft":
+                samples = store.export_verified_sft_jsonl()
+                body_str = "".join(json.dumps(s, ensure_ascii=False) + "\n" for s in samples)
+                self._set_cors_headers(200, "application/x-ndjson; charset=utf-8")
+                self.wfile.write(body_str.encode("utf-8"))
+            else:
+                self._send_json(store.export_verified_rag_pack())
         else:
             self._send_error("Endpoint not found", 404)
 
@@ -259,6 +302,32 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
                 self._send_error("Field 'query' (or 'text' / 'postal_code') is required in JSON body")
                 return
             self._send_json(resolve_algerian_commune(query))
+            return
+
+        if path == "/api/crowd/submit":
+            store = getattr(self.server, "crowd_store", None) or get_default_crowd_store()
+            res = store.submit(
+                category=str(body.get("category") or ""),
+                text=str(body.get("text") or ""),
+                meaning=str(body.get("meaning") or ""),
+                wilaya_code=body.get("wilaya_code"),
+                commune=body.get("commune"),
+                contributor_id=body.get("contributor_id"),
+                consent=bool(body.get("consent", True)),
+            )
+            payload = submission_to_dict(res)
+            self._send_json(payload, status=201 if res.accepted else 400)
+            return
+
+        if path == "/api/crowd/vote":
+            store = getattr(self.server, "crowd_store", None) or get_default_crowd_store()
+            cid = str(body.get("id") or body.get("contribution_id") or "").strip()
+            vote = str(body.get("vote") or "").strip().lower()
+            if not cid or vote not in ("up", "down"):
+                self._send_error("Fields 'id' and 'vote' ('up' or 'down') are required.")
+                return
+            res = store.vote(cid, vote, voter_id=body.get("voter_id"))  # type: ignore[arg-type]
+            self._send_json(res, status=400 if "error" in res else 200)
             return
 
         if path == "/api/society":
