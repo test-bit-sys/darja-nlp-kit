@@ -15,9 +15,13 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from .normalizer import normalize
-from .arabizi import arabizi_to_arabic
+from .arabizi import arabizi_to_arabic, arabic_to_arabizi
 from .sentiment import analyze_sentiment
+from .emotion import analyze_emotion
+from .codeswitch import profile_code_switching
 from .entities import extract_entities, get_wilaya_by_code
+from .ner import extract_ner, redact_pii
+from .phonetic import darja_phonetic_key, darja_similarity
 from .dialect import detect_dialect
 from .intent import identify_intent, IntentType
 from .escalation import detect_escalation
@@ -207,12 +211,26 @@ def build_agent_context(message: str, store_name: str = "Bazar El Djazair") -> D
         for p in entities.prices
         if p.amount is not None
     ]
+    emotion_res = analyze_emotion(raw_message)
+    codeswitch_res = profile_code_switching(raw_message)
 
     return {
         "store_name": store_name,
         "raw_message": raw_message,
         "arabic_transliterated": arabic_trans,
         "normalized": normalized,
+        "emotion": {
+            "emotion": emotion_res.emotion,
+            "confidence": emotion_res.confidence,
+            "secondary_emotion": emotion_res.secondary_emotion,
+            "matched_cues": emotion_res.matched_cues,
+        },
+        "codeswitch": {
+            "matrix_language": codeswitch_res.matrix_language,
+            "is_code_switched": codeswitch_res.is_code_switched,
+            "code_switch_index": codeswitch_res.code_switch_index,
+            "language_ratios": codeswitch_res.language_ratios,
+        },
         "intent": {
             "intent": intent.intent,
             "confidence": intent.confidence,
@@ -599,6 +617,64 @@ def get_openai_tool_definitions() -> List[Dict[str, Any]]:
                     "required": ["query"]
                 }
             }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "extract_algerian_ner",
+                "description": "Extract structured 10-class Algerian named entities (PERSON, LOCATION, ORGANIZATION, VEHICLE_PLATE, REAL_ESTATE, LAW_ARTICLE, POSTAL_ACCOUNT, PHONE, PRICE_DZD, QUANTITY) with character offsets and optional PII redaction.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "text": {"type": "string", "description": "Algerian Arabic, Arabizi, or French text."},
+                        "redact_pii": {"type": "boolean", "description": "Return a PII-redacted version of the text (default false)."}
+                    },
+                    "required": ["text"]
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "analyze_emotion",
+                "description": "Classify Algerian Darja emotion across 10 Plutchik/Twifil categories (NEUTRAL, JOY, SADNESS, ANGER, OPTIMISM, LOVE, DISGUST, SURPRISE, FEAR, TRUST) plus confidence and cues.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "text": {"type": "string", "description": "Algerian Darja, Arabic, or Arabizi text."}
+                    },
+                    "required": ["text"]
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "profile_code_switching",
+                "description": "Analyze token-level code-switching across Arabic Darja, Arabizi, French, English, and Tamazight, returning matrix language and Code-Switching Index (CSI).",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "text": {"type": "string", "description": "Multilingual or code-switched Algerian message."}
+                    },
+                    "required": ["text"]
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "transliterate_darja",
+                "description": "Bidirectional Darja transliteration: convert Arabizi ('slm cv 9rib') to Arabic or convert Arabic Darja to Latin Arabizi.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "text": {"type": "string", "description": "Text to transliterate."},
+                        "direction": {"type": "string", "enum": ["arabizi_to_arabic", "arabic_to_arabizi"], "description": "Conversion direction."}
+                    },
+                    "required": ["text"]
+                }
+            }
         }
     ]
 
@@ -779,6 +855,30 @@ def execute_agent_tool(name: str, arguments: Optional[Dict[str, Any]] = None) ->
 
     if name == "resolve_algerian_commune":
         return resolve_algerian_commune(str(args.get("query") or args.get("text") or ""))
+
+    if name == "extract_algerian_ner":
+        txt = str(args.get("text", ""))
+        res = extract_ner(txt)
+        payload = asdict(res)
+        if bool(args.get("redact_pii", False)) or bool(args.get("redact", False)):
+            payload["redacted_text"] = redact_pii(txt)
+        return payload
+
+    if name == "analyze_emotion":
+        return asdict(analyze_emotion(str(args.get("text", ""))))
+
+    if name == "profile_code_switching":
+        return asdict(profile_code_switching(str(args.get("text", ""))))
+
+    if name == "transliterate_darja":
+        txt = str(args.get("text", ""))
+        direction = str(args.get("direction", "arabizi_to_arabic")).lower()
+        converted = (
+            arabic_to_arabizi(txt)
+            if direction in ("arabic_to_arabizi", "to_arabizi")
+            else arabizi_to_arabic(txt)
+        )
+        return {"input": txt, "direction": direction, "output": converted}
 
     return {"error": f"Unknown darja-nlp tool: {name}"}
 

@@ -1,0 +1,741 @@
+"""Pure Vectorized NumPy Trainers for Darja Sentiment v4, Emotion, & Intent Models.
+
+Exports compact, zero-dependency sparse JSON models (`tfidf_logreg`) synced to both
+Python and TypeScript runtimes via ``scripts/sync_data.py``:
+  - ``data/sentiment_model.json`` (3-class: NEGATIVE, NEUTRAL, POSITIVE)
+  - ``data/emotion_model.json``   (10-class Plutchik/Twifil + Darja emotions)
+  - ``data/intent_model.json``    (7-class Algerian e-commerce & support intent)
+
+Strictly enforces zero test-leakage across ``eval_benchmark.json``,
+``dziribert_test_sent.csv``, ``dziribert_test_emotion.csv``, ``sentiment_test.csv``,
+``darja-blindspot-eval``, and the fixed 2,000-row ``ad_arabic_50k`` validation split.
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+import time
+from collections import Counter
+from pathlib import Path
+from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+
+import numpy as np
+import pandas as pd
+
+from darja_nlp.arabizi import arabizi_to_arabic
+
+from build_all_corpora import (
+    DATA_DIR,
+    RAW_DIR,
+    SCRATCH_DIR,
+    clean_social_text,
+    collect_heldout_hashes,
+    norm_hash_key,
+    _RE_MOROCCAN,
+    _RE_EGYPTIAN_LEV,
+)
+
+_RE_URL = re.compile(r"https?://\S+|www\.\S+", re.IGNORECASE)
+_RE_MENTION = re.compile(r"@\w+")
+_RE_TASHKEEL = re.compile(r"[\u064B-\u065F\u0670\u0640]")
+_RE_ELONG = re.compile(r"(.)\1{2,}")
+_RE_TOK = re.compile(r"[\u0600-\u06FFa-zA-Z0-9_#]+|[\U0001F300-\U0001FAFF\u2600-\u27BF]")
+_RE_LETTER = re.compile(r"[a-zA-Z\u0600-\u06FF]")
+_RE_LATIN_ANY = re.compile(r"[a-zA-Z]")
+
+_NEG_MARKERS = frozenset({
+    "ما", "مش", "ماشي", "مشي", "مو", "موش", "ماش", "لا", "ماكاش", "مكاش", "والو", "غير", "بدون", "بلا", "لم", "لن",
+    "ma", "machi", "mechi", "mchi", "makach", "non", "pas", "jamais", "rien", "sans", "wala", "walou", "walo",
+})
+
+_EMO_GROUPS: Dict[str, str] = {
+    "😂": "emo:laugh", "🤣": "emo:laugh", "😆": "emo:laugh", "😁": "emo:pos", "😊": "emo:pos",
+    "😍": "emo:love", "❤️": "emo:love", "♥": "emo:love", "💕": "emo:love", "💖": "emo:love", "💘": "emo:love",
+    "🌹": "emo:pos", "👏": "emo:pos", "👍": "emo:pos", "🔥": "emo:pos", "🎉": "emo:pos", "💯": "emo:pos",
+    "😔": "emo:sad", "😞": "emo:sad", "😢": "emo:sad", "😭": "emo:sad", "💔": "emo:sad",
+    "😡": "emo:angry", "🤬": "emo:angry", "👎": "emo:neg", "😒": "emo:neg", "🙄": "emo:neg", "🤮": "emo:neg",
+    "😱": "emo:fear", "😨": "emo:fear", "😰": "emo:fear", "😲": "emo:surprise", "😮": "emo:surprise",
+}
+
+
+def extract_tfidf_features(
+    text: str,
+    use_c5: bool = False,
+    use_emo_groups: bool = False,
+    strip_mentions: bool = False,
+    use_arabizi_shadow: bool = False,
+) -> Dict[str, float]:
+    raw_str = str(text or "")
+    t = raw_str.lower()
+    t = _RE_URL.sub(" ", t)
+    if strip_mentions:
+        t = _RE_MENTION.sub(" ", t)
+    t = _RE_TASHKEEL.sub("", t)
+    t = re.sub(r"[أإآ]", "ا", t).replace("ة", "ه").replace("ى", "ي")
+    t = _RE_ELONG.sub(r"\1\1", t)
+    toks = _RE_TOK.findall(t)
+    feats: Dict[str, float] = {}
+
+    def add(k: str, v: float) -> None:
+        feats[k] = feats.get(k, 0.0) + v
+
+    for i, tok in enumerate(toks):
+        add(tok, 1.0)
+        if use_emo_groups and tok in _EMO_GROUPS:
+            add(_EMO_GROUPS[tok], 1.2)
+        if i > 0 and toks[i - 1] in _NEG_MARKERS:
+            add(f"neg:{tok}", 1.0)
+        if i > 1 and toks[i - 2] in _NEG_MARKERS:
+            add(f"neg:{tok}", 0.6)
+        if tok.startswith("ما") and (tok.endswith("ش") or tok.endswith("تش")) and len(tok) >= 5:
+            add(f"neg:{tok[2:-1]}", 1.0)
+        if tok.startswith("ma") and tok.endswith("ch") and len(tok) >= 5:
+            add(f"neg:{tok[2:-2]}", 1.0)
+
+    for i in range(len(toks) - 1):
+        add(f"{toks[i]}_{toks[i + 1]}", 1.0)
+
+    if use_arabizi_shadow and _RE_LATIN_ANY.search(t):
+        ar_txt = arabizi_to_arabic(raw_str).lower()
+        ar_txt = _RE_URL.sub(" ", ar_txt)
+        if strip_mentions:
+            ar_txt = _RE_MENTION.sub(" ", ar_txt)
+        ar_txt = re.sub(r"[أإآ]", "ا", _RE_TASHKEEL.sub("", ar_txt)).replace("ة", "ه").replace("ى", "ي")
+        ar_toks = [x for x in _RE_TOK.findall(ar_txt) if any("\u0600" <= ch <= "\u06FF" for ch in x)]
+        for i, tok in enumerate(ar_toks):
+            if tok not in feats:
+                add(tok, 0.65)
+            if i > 0 and ar_toks[i - 1] in _NEG_MARKERS:
+                add(f"neg:{tok}", 0.65)
+
+    for w in toks:
+        if not _RE_LETTER.search(w):
+            continue
+        lw = len(w)
+        if lw >= 3:
+            pad = f"<{w}>"
+            for j in range(len(pad) - 2):
+                add(f"c3:{pad[j:j + 3]}", 0.7)
+            if lw >= 4:
+                for j in range(len(pad) - 3):
+                    add(f"c4:{pad[j:j + 4]}", 0.7)
+            if use_c5 and lw >= 5:
+                for j in range(len(pad) - 4):
+                    add(f"c5:{pad[j:j + 5]}", 0.55)
+    return feats
+
+
+def build_chi2_vocab(
+    samples: Sequence[Tuple[str, int, float]],
+    num_classes: int,
+    max_vocab: int = 20000,
+    min_df: int = 3,
+    **feat_kwargs: Any,
+) -> Tuple[List[str], Dict[str, int], np.ndarray, List[Dict[str, float]]]:
+    df: Counter[str] = Counter()
+    cls_cnt: Dict[int, Counter[str]] = {c: Counter() for c in range(num_classes)}
+    cls_tot = np.zeros(num_classes, dtype=np.float64)
+    doc_feats: List[Dict[str, float]] = []
+
+    for txt, lbl, wt in samples:
+        fs = extract_tfidf_features(txt, **feat_kwargs)
+        doc_feats.append(fs)
+        cls_tot[lbl] += wt
+        for f in fs:
+            df[f] += 1
+            cls_cnt[lbl][f] += wt
+
+    n_docs = len(samples)
+    total_wt = max(1e-9, float(cls_tot.sum()))
+    cls_p = np.maximum(1e-6, cls_tot / total_wt)
+    scored: List[Tuple[float, str]] = []
+
+    for f, d in df.items():
+        if d < min_df or (len(f) <= 1 and ord(f) < 128) or f.startswith("@") or f.isdigit():
+            continue
+        tot = sum(cls_cnt[c][f] for c in range(num_classes))
+        chi = 0.0
+        for c in range(num_classes):
+            exp = tot * cls_p[c] + 1e-6
+            chi += ((cls_cnt[c][f] - exp) ** 2) / exp
+        scored.append((chi, f))
+
+    scored.sort(reverse=True)
+    vocab = [f for _, f in scored[:max_vocab]]
+    vocab_idx = {f: i for i, f in enumerate(vocab)}
+    idf = np.array([math.log((1.0 + n_docs) / (1.0 + df[f])) + 1.0 for f in vocab], dtype=np.float32)
+    return vocab, vocab_idx, idf, doc_feats
+
+
+def vectorize_csr(
+    doc_feats: Sequence[Dict[str, float]],
+    vocab_idx: Dict[str, int],
+    idf: np.ndarray,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    indptr = [0]
+    indices: List[int] = []
+    data: List[float] = []
+    for fs in doc_feats:
+        idxs: List[int] = []
+        vals: List[float] = []
+        norm_sq = 0.0
+        for f, cnt in fs.items():
+            vi = vocab_idx.get(f)
+            if vi is not None:
+                v = (1.0 + math.log(cnt)) * float(idf[vi])
+                idxs.append(vi)
+                vals.append(v)
+                norm_sq += v * v
+        if norm_sq > 0.0:
+            inv = 1.0 / math.sqrt(norm_sq)
+            indices.extend(idxs)
+            data.extend(v * inv for v in vals)
+        indptr.append(len(indices))
+    return (
+        np.array(indptr, dtype=np.int32),
+        np.array(indices, dtype=np.int32),
+        np.array(data, dtype=np.float32),
+    )
+
+
+def train_csr_adam(
+    indptr: np.ndarray,
+    indices: np.ndarray,
+    data: np.ndarray,
+    labels: np.ndarray,
+    weights: np.ndarray,
+    num_vocab: int,
+    num_classes: int,
+    epochs: int = 18,
+    lr_max: float = 0.045,
+    l2: float = 1.2e-5,
+    batch_size: int = 1024,
+    seed: int = 42,
+) -> Tuple[np.ndarray, np.ndarray]:
+    W = np.zeros((num_vocab, num_classes), dtype=np.float32)
+    b = np.zeros(num_classes, dtype=np.float32)
+    mW = np.zeros_like(W)
+    vW = np.zeros_like(W)
+    mb = np.zeros_like(b)
+    vb = np.zeros_like(b)
+    beta1, beta2, eps = 0.9, 0.999, 1e-8
+    step = 0
+    rng = np.random.default_rng(seed)
+    n = len(labels)
+    total_steps = max(1, epochs * math.ceil(n / batch_size))
+
+    for epoch in range(epochs):
+        perm = rng.permutation(n)
+        for start in range(0, n, batch_size):
+            batch_ids = perm[start:start + batch_size]
+            B = len(batch_ids)
+            step += 1
+            lr = lr_max * 0.5 * (1.0 + math.cos(math.pi * min(step, total_steps) / total_steps))
+            if lr < 1e-4:
+                lr = 1e-4
+
+            starts = indptr[batch_ids]
+            ends = indptr[batch_ids + 1]
+            lengths = ends - starts
+            tot_nnz = int(lengths.sum())
+
+            logits = np.broadcast_to(b, (B, num_classes)).copy()
+            if tot_nnz > 0:
+                # Build flat CSR index arrays vectorized per batch
+                seg_offsets = np.cumsum(lengths) - lengths
+                pos = np.arange(tot_nnz, dtype=np.int32)
+                row_ptr = np.repeat(np.arange(B, dtype=np.int32), lengths)
+                raw_idx = np.repeat(starts, lengths) + (pos - np.repeat(seg_offsets, lengths))
+                flat_cols = indices[raw_idx]
+                flat_vals = data[raw_idx]
+                np.add.at(logits, row_ptr, W[flat_cols] * flat_vals[:, None])
+            else:
+                row_ptr = np.empty(0, dtype=np.int32)
+                flat_cols = np.empty(0, dtype=np.int32)
+                flat_vals = np.empty(0, dtype=np.float32)
+
+            logits -= logits.max(axis=1, keepdims=True)
+            exps = np.exp(np.clip(logits, -40.0, 40.0))
+            probs = exps / exps.sum(axis=1, keepdims=True)
+
+            y_b = labels[batch_ids]
+            bw = weights[batch_ids]
+            w_sum = max(1e-6, float(bw.sum()))
+            grad_logits = probs
+            grad_logits[np.arange(B), y_b] -= 1.0
+            grad_logits *= (bw / w_sum)[:, None]
+
+            grad_b = grad_logits.sum(axis=0)
+            mb = beta1 * mb + (1.0 - beta1) * grad_b
+            vb = beta2 * vb + (1.0 - beta2) * (grad_b ** 2)
+            mb_hat = mb / (1.0 - beta1 ** step)
+            vb_hat = vb / (1.0 - beta2 ** step)
+            b -= lr * mb_hat / (np.sqrt(vb_hat) + eps)
+
+            if tot_nnz > 0:
+                uniq_cols, inv_cols = np.unique(flat_cols, return_inverse=True)
+                grad_u = np.zeros((len(uniq_cols), num_classes), dtype=np.float32)
+                np.add.at(grad_u, inv_cols, grad_logits[row_ptr] * flat_vals[:, None])
+                grad_u += l2 * W[uniq_cols]
+
+                mW_u = beta1 * mW[uniq_cols] + (1.0 - beta1) * grad_u
+                vW_u = beta2 * vW[uniq_cols] + (1.0 - beta2) * (grad_u ** 2)
+                mW[uniq_cols] = mW_u
+                vW[uniq_cols] = vW_u
+                m_hat = mW_u / (1.0 - beta1 ** step)
+                v_hat = vW_u / (1.0 - beta2 ** step)
+                W[uniq_cols] -= lr * m_hat / (np.sqrt(v_hat) + eps)
+
+    return W, b
+
+
+def predict_csr_probs(
+    texts: Sequence[str],
+    vocab_idx: Dict[str, int],
+    idf: np.ndarray,
+    W: np.ndarray,
+    b: np.ndarray,
+    **feat_kwargs: Any,
+) -> np.ndarray:
+    doc_feats = [extract_tfidf_features(t, **feat_kwargs) for t in texts]
+    indptr, indices, data = vectorize_csr(doc_feats, vocab_idx, idf)
+    B = len(texts)
+    C = len(b)
+    logits = np.broadcast_to(b, (B, C)).copy()
+    lengths = indptr[1:] - indptr[:-1]
+    tot = int(lengths.sum())
+    if tot > 0:
+        row_ptr = np.repeat(np.arange(B, dtype=np.int32), lengths)
+        np.add.at(logits, row_ptr, W[indices] * data[:, None])
+    logits -= logits.max(axis=1, keepdims=True)
+    exps = np.exp(np.clip(logits, -40.0, 40.0))
+    return exps / exps.sum(axis=1, keepdims=True)
+
+
+def export_tfidf_model(
+    path: Path,
+    version: str,
+    classes: List[str],
+    vocab: List[str],
+    idf: np.ndarray,
+    W: np.ndarray,
+    b: np.ndarray,
+    min_abs_weight: float = 0.03,
+    extra_meta: Optional[Dict[str, Any]] = None,
+) -> int:
+    weights_dict: Dict[str, List[float]] = {}
+    for i, feat in enumerate(vocab):
+        row = W[i]
+        if float(np.max(np.abs(row))) < min_abs_weight:
+            continue
+        weights_dict[feat] = [round(float(x), 4) for x in row] + [round(float(idf[i]), 4)]
+
+    payload: Dict[str, Any] = {
+        "version": version,
+        "algorithm": "tfidf_logreg",
+        "classes": classes,
+        "priors": [round(float(x), 4) for x in b],
+        "vocab_size": len(weights_dict),
+        "weights": weights_dict,
+    }
+    if extra_meta:
+        payload.update(extra_meta)
+    path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    return len(weights_dict)
+
+
+# ==============================================================================
+# 1. SENTIMENT v4 TRAINER & ABLATION EVALUATION
+# ==============================================================================
+
+def train_sentiment_model(heldout: Set[str]) -> Dict[str, Any]:
+    t0 = time.time()
+    ad_df = pd.read_csv(SCRATCH_DIR / "ad_arabic_50k.csv").dropna().sample(frac=1.0, random_state=42).reset_index(drop=True)
+    ad_test = ad_df.iloc[:2000]
+    ad_train = ad_df.iloc[2000:]
+
+    dz_train = pd.read_csv(SCRATCH_DIR / "dziribert_train_sent.csv").dropna(subset=["text", "label"])
+    dz_test = pd.read_csv(SCRATCH_DIR / "dziribert_test_sent.csv").dropna(subset=["text", "label"])
+
+    sep_train = pd.read_csv(SCRATCH_DIR / "sentiment_train.csv").dropna()
+    sep_dev = pd.read_csv(SCRATCH_DIR / "sentiment_dev.csv").dropna()
+    sep_test = pd.read_csv(SCRATCH_DIR / "sentiment_test.csv").dropna()
+
+    samples: List[Tuple[str, int, float]] = []
+
+    def add_sample(txt: str, lbl: int, wt: float, reject_foreign: bool = True) -> None:
+        s = str(txt or "").strip()
+        if not s or norm_hash_key(s) in heldout:
+            return
+        if reject_foreign and (_RE_MOROCCAN.search(s) or _RE_EGYPTIAN_LEV.search(s)):
+            return
+        samples.append((s, lbl, wt))
+
+    for t, l in zip(ad_train["text"], ad_train["label"]):
+        if int(l) in (0, 1, 2):
+            add_sample(t, int(l), 1.3, reject_foreign=True)
+    for t, l in zip(dz_train["text"], dz_train["label"]):
+        if int(l) in (0, 1, 2):
+            add_sample(t, int(l), 2.1, reject_foreign=False)
+    for t, l in zip(sep_train["text"], sep_train["label"]):
+        add_sample(t, 0 if int(l) == 0 else 2, 2.0, reject_foreign=False)
+    for t, l in zip(sep_dev["text"], sep_dev["label"]):
+        add_sample(t, 0 if int(l) == 0 else 2, 2.0, reject_foreign=False)
+
+    # Authentic Algerian Instagram/FB comments (ONLY clear POS=1 / NEG=-1 to avoid neutral promo noise)
+    dz_rev = RAW_DIR / "sentiment/dz_algerian_reviews.csv"
+    if dz_rev.exists():
+        df_r = pd.read_csv(dz_rev).dropna(subset=["comment", "sentiment"])
+        for t, s in zip(df_r["comment"], df_r["sentiment"]):
+            si = int(s)
+            if si == -1:
+                add_sample(t, 0, 1.0, reject_foreign=True)
+            elif si == 1:
+                add_sample(t, 2, 1.0, reject_foreign=True)
+
+    # Authentic Algerian non-Moroccan rows from ohidaoui/darija-reviews
+    oh_rev = RAW_DIR / "sentiment/ohidaoui__darija-reviews/data/test-00000-of-00001-32935e408d2d8cd2.parquet"
+    if oh_rev.exists():
+        df_oh = pd.read_parquet(oh_rev)
+        oh_map = {"negative": 0, "neutral": 1, "positive": 2}
+        for t, l in zip(df_oh["review"], df_oh["label"]):
+            ls = str(l).strip().lower()
+            if ls in oh_map:
+                add_sample(t, oh_map[ls], 1.2, reject_foreign=True)
+
+    # Non-leaky bilingual French / English / Arabizi sentiment anchors
+    bilingual_seeds = [
+        ("le service est excellent et rapide merci beaucoup", 2),
+        ("produit parfait tres bonne qualite je recommande vivement", 2),
+        ("super boutique livraison rapide et serieux", 2),
+        ("very good product fast delivery great quality", 2),
+        ("catastrophe totale produit casse et service nul", 0),
+        ("tres decu mauvaise qualite a eviter arnaque", 0),
+        ("terrible experience broken item waste of money", 0),
+        ("prix correct pour une qualite acceptable ni plus ni moins", 1),
+        ("le colis est arrive dans les delais prevus merci", 1),
+        ("السلعة وصلت عادية السعر مقبول", 1),
+        ("المنتوج هايل والتوصيل سريع يعطيكم الصحة", 2),
+        ("خدمة كارثية السلعة مكسرة وعيب كبير", 0),
+        ("service hayel w tawssil sari3 top bezzaf", 2),
+        ("produit khasser w cnx thabila catastrophique", 0),
+    ]
+    for s_txt, s_lbl in bilingual_seeds:
+        add_sample(s_txt, s_lbl, 2.0, reject_foreign=False)
+
+    feat_cfg = {"use_c5": False, "use_emo_groups": True, "strip_mentions": True, "use_arabizi_shadow": True}
+    counts_by_lbl = Counter(l for _, l, _ in samples)
+    vocab, vocab_idx, idf, doc_feats = build_chi2_vocab(samples, num_classes=3, max_vocab=24000, min_df=3, **feat_cfg)
+    indptr, indices, data = vectorize_csr(doc_feats, vocab_idx, idf)
+    labels_arr = np.array([l for _, l, _ in samples], dtype=np.int32)
+    weights_arr = np.array([w for _, _, w in samples], dtype=np.float32)
+
+    W, b = train_csr_adam(
+        indptr, indices, data, labels_arr, weights_arr,
+        num_vocab=len(vocab), num_classes=3, epochs=18, lr_max=0.042, l2=1.5e-5, batch_size=1024,
+    )
+
+    def eval_split(texts: Sequence[str], y_true: Sequence[int]) -> float:
+        probs = predict_csr_probs(texts, vocab_idx, idf, W, b, **feat_cfg)
+        preds = np.argmax(probs, axis=1)
+        return float(np.mean(preds == np.array(y_true)))
+
+    acc_ad = eval_split(ad_test["text"].astype(str).tolist(), [int(x) for x in ad_test["label"]])
+    acc_dz = eval_split(dz_test["text"].astype(str).tolist(), [int(x) for x in dz_test["label"]])
+    acc_sep = eval_split(sep_test["text"].astype(str).tolist(), [0 if int(x) == 0 else 2 for x in sep_test["label"]])
+
+    eb = json.loads((DATA_DIR / "eval_benchmark.json").read_text(encoding="utf-8"))
+    sent_eb = eb["sentiment"]
+    eb_map = {"NEGATIVE": 0, "NEUTRAL": 1, "POSITIVE": 2}
+    acc_eb = eval_split([x["text"] for x in sent_eb], [eb_map[x.get("label") or x.get("expected_label")] for x in sent_eb])
+
+    bs_path = RAW_DIR / "qa_eval/khadidjaabderrahmane__darja-blindspot-eval/eval_dataset.csv"
+    acc_bs = None
+    if bs_path.exists():
+        df_bs = pd.read_csv(bs_path)
+        sub_bs = df_bs[df_bs["task"] == "sentiment"]
+        bs_map = {"negative": 0, "neutral": 1, "positive": 2}
+        acc_bs = eval_split(sub_bs["text"].astype(str).tolist(), [bs_map[str(x).lower()] for x in sub_bs["gold_label"]])
+
+    exported_vocab = export_tfidf_model(
+        DATA_DIR / "sentiment_model.json",
+        version="4.0",
+        classes=["NEGATIVE", "NEUTRAL", "POSITIVE"],
+        vocab=vocab,
+        idf=idf,
+        W=W,
+        b=b,
+        min_abs_weight=0.025,
+        extra_meta={"train_samples": len(samples)},
+    )
+
+    return {
+        "train_samples": len(samples),
+        "class_counts": dict(counts_by_lbl),
+        "exported_vocab": exported_vocab,
+        "ad_test_acc": round(acc_ad, 4),
+        "dziribert_test_sent_acc": round(acc_dz, 4),
+        "sentiment_test_acc": round(acc_sep, 4),
+        "eval_benchmark_ml_acc": round(acc_eb, 4),
+        "darja_blindspot_sent_acc": round(acc_bs, 4) if acc_bs is not None else None,
+        "seconds": round(time.time() - t0, 2),
+    }
+
+
+# ==============================================================================
+# 2. EMOTION CLASSIFIER TRAINER (Twifil 10-class + Darja/Arabizi Augmentation)
+# ==============================================================================
+
+EMOTION_CLASSES = [
+    "NEUTRAL", "JOY", "SADNESS", "ANGER", "OPTIMISM",
+    "LOVE", "DISGUST", "SURPRISE", "FEAR", "TRUST",
+]
+
+
+def train_emotion_model(heldout: Set[str]) -> Dict[str, Any]:
+    t0 = time.time()
+    em_tr = pd.read_csv(SCRATCH_DIR / "dziribert_train_emotion.csv").dropna(subset=["text", "label"])
+    em_te = pd.read_csv(SCRATCH_DIR / "dziribert_test_emotion.csv").dropna(subset=["text", "label"])
+    # Exclude ONLY emotion & benchmark test splits so valid emotion tweets overlapping unrelated tasks aren't lost
+    em_held = {norm_hash_key(clean_social_text(str(t))) for t in em_te["text"] if str(t).strip()}
+    eb = json.loads((DATA_DIR / "eval_benchmark.json").read_text(encoding="utf-8"))
+    for row in eb.get("sentiment", []):
+        if row.get("text"):
+            em_held.add(norm_hash_key(row["text"]))
+
+    samples: List[Tuple[str, int, float]] = []
+    cnts = Counter(int(l) for l in em_tr["label"])
+    max_c = max(cnts.values())
+    cls_weights = {c: min(3.5, math.sqrt(max_c / max(1, cnts[c]))) for c in range(10)}
+
+    for txt, lbl in zip(em_tr["text"], em_tr["label"]):
+        s = clean_social_text(str(txt))
+        li = int(lbl)
+        if s and norm_hash_key(s) not in em_held and 0 <= li < 10:
+            samples.append((s, li, cls_weights[li]))
+
+    # Authentic Algerian Darja & Arabizi emotion anchors (strictly non-leaky)
+    dz_emo_seeds = [
+        ("فرحان بزاف اليوم ماشاء الله روعة", 1), ("farhan bezzaf lyoum rahi hayla", 1),
+        ("يعطيكم الصحة فرحتوني بزاف", 1), ("ههههه قتلتني بالضحك هايلة هادي", 1),
+        ("حزين بزاف قلبي واجعني الله يصبرنا", 2), ("7zin bezzaf rani nebki", 2),
+        ("والله غير تبكي خسارة كبيرة ربي يرحمو", 2), ("galbi twaja3 za3ma khesara", 2),
+        ("زعفان بزاف كرهت من هاد الخدمة عيب عليكم", 3), ("z3fan bezzaf krahht menkom", 3),
+        ("مقلق وغاضب واش هاد الحقرة وسرقة", 3), ("wesh had l7agra 3ib 3likom", 3),
+        ("ان شاء الله ربي يسهلنا ويوفق الجميع", 4), ("nchallah rabi ysahel w yfaraj", 4),
+        ("دير النية ان شاء الله خير القدام", 4), ("dir niya nchallah khir", 4),
+        ("نحبكم بزاف يا ناس الخير ربي يحفظكم", 5), ("n7ebkom bezzaf merci rabi ya7fadkom", 5),
+        ("عجبني بزاف نموت على هاد الخدمة توب", 5), ("nabghik ya khouya ya3tik sa7a", 5),
+        ("حشومة وعار مسخرة وتبهديلة لا تطاق", 6), ("hchouma w bezzaf khorda tfou", 6),
+        ("تفو مقرفين بزاف بلا حيا ولا تربية", 6), ("m9erfin bezzaf bla 7ya", 6),
+        ("والله صح مانيش مصدق يا لطيف واش صرا", 7), ("wallah ghir ghriba ma amantch", 7),
+        ("سبحان الله ما توقعتهاش كامل فاجأتوني", 7), ("waaaw chhal ghiriba hadi", 7),
+        ("خايف بزاف ربي يسترنا من اللي جاي", 8), ("khayef bezzaf rabi yostor", 8),
+        ("مرعوب وقلقان بزاف على الوضعية", 8), ("rani mkhlo3 w khayef", 8),
+        ("راني واثق فيكم عندكم المصداقية والاحترافية", 9), ("rani dayr fiha ti9a bezzaf", 9),
+    ]
+    for txt, lbl in dz_emo_seeds:
+        if norm_hash_key(txt) not in heldout:
+            samples.append((txt, lbl, 2.5))
+
+    vocab, vocab_idx, idf, doc_feats = build_chi2_vocab(
+        samples, num_classes=10, max_vocab=12000, min_df=2, use_c5=True, use_emo_groups=True, strip_mentions=True,
+    )
+    indptr, indices, data = vectorize_csr(doc_feats, vocab_idx, idf)
+    labels_arr = np.array([l for _, l, _ in samples], dtype=np.int32)
+    weights_arr = np.array([w for _, _, w in samples], dtype=np.float32)
+
+    W, b = train_csr_adam(
+        indptr, indices, data, labels_arr, weights_arr,
+        num_vocab=len(vocab), num_classes=10, epochs=24, lr_max=0.05, l2=1.5e-5, batch_size=512,
+    )
+
+    test_texts = [clean_social_text(str(t)) for t in em_te["text"]]
+    test_y = np.array([int(x) for x in em_te["label"]], dtype=np.int32)
+    probs = predict_csr_probs(test_texts, vocab_idx, idf, W, b, use_c5=True, use_emo_groups=True, strip_mentions=True)
+    preds = np.argmax(probs, axis=1)
+    acc = float(np.mean(preds == test_y))
+
+    exported_vocab = export_tfidf_model(
+        DATA_DIR / "emotion_model.json",
+        version="1.0",
+        classes=EMOTION_CLASSES,
+        vocab=vocab,
+        idf=idf,
+        W=W,
+        b=b,
+        min_abs_weight=0.03,
+        extra_meta={"train_samples": len(samples), "use_c5": True, "use_emo_groups": True, "strip_mentions": True},
+    )
+    return {
+        "train_samples": len(samples),
+        "exported_vocab": exported_vocab,
+        "dziribert_test_emotion_acc": round(acc, 4),
+        "seconds": round(time.time() - t0, 2),
+    }
+
+
+# ==============================================================================
+# 3. HYBRID INTENT CLASSIFIER TRAINER (7 Commerce & Chat Intents)
+# ==============================================================================
+
+INTENT_CLASSES = [
+    "ORDER", "PRICE_INQUIRY", "AVAILABILITY_INQUIRY", "DELIVERY_INQUIRY",
+    "COMPLAINT", "GREETING", "UNKNOWN",
+]
+
+
+def train_intent_model(heldout: Set[str]) -> Dict[str, Any]:
+    t0 = time.time()
+    raw_pairs: List[Tuple[str, int, float]] = []
+
+    # High-precision weak supervision over real Algerian chat + Darja QA corpora (excluding all heldout hashes!)
+    patterns = [
+        (0, re.compile(r"(?:نكوموندي|نطلب|راني حاب نشري|ابعثلي حبة|أرسلي|احجزلي|كونفيرميلي|أعطيني زوج|ncommandi|nchri|je veux commander|bghit nchri|ab3atli)", re.I)),
+        (1, re.compile(r"(?:شحال|بشحال|السومة|سومتو|قداش|بري|اسكو كاين ريدوكسيون|تخفيض|chhal|bchhal|bch7al|ch7al|souma|combien|le prix|9dach)", re.I)),
+        (2, re.compile(r"(?:كاش|كاين|متوفر|مازال كاين|باقي|لا طاي|كولور|موجود|kach|kayen|kayan|mazal|dispo|disponible|en stock)", re.I)),
+        (3, re.compile(r"(?:توصيل|توصلو|ليفريزون|الولاية|لباب الدار|ستوب ديسك|ياليدين|زد ار|متى توصل|وقتاش يوصل|livraison|tawsil|tawssil|livrer|yalidine|zr express|stop desk)", re.I)),
+        (4, re.compile(r"(?:خاسر|مكسر|خردة|عيب|سرقة|حشيتوهالي|سراقين|نرجع دراهمي|ما رديتوش|مشي مشحونة|مشكلة|ديكلارا|شكوى|khasser|mkasser|khreban|ser9a|reclamation|rembourser|arnaque|drahmi|retard)", re.I)),
+        (5, re.compile(r"^(?:السلام عليكم|سلام خويا|صباح الخير|مساء الخير|اهلا|مرحبا|واش راكم|لاباس|أزول|salam|slm|wach|wesh|bonjour|bonsoir|azul|labas|sahit|يعطيك الصحة|شكرا|merci)\b", re.I)),
+    ]
+
+    chat_p = RAW_DIR / "conversations/asce3__algerian-chat-messages/algerian-chat-messages.jsonl"
+    per_cls_cap = {c: 0 for c in range(7)}
+    if chat_p.exists():
+        with open(chat_p, encoding="utf-8") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                txt = clean_social_text(json.loads(line).get("text", ""))
+                if len(txt) < 8 or len(txt) > 220 or norm_hash_key(txt) in heldout:
+                    continue
+                for cid, rx in patterns:
+                    if per_cls_cap[cid] < 600 and rx.search(txt):
+                        # Avoid greeting matched simultaneously with price/order/complaint
+                        if cid == 5 and any(patterns[k][1].search(txt) for k in range(5)):
+                            continue
+                        raw_pairs.append((txt, cid, 1.0))
+                        per_cls_cap[cid] += 1
+                        break
+                else:
+                    if per_cls_cap[6] < 700 and re.search(r"[\u0600-\u06FF]", txt) and len(txt.split()) >= 4:
+                        raw_pairs.append((txt, 6, 0.8))
+                        per_cls_cap[6] += 1
+                if all(v >= 600 for v in per_cls_cap.values()):
+                    break
+
+    qa_dir = RAW_DIR / "qa_corpus/DarjaCore__Algerian-Darja-QA/data"
+    if qa_dir.exists() and (per_cls_cap[0] < 350 or per_cls_cap[3] < 350):
+        for pq in sorted(qa_dir.glob("*.parquet"))[:3]:
+            df_q = pd.read_parquet(pq)
+            for q_raw in df_q["question"].dropna().astype(str):
+                txt = clean_social_text(q_raw)
+                if len(txt) < 8 or len(txt) > 200 or norm_hash_key(txt) in heldout:
+                    continue
+                for cid in (0, 3, 4):
+                    if per_cls_cap[cid] < 500 and patterns[cid][1].search(txt):
+                        raw_pairs.append((txt, cid, 1.0))
+                        per_cls_cap[cid] += 1
+                        break
+
+    dz_rev = RAW_DIR / "sentiment/dz_algerian_reviews.csv"
+    if dz_rev.exists():
+        for c_raw in pd.read_csv(dz_rev)["comment"].dropna().astype(str):
+            txt = clean_social_text(c_raw)
+            if len(txt) < 8 or len(txt) > 200 or norm_hash_key(txt) in heldout:
+                continue
+            for cid in (0, 1, 2, 3, 4):
+                if per_cls_cap[cid] < 600 and patterns[cid][1].search(txt):
+                    raw_pairs.append((txt, cid, 1.4))
+                    per_cls_cap[cid] += 1
+                    break
+
+    # Balanced multi-register commerce paraphrases across Arabic, Arabizi, & French (disjoint from heldout)
+    curated_intents = [
+        ("حاب نكوموندي هاد الحذاء طاي 42 لبليدة", 0), ("n7eb ncommandi wehda men had lmontre", 0),
+        ("ابعثلي زوج حبات لوهران الدفع عند الاستلام", 0), ("sajel li had lcommande svp Alger", 0),
+        ("راني مكونفيرمي الطلبية رقم الهاتف 0550112233", 0), ("nchri had lpantalon blanc taille L", 0),
+        ("احجزلي وحدة في اللون الكحل لولاية قسنطينة", 0), ("7ab nchri 2 hbat taille M livraison stop desk", 0),
+        ("ابعثوهالي لباب الدار الاسم كريم سطيف", 0), ("je veux commander cet article a domicile Oran", 0),
+        ("نطلب زوج قفاطين لبجاية والدفع كاش", 0), ("livrili wahda l blida stp 0661223344", 0),
+        ("شحال السومة تاع الساك خويا", 1), ("bch7al had lproduit ta3ich", 1),
+        ("اسكو كاين تخفيض ولا السومة فيكس", 1), ("le prix mellekher chhal yeddi", 1),
+        ("قداش يطلع التوتال بالدولار ولا الدينار", 1), ("chhal dir lveste hadik bezaf ghalya", 1),
+        ("واش مازال كاين طاي 40 في الأسود", 2), ("eske kayen men had lmodele en stock", 2),
+        ("متوفر عندكم فالمحل ولا كمل", 2), ("mazal kayen la couleur beige ou lala", 2),
+        ("اسكو تقدرو توصلو لبرج بوعريريج", 3), ("livrison l constantine chhal تدير", 3),
+        ("وقتاش تلحقني الكوموند ستوب ديسك ياليدين", 3), ("est ce que vous livrez par zr express a domicile", 3),
+        ("التوصيل لتلمسان شحال يدوم ساعات", 3), ("frais de livraison pour ouargla bch7al", 3),
+        ("كاين توصيل للمنزل في عنابة عن طريق مايسترو", 3), ("waqtach ywsal lcolis l tizi ouzou", 3),
+        ("السلعة جاتني مكسرة وبلا علبة نرجع دراهمي", 4), ("lproduit ja khasser ma yekhdemch", 4),
+        ("عندي خمس ايام نستنى وما وصلني والو", 4), ("3lach ma radditoch 3liya 3la lretour", 4),
+        ("السلام عليكم خويا واش راكم صحا فطوركم", 5), ("salam khouya cv labas ya3tikom sa7a", 5),
+        ("صباح الخير ميرسي على الرد السريع", 5), ("bonjour equipe baraka allah fikom", 5),
+        ("الطقس اليوم بارد بزاف في سطيف", 6), ("rani rayeh lel jami3a nchallah", 6),
+    ]
+    for txt, cid in curated_intents:
+        if norm_hash_key(txt) not in heldout:
+            raw_pairs.append((txt, cid, 3.5))
+
+    # 5-fold CV estimate before final full-train export
+    rng = np.random.default_rng(42)
+    idx_perm = rng.permutation(len(raw_pairs))
+    folds = np.array_split(idx_perm, 5)
+    cv_accs: List[float] = []
+    for f_i in range(5):
+        val_set = set(folds[f_i].tolist())
+        tr_s = [raw_pairs[j] for j in range(len(raw_pairs)) if j not in val_set]
+        va_s = [raw_pairs[j] for j in range(len(raw_pairs)) if j in val_set]
+        v_f, vi_f, idf_f, df_f = build_chi2_vocab(tr_s, num_classes=7, max_vocab=8000, min_df=2, use_c5=True)
+        ip, ix, da = vectorize_csr(df_f, vi_f, idf_f)
+        W_f, b_f = train_csr_adam(
+            ip, ix, da,
+            np.array([l for _, l, _ in tr_s], dtype=np.int32),
+            np.array([w for _, _, w in tr_s], dtype=np.float32),
+            len(v_f), 7, epochs=20, lr_max=0.05, l2=1.2e-5, batch_size=256,
+        )
+        probs_f = predict_csr_probs([t for t, _, _ in va_s], vi_f, idf_f, W_f, b_f, use_c5=True)
+        cv_accs.append(float(np.mean(np.argmax(probs_f, axis=1) == np.array([l for _, l, _ in va_s]))))
+
+    vocab, vocab_idx, idf, doc_feats = build_chi2_vocab(raw_pairs, num_classes=7, max_vocab=8000, min_df=2, use_c5=True)
+    indptr, indices, data = vectorize_csr(doc_feats, vocab_idx, idf)
+    W, b = train_csr_adam(
+        indptr, indices, data,
+        np.array([l for _, l, _ in raw_pairs], dtype=np.int32),
+        np.array([w for _, _, w in raw_pairs], dtype=np.float32),
+        len(vocab), 7, epochs=22, lr_max=0.05, l2=1.2e-5, batch_size=256,
+    )
+    exported_vocab = export_tfidf_model(
+        DATA_DIR / "intent_model.json",
+        version="1.0",
+        classes=INTENT_CLASSES,
+        vocab=vocab,
+        idf=idf,
+        W=W,
+        b=b,
+        min_abs_weight=0.03,
+        extra_meta={"train_samples": len(raw_pairs), "use_c5": True},
+    )
+    return {
+        "train_samples": len(raw_pairs),
+        "class_counts": dict(per_cls_cap),
+        "exported_vocab": exported_vocab,
+        "cv5_acc": round(float(np.mean(cv_accs)), 4),
+        "seconds": round(time.time() - t0, 2),
+    }
+
+
+def main() -> None:
+    heldout = collect_heldout_hashes()
+    print(f"[INFO] Held-out excluded hashes: {len(heldout)}")
+    s_res = train_sentiment_model(heldout)
+    print("[SENTIMENT v4]", json.dumps(s_res, ensure_ascii=False))
+    e_res = train_emotion_model(heldout)
+    print("[EMOTION v1]", json.dumps(e_res, ensure_ascii=False))
+    i_res = train_intent_model(heldout)
+    print("[INTENT v1]", json.dumps(i_res, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

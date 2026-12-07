@@ -32,7 +32,10 @@ def main() -> None:
         'dz_knowledge_kb.json',
         'algerian_society.json',
         'algerian_communes.json',
-        'sentiment_model.json'
+        'algerian_names.json',
+        'sentiment_model.json',
+        'emotion_model.json',
+        'intent_model.json'
     ]
 
     for src_name in data_files:

@@ -3,6 +3,46 @@ import * as path from 'path';
 import * as fs from 'fs';
 
 let _rules: ArabiziRules | null = null;
+let _reverseOverrides: Record<string, string> | null = null;
+
+const PUNCT_WRAP = /^([^\w\u0600-\u06FF]*)(.*?)([^\w\u0600-\u06FF]*)$/;
+const RE_TASHKEEL = /[\u064B-\u065F\u0670\u0640]/g;
+const RE_ARABIC_START = /^[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+
+const CANONICAL_AR_TO_AZ: Record<string, string> = {
+  سلام: 'salam', السلام: 'salam', عليكم: 'alikoum', صباح: 'sbah', مساء: 'msa', الخير: 'lkhir',
+  صافا: 'cv', لاباس: 'labas', الحمد: 'hamdoulah', 'ان شاء الله': 'nchallah', 'ما شاء الله': 'machallah',
+  بزاف: 'bezzaf', شوية: 'chwiya', خويا: 'khouya', اختي: 'khti', صاحبي: 'sahbi', خاوتي: 'khouti',
+  واش: 'wach', وش: 'wch', شنو: 'chnou', واشنو: 'wachnou', شوالا: 'chwala', شحال: 'ch7al',
+  بشحال: 'bch7al', قداش: '9dach', بقداش: 'b9dach', علاه: '3lah', علاش: '3lach', كيفاش: 'kifach',
+  وقتاش: 'we9tach', شكون: 'chkoun', وين: 'win', مليح: 'mli7', مليحة: 'mli7a', هايل: 'hayel',
+  هايلة: 'hayla', شابة: 'chaba', شباب: 'chbab', غايا: 'ghaya', باهي: 'bahi', عيان: '3ayan',
+  عيانة: '3ayana', غالي: 'ghali', غالية: 'ghalya', رخيص: 'rkhis', معليش: 'ma3lich', بصح: 'bessah',
+  برك: 'bark', والو: 'walou', ديما: 'dima', جامي: 'jamais', درك: 'drk', ضرك: 'drk',
+  دروك: 'dork', غدوة: 'ghodwa', ليوما: 'lyoum', البارح: 'lbareh', كاين: 'kayen', كاينة: 'kayna',
+  ماكاش: 'makach', مكانش: 'makach', ماشي: 'machi', راني: 'rani', راك: 'rak', راكي: 'raki',
+  راهو: 'raho', راها: 'raha', حاب: '7ab', حبيت: '7abit', باغي: 'baghi', نشري: 'nchri',
+  شريت: 'chrit', نكوموندي: 'ncommandi', كوموندي: 'commandi', توصيل: 'tawsil', للدار: 'ldar', دار: 'dar',
+  بصحتك: 'bsa7tek', صحيت: 'sa7it', صحة: 'sa7a', عيشك: '3aychek', يعيشك: 'y3aychek', يعطيك: 'ya3tik',
+  مرحبا: 'marhba', بيك: 'bik', ربي: 'rabi', يحفظك: 'ya7fdhek', يبارك: 'ybarek', والله: 'wallah',
+  سومة: 'souma', السومة: 'souma', سلعة: 'sel3a', حبة: '7ba', حبات: '7bat', زوج: 'zouj',
+  دراهم: 'drahem', مليون: 'melyoun', ملاين: 'mlayen', ملايين: 'mlayen', مليار: 'melyar', دورو: 'doro',
+  الجزائر: 'dzayer', دزاير: 'dzayer', وهران: 'wahran', قسنطينة: 'constantine', تاع: 'ta3', نتاع: 'nta3',
+  باش: 'bach', كيما: 'kima', عندي: '3andi', عندك: '3andek', عندكم: '3andkom', قولي: '9olli',
+  قالي: '9ali', شوف: 'chouf', اسمع: 'asma3', ارواح: 'arwah', فهمت: 'fhamt', مافهمتش: 'mafhamtch',
+  مريقل: 'mrigel', مريڤل: 'mrigel', مريقلة: 'mrigla', قاع: 'ga3', ڨاع: 'ga3', كولشي: 'koulchi',
+  انا: 'ana', نتا: 'nta', نتي: 'nti', حنا: '7na', هوما: 'houma', هادا: 'hada', هادي: 'hadi', هادو: 'hadou',
+  لا: 'la', ايه: 'eyh', واه: 'wah', خردة: 'khorda', سراقين: 'sera9in', حشيتوهالي: '7chawhali',
+};
+
+const AR_CHAR_TO_AZ: Record<string, string> = {
+  أ: 'a', إ: 'i', آ: 'a', ا: 'a', ء: '2', ؤ: 'w', ئ: 'y', ى: 'a',
+  ب: 'b', پ: 'p', ت: 't', ة: 'a', ث: 'th', ج: 'dj', چ: 'tch',
+  ح: '7', خ: 'kh', د: 'd', ذ: 'dh', ر: 'r', ز: 'z',
+  س: 's', ش: 'ch', ص: 's', ض: 'd', ط: 't', ظ: 'dh',
+  ع: '3', غ: 'gh', ف: 'f', ڤ: 'g', گ: 'g', ق: '9', ك: 'k',
+  ل: 'l', م: 'm', ن: 'n', ه: 'h', و: 'ou', ي: 'i',
+};
 
 function loadRules(): ArabiziRules {
   if (_rules) {
@@ -12,6 +52,20 @@ function loadRules(): ArabiziRules {
   const raw = fs.readFileSync(dataPath, 'utf-8');
   _rules = JSON.parse(raw) as ArabiziRules;
   return _rules;
+}
+
+function loadReverseOverrides(): Record<string, string> {
+  if (_reverseOverrides) return _reverseOverrides;
+  const rev: Record<string, string> = { ...CANONICAL_AR_TO_AZ };
+  const rules = loadRules();
+  for (const [az, ar] of Object.entries(rules.overrides || {})) {
+    if (ar.includes(' ')) continue;
+    const normAr = ar.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+    if (!(ar in rev)) rev[ar] = az;
+    if (!(normAr in rev)) rev[normAr] = az;
+  }
+  _reverseOverrides = rev;
+  return _reverseOverrides;
 }
 
 function isFrenchWord(word: string, rules: ArabiziRules): boolean {
@@ -107,19 +161,103 @@ export function arabiziToArabic(text: string, options?: ArabiziOptions): string 
       continue;
     }
 
-    if (/^[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(token)) {
+    const m = token.match(PUNCT_WRAP);
+    const lead = m ? m[1] : '';
+    const core = m ? m[2] : token;
+    const trail = m ? m[3] : '';
+    if (!core) {
       result.push(token);
       continue;
     }
 
-    if (preserveFrench && isFrenchWord(token, rules)) {
+    if (RE_ARABIC_START.test(core)) {
       result.push(token);
       continue;
     }
 
-    result.push(transliterateToken(token, rules));
+    if (preserveFrench && isFrenchWord(core, rules)) {
+      result.push(token);
+      continue;
+    }
+
+    result.push(`${lead}${transliterateToken(core, rules)}${trail}`);
   }
 
+  return result.join('');
+}
+
+function transliterateArabicWord(word: string, revOverrides: Record<string, string>): string {
+  const clean = word.replace(RE_TASHKEEL, '');
+  if (!clean) return '';
+  if (revOverrides[clean]) return revOverrides[clean];
+  const norm = clean.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+  if (revOverrides[norm]) return revOverrides[norm];
+
+  const out: string[] = [];
+  let startIdx = 0;
+  if (clean.startsWith('ال') && clean.length >= 4) {
+    out.push('el');
+    startIdx = 2;
+  }
+
+  const n = clean.length;
+  for (let i = startIdx; i < n; i++) {
+    const ch = clean[i];
+    if (ch === 'و') {
+      out.push(i === startIdx || i === n - 1 ? 'w' : 'ou');
+    } else if (ch === 'ي') {
+      out.push(i === startIdx ? 'y' : 'i');
+    } else if (ch === 'ا' && i === startIdx) {
+      out.push('a');
+    } else {
+      out.push(AR_CHAR_TO_AZ[ch] ?? ch);
+    }
+  }
+  return out.join('');
+}
+
+const AR_PHRASE_TO_AZ: ReadonlyArray<[string, string]> = [
+  ['إن شاء الله', 'nchallah'],
+  ['ان شاء الله', 'nchallah'],
+  ['ما شاء الله', 'machallah'],
+  ['الحمد لله', 'hamdoulah'],
+  ['يعطيكم الصحة', 'ya3tikom sa7a'],
+  ['يعطيك الصحة', 'ya3tik sa7a'],
+  ['السلام عليكم', 'salam alaykom'],
+  ['واش راكم', 'wach rakom'],
+  ['واش راك', 'wach rak'],
+  ['بارك الله فيك', 'baraka allah fik'],
+  ['الله يبارك', 'allah ybarek'],
+  ['عندك الحق', '3andek l7a9'],
+];
+
+export function arabicToArabizi(text: string): string {
+  if (!text) return '';
+  let pre = text.replace(RE_TASHKEEL, '');
+  for (const [arPhr, azPhr] of AR_PHRASE_TO_AZ) {
+    if (pre.includes(arPhr)) pre = pre.split(arPhr).join(azPhr);
+  }
+  const revOverrides = loadReverseOverrides();
+  const tokens = pre.split(/(\s+)/);
+  const result: string[] = [];
+
+  for (const token of tokens) {
+    if (/^\s+$/.test(token)) {
+      result.push(token);
+      continue;
+    }
+    if (!token) continue;
+
+    const m = token.match(PUNCT_WRAP);
+    const lead = m ? m[1] : '';
+    const core = m ? m[2] : token;
+    const trail = m ? m[3] : '';
+    if (!core || !RE_ARABIC_START.test(core)) {
+      result.push(token);
+      continue;
+    }
+    result.push(`${lead}${transliterateArabicWord(core, revOverrides)}${trail}`);
+  }
   return result.join('');
 }
 

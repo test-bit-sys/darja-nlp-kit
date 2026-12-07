@@ -6,9 +6,13 @@
 
 import http from 'http';
 import { normalize } from './normalizer';
-import { arabiziToArabic } from './arabizi';
+import { arabiziToArabic, arabicToArabizi } from './arabizi';
 import { analyzeSentiment } from './sentiment';
+import { analyzeEmotion } from './emotion';
+import { profileCodeSwitching } from './codeswitch';
 import { extractEntities, getWilayas, getWilayaByCode } from './entities';
+import { extractNer, redactPii } from './ner';
+import { darjaPhoneticKey, darjaSimilarity } from './phonetic';
 import { extractQuantities, extractProductAttributes } from './quantities';
 import { detectEscalation } from './escalation';
 import { detectDialect } from './dialect';
@@ -614,6 +618,41 @@ export function startServer(options: ServerOptions = {}): http.Server {
             input: text,
             matches,
           });
+          return;
+        }
+
+        if (pathname === '/api/ner') {
+          const res = extractNer(text, Array.isArray(body.labels) ? body.labels : undefined);
+          const payload: Record<string, any> = { ...res };
+          if (body.redact) payload.redacted_text = redactPii(text);
+          sendJson(payload);
+          return;
+        }
+
+        if (pathname === '/api/emotion') {
+          sendJson(analyzeEmotion(text));
+          return;
+        }
+
+        if (pathname === '/api/codeswitch') {
+          sendJson(profileCodeSwitching(text));
+          return;
+        }
+
+        if (pathname === '/api/phonetic') {
+          const other = body.other ? String(body.other) : null;
+          const out: Record<string, any> = { input: text, phonetic_key: darjaPhoneticKey(text) };
+          if (other) {
+            out.other = other;
+            out.other_key = darjaPhoneticKey(other);
+            out.similarity = darjaSimilarity(text, other);
+          }
+          sendJson(out);
+          return;
+        }
+
+        if (pathname === '/api/to-arabizi') {
+          sendJson({ input: text, arabizi: arabicToArabizi(text) });
           return;
         }
 

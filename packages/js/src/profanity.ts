@@ -45,6 +45,14 @@ function loadProfanityData(): ProfanityDataset {
   return profanityData;
 }
 
+function deobfuscateToken(tok: string): string {
+  let t = tok.toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '');
+  t = t.replace(/(?<=[a-z0-9\u0600-\u06FF])[\*._\-!]+(?=[a-z0-9\u0600-\u06FF])/g, '');
+  t = t.replace(/@/g, 'a').replace(/\$/g, 's');
+  t = t.replace(/(.)\1{2,}/g, '$1$1');
+  return t;
+}
+
 function normalizeForMatching(text: string): string {
   let t = text.toLowerCase();
   // Strip tashkeel and tatweel
@@ -84,6 +92,7 @@ export function detectProfanity(text: string, options?: ProfanityOptions): Profa
     }
   }
   const matches: ProfanityMatch[] = [];
+  const matchedSpans: Array<[number, number]> = [];
   const normText = normalizeForMatching(text);
   const censoredChars = text.split('');
 
@@ -95,6 +104,12 @@ export function detectProfanity(text: string, options?: ProfanityOptions): Profa
   };
 
   let highestSeverity: ProfanitySeverity = 'none';
+  const compiledVariants: Array<{
+    item: ProfanityTermItem;
+    variant: string;
+    variantLow: string;
+    pattern: RegExp;
+  }> = [];
 
   for (const item of termsList) {
     const variants: string[] = [];
@@ -104,13 +119,15 @@ export function detectProfanity(text: string, options?: ProfanityOptions): Profa
     for (const v of variants) {
       if (!v) continue;
       const escaped = v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const pattern = new RegExp(`(?<![\\w\u0600-\u06FF])${escaped}(?![\\w\u0600-\u06FF])`, 'gi');
+      const pattern = new RegExp(`(?<![\\w\\u0600-\\u06FF])${escaped}(?![\\w\\u0600-\\u06FF])`, 'gi');
+      compiledVariants.push({ item, variant: v, variantLow: v.toLowerCase(), pattern });
 
       let m: RegExpExecArray | null;
       while ((m = pattern.exec(normText)) !== null) {
         const start = m.index;
         const end = start + m[0].length;
         const matchedText = text.slice(start, end);
+        matchedSpans.push([start, end]);
 
         matches.push({
           term: item.term || v,
@@ -128,6 +145,39 @@ export function detectProfanity(text: string, options?: ProfanityOptions): Profa
         for (let i = start; i < Math.min(end, censoredChars.length); i++) {
           censoredChars[i] = '*';
         }
+      }
+    }
+  }
+
+  // Second pass: obfuscated/leet/elongated tokens preserving original spans
+  const tokRegex = /\S+/g;
+  let tm: RegExpExecArray | null;
+  while ((tm = tokRegex.exec(text)) !== null) {
+    const tStart = tm.index;
+    const tEnd = tStart + tm[0].length;
+    if (matchedSpans.some(([ms, me]) => !(tEnd <= ms || tStart >= me))) continue;
+    const deobf = deobfuscateToken(tm[0]);
+    if (!deobf || deobf.length < 3) continue;
+    for (const cv of compiledVariants) {
+      if (!deobf.includes(cv.variantLow)) continue;
+      const rx = new RegExp(cv.pattern.source, 'i');
+      if (rx.test(deobf)) {
+        matchedSpans.push([tStart, tEnd]);
+        matches.push({
+          term: cv.item.term || cv.variant,
+          category: cv.item.category || 'insult_street',
+          severity: cv.item.severity || 'medium',
+          matchedText: tm[0],
+          start: tStart,
+          end: tEnd,
+        });
+        if (severityOrder[cv.item.severity] > severityOrder[highestSeverity]) {
+          highestSeverity = cv.item.severity;
+        }
+        for (let i = tStart; i < Math.min(tEnd, censoredChars.length); i++) {
+          censoredChars[i] = '*';
+        }
+        break;
       }
     }
   }

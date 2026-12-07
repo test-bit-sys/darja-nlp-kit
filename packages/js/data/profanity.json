@@ -423,6 +423,56 @@
       ],
       "category": "insult_street",
       "severity": "low"
+    },
+    {
+      "term": "mo6a5allef",
+      "ar": "متخلف",
+      "arabizi": [
+        "mo6a5allef",
+        "motakhalef",
+        "metkhalef",
+        "m5lf"
+      ],
+      "category": "harassment",
+      "severity": "medium"
+    },
+    {
+      "term": "ka7ba",
+      "ar": "قحبة",
+      "arabizi": [
+        "ka7ba",
+        "ka7beh",
+        "9a7ba",
+        "qahba",
+        "kahba"
+      ],
+      "category": "sexual_harassment",
+      "severity": "high"
+    },
+    {
+      "term": "sharmouta",
+      "ar": "شرموطة",
+      "arabizi": [
+        "sharmouta",
+        "sharmo6ah",
+        "charmouta",
+        "chermouta"
+      ],
+      "category": "sexual_harassment",
+      "severity": "high"
+    },
+    {
+      "term": "5ara",
+      "ar": "خرى",
+      "arabizi": [
+        "5ara",
+        "khara",
+        "5ra",
+        "khra",
+        "khraaaaa"
+      ],
+      "category": "profanity",
+      "severity": "medium"
     }
   ]
 }

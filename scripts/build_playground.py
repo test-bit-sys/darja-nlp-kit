@@ -986,7 +986,7 @@ def main() -> None:
         <div>
           <div class="brand-title">
             <span dir="ltr">darja-nlp-kit</span>
-            <span class="brand-pill" dir="ltr">v2.0</span>
+            <span class="brand-pill" dir="ltr">v4.0</span>
           </div>
         </div>
       </a>
@@ -1014,12 +1014,12 @@ def main() -> None:
       </div>
       <h1>بيئة التجربة التفاعلية للدارجة الجزائرية</h1>
       <p>
-        تشغيل مباشر في المتصفح بدون خوادم: نفس خوارزميات <span dir="ltr" style="unicode-bidi:isolate;">Python &amp; TypeScript</span> لتحليل المشاعر (55K عينة)، استخراج الولايات الـ 69 والبلديات الـ 1,541، فهم الأسعار بالدارجة، الرد التلقائي، وتدريب المصنفات.
+        تشغيل مباشر في المتصفح بدون خوادم: نفس خوارزميات <span dir="ltr" style="unicode-bidi:isolate;">Python &amp; TypeScript</span> لتحليل المشاعر (TF-IDF + Darja v4)، استخراج الولايات الـ 69 والبلديات الـ 1,541، فهم الأسعار بالدارجة، الرد التلقائي، وتدريب المصنفات.
       </p>
       <div class="stats-strip">
         <span class="stat-pill"><strong>69</strong> ولاية و <strong>1,541</strong> بلدية</span>
-        <span class="stat-pill"><strong>55,732</strong> عينة تدريب حقيقية</span>
-        <span class="stat-pill"><strong>8,000</strong> ميزة ML مدمجة</span>
+        <span class="stat-pill"><strong>__TRAIN_SAMPLES__</strong> عينة تدريب حقيقية</span>
+        <span class="stat-pill"><strong>__VOCAB_COUNT__</strong> ميزة ML مدمجة</span>
         <span class="stat-pill"><strong>599</strong> مرجع KB حواري</span>
         <span class="stat-pill"><strong>0</strong> اعتماديات خارجية</span>
       </div>
@@ -1048,7 +1048,7 @@ def main() -> None:
           <button class="sample-chip highlight-danger" onclick="loadSample(8)">اختبار درع الشتائم</button>
           <button class="sample-chip" onclick="loadSample(9)">ميمز جزائرية فيروسية</button>
           <button class="sample-chip" onclick="loadSample(10)">مفاوضة DziriAlign KB</button>
-          <button class="sample-chip" onclick="loadSample(11)">إشادة 55K ML: Thbliiii bravo souade</button>
+          <button class="sample-chip" onclick="loadSample(11)">إشادة ML v4: Thbliiii bravo souade</button>
         </div>
 
         <div class="controls-row">
@@ -1056,7 +1056,7 @@ def main() -> None:
             <span class="seg-label">وضع المشاعر:</span>
             <div class="seg-group" id="sentimentModeGroup">
               <button class="seg-btn active" data-mode="hybrid" onclick="setSentimentMode('hybrid')">هجين (Hybrid)</button>
-              <button class="seg-btn" data-mode="ml" onclick="setSentimentMode('ml')">نموذج ML (55K)</button>
+              <button class="seg-btn" data-mode="ml" onclick="setSentimentMode('ml')">نموذج ML (v4)</button>
               <button class="seg-btn" data-mode="lexicon" onclick="setSentimentMode('lexicon')">القاموس فقط</button>
             </div>
           </div>
@@ -1096,7 +1096,7 @@ def main() -> None:
           <div class="card-header">
             <div class="section-title">
               <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-              تحليل المشاعر الهجين (Sentiment v2)
+              تحليل المشاعر الهجين (Sentiment v4)
             </div>
             <span id="sentimentMethodBadge" class="token-pill token-info">hybrid</span>
           </div>
@@ -1544,38 +1544,74 @@ npx darja-nlp server --port 8080</pre>
       }).join('');
     }
 
-    // 55K ML Sentiment Predictor
+    // v4 TF-IDF + L2-Normalized ML Sentiment Predictor (matches Python & TypeScript)
+    const ML_NEG_MARKERS = new Set(['ما', 'مش', 'ماشي', 'مشي', 'موش', 'لا', 'والو', 'غير', 'بدون', 'بلا', 'لم', 'لن', 'ma', 'machi', 'mechi', 'non', 'pas', 'jamais', 'walou', 'walo']);
+    const EMO_GROUPS_JS = {
+      '😂': 'emo:laugh', '🤣': 'emo:laugh', '😆': 'emo:laugh', '😁': 'emo:pos', '😊': 'emo:pos',
+      '😍': 'emo:love', '❤️': 'emo:love', '💕': 'emo:love', '💖': 'emo:love', '🌹': 'emo:pos',
+      '👏': 'emo:pos', '👍': 'emo:pos', '🔥': 'emo:pos', '🎉': 'emo:pos', '😔': 'emo:sad',
+      '😞': 'emo:sad', '😢': 'emo:sad', '😭': 'emo:sad', '💔': 'emo:sad', '😡': 'emo:angry',
+      '🤬': 'emo:angry', '👎': 'emo:neg', '😒': 'emo:neg', '🙄': 'emo:neg', '🤮': 'emo:neg',
+    };
     function predictMlSentiment(text) {
       if (!SENTIMENT_MODEL || !SENTIMENT_MODEL.priors || !SENTIMENT_MODEL.weights) return null;
       let t = text.toLowerCase().replace(/https?:\/\/\S+|@\w+/g, ' ')
                   .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
                   .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
                   .replace(/(.)\1{2,}/g, '$1$1');
-      const toks = t.match(/[a-zA-Z0-9\u0621-\u064A\u0671-\u06D3]+|[\u{1F300}-\u{1FAFF}\u2600-\u27BF]+/gu) || [];
+      const toks = t.match(/[a-zA-Z0-9\u0600-\u06FF_#]+|[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu) || [];
       if (toks.length === 0) return null;
-      const feats = [...toks];
-      for (let i = 0; i < toks.length - 1; i++) feats.push(toks[i] + '_' + toks[i + 1]);
-      for (const w of toks) {
-        if (w.length >= 5 && /^[a-zA-Z\u0621-\u064A\u0671-\u06D3]+$/.test(w)) {
-          feats.push('p3:' + w.slice(0, 3));
-          feats.push('s3:' + w.slice(-3));
+      const feats = {};
+      const addF = (k, v) => { feats[k] = (feats[k] || 0) + v; };
+      for (let i = 0; i < toks.length; i++) {
+        const tok = toks[i];
+        addF(tok, 1.0);
+        if (EMO_GROUPS_JS[tok]) addF(EMO_GROUPS_JS[tok], 1.2);
+        if (i > 0 && ML_NEG_MARKERS.has(toks[i - 1])) addF('neg:' + tok, 1.0);
+        if (tok.startsWith('ما') && (tok.endsWith('ش') || tok.endsWith('تش')) && tok.length >= 5) {
+          addF('neg:' + tok.slice(2, -1), 1.0);
+        }
+        if (tok.startsWith('ma') && tok.endsWith('ch') && tok.length >= 5) {
+          addF('neg:' + tok.slice(2, -2), 1.0);
         }
       }
-      const scores = [...SENTIMENT_MODEL.priors];
-      const mPos = [], mNeg = [];
-      let hits = 0;
-      for (const f of feats) {
-        const wt = SENTIMENT_MODEL.weights[f];
-        if (wt) {
-          hits++;
-          scores[0] += wt[0]; scores[1] += wt[1]; scores[2] += wt[2];
-          if (!f.includes('_') && !f.startsWith('p3:') && !f.startsWith('s3:')) {
-            if (wt[2] - wt[0] > 0.4 && !mPos.includes(f)) mPos.push(f);
-            else if (wt[0] - wt[2] > 0.4 && !mNeg.includes(f)) mNeg.push(f);
+      for (let i = 0; i < toks.length - 1; i++) addF(toks[i] + '_' + toks[i + 1], 1.0);
+      for (const w of toks) {
+        if (!/[a-zA-Z\u0600-\u06FF]/.test(w)) continue;
+        if (w.length >= 3) {
+          const pad = '<' + w + '>';
+          for (let i = 0; i <= pad.length - 3; i++) addF('c3:' + pad.slice(i, i + 3), 0.7);
+          if (w.length >= 4) {
+            for (let i = 0; i <= pad.length - 4; i++) addF('c4:' + pad.slice(i, i + 4), 0.7);
           }
         }
       }
-      if (hits === 0) return null;
+      const isTfidf = SENTIMENT_MODEL.algorithm === 'tfidf_logreg';
+      const active = [];
+      let normSq = 0;
+      const mPos = [], mNeg = [];
+      for (const [f, cnt] of Object.entries(feats)) {
+        const wt = SENTIMENT_MODEL.weights[f];
+        if (!wt) continue;
+        if (isTfidf && wt.length >= 4) {
+          const v = (1 + Math.log(cnt)) * wt[3];
+          normSq += v * v;
+          active.push([f, wt, v]);
+        } else {
+          active.push([f, wt, 1.0]);
+        }
+      }
+      if (active.length === 0) return null;
+      const inv = isTfidf && normSq > 0 ? 1 / Math.sqrt(normSq) : 1;
+      const scores = [...SENTIMENT_MODEL.priors];
+      for (const [f, wt, v] of active) {
+        const x = isTfidf ? v * inv : 1.0;
+        scores[0] += wt[0] * x; scores[1] += wt[1] * x; scores[2] += wt[2] * x;
+        if (!f.includes('_') && !f.startsWith('c3:') && !f.startsWith('c4:') && !f.startsWith('emo:') && !f.startsWith('neg:')) {
+          if (wt[2] - wt[0] > 0.4 && !mPos.includes(f)) mPos.push(f);
+          else if (wt[0] - wt[2] > 0.4 && !mNeg.includes(f)) mNeg.push(f);
+        }
+      }
       const maxS = Math.max(...scores);
       const exps = scores.map(s => Math.exp(Math.max(-50, s - maxS)));
       const sumE = exps.reduce((a, b) => a + b, 0) || 1;
@@ -2729,6 +2765,8 @@ console.log(report.intent?.intent, report.entities?.wilayas, report.reply?.reply
         .replace('__FRANCO_DATA__', json.dumps(franco_data, ensure_ascii=False))
         .replace('__SENTIMENT_MODEL__', json.dumps(sentiment_model_data, ensure_ascii=False, separators=(',', ':')))
         .replace('__DIALOGUE_KB_DATA__', json.dumps(dialogue_kb_data, ensure_ascii=False, separators=(',', ':')))
+        .replace('__TRAIN_SAMPLES__', f"{sentiment_model_data.get('train_samples', 56933):,}")
+        .replace('__VOCAB_COUNT__', f"{len(sentiment_model_data.get('weights', {})):,}")
     )
 
     out_file = docs_dir / 'index.html'

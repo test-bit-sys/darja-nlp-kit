@@ -4,7 +4,16 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { normalize } from '../src/normalizer';
-import { arabiziToArabic } from '../src/arabizi';
+import { arabiziToArabic, arabicToArabizi } from '../src/arabizi';
+import {
+  darjaPhoneticKey,
+  damerauLevenshtein,
+  darjaSimilarity,
+  fuzzyMatchTerm,
+} from '../src/phonetic';
+import { profileCodeSwitching } from '../src/codeswitch';
+import { analyzeEmotion, EMOTION_CLASSES } from '../src/emotion';
+import { extractNer, redactPii } from '../src/ner';
 import { tokenize, removeStopwords, isStopword } from '../src/stopwords';
 import { analyzeSentiment } from '../src/sentiment';
 import { extractEntities, getWilayas, getWilayaByCode } from '../src/entities';
@@ -760,7 +769,7 @@ describe('Cultural Knowledge and Slang Detection', () => {
 
   it('should return OpenAI tool definitions including cultural and society detection', () => {
     const tools = getOpenAiToolDefinitions();
-    assert.equal(tools.length, 14);
+    assert.equal(tools.length, 18);
     const names = tools.map((t: any) => t.function.name);
     assert.ok(names.includes('parse_algerian_message'));
     assert.ok(names.includes('get_wilaya_details'));
@@ -776,6 +785,10 @@ describe('Cultural Knowledge and Slang Detection', () => {
     assert.ok(names.includes('parse_algerian_rip_ccp'));
     assert.ok(names.includes('get_algerian_holidays'));
     assert.ok(names.includes('resolve_algerian_commune'));
+    assert.ok(names.includes('extract_algerian_ner'));
+    assert.ok(names.includes('analyze_emotion'));
+    assert.ok(names.includes('profile_code_switching'));
+    assert.ok(names.includes('transliterate_darja'));
   });
 });
 
@@ -1354,6 +1367,150 @@ describe('communes & postal resolution', () => {
     const rag = DarjaRAG.fromDefaultKB();
     assert.equal(typeof rag.loadedOptionalPacks, 'number');
     assert.ok(rag.documents.length >= 27);
-    assert.ok(rag.query('كيفاش نخرج جواز السفر البيومتري', 3).length >= 1);
+    const hits = rag.query('كيفاش نخرج جواز السفر البيومتري', 3);
+    assert.ok(hits.length >= 1);
+    assert.ok(typeof hits[0].snippet === 'string' && hits[0].snippet.length > 0);
+  });
+});
+
+describe('v4 innovations: DarjaPhonex, CodeSwitch, Bidirectional Arabizi, NER, Emotion & Parity', () => {
+  it('should match DarjaPhonex cross-script terms and fuzzy spelling', () => {
+    assert.equal(darjaPhoneticKey('بزاف'), darjaPhoneticKey('bezzaf'));
+    assert.ok(darjaSimilarity('بزاف', 'bezzaf') >= 0.85);
+    assert.ok(darjaSimilarity('babl ouad', 'bab el oued') >= 0.70);
+    assert.equal(damerauLevenshtein('bab', 'bba'), 1);
+    const m = fuzzyMatchTerm('babl ouad', ['Oran', 'Bab El Oued', 'Setif'], 0.7);
+    assert.ok(m && m.candidate === 'Bab El Oued' && m.score >= 0.7);
+  });
+
+  it('should profile token-level code switching accurately', () => {
+    const mixed = profileCodeSwitching('salam khouya svp livrer l oran');
+    assert.equal(mixed.isCodeSwitched, true);
+    assert.ok(mixed.codeSwitchIndex > 0);
+    assert.ok(mixed.switchPoints.length >= 1);
+    assert.ok((mixed.languageCounts.FRENCH || 0) >= 2);
+    const tam = profileCodeSwitching('Azul fellawen خويا اليوم الخدمة هايلة');
+    assert.equal(tam.matrixLanguage, 'ARABIC');
+    assert.ok((tam.languageCounts.TAMAZIGHT || 0) >= 1);
+    const fr = profileCodeSwitching('bonjour livraison rapide pour alger svp');
+    assert.equal(fr.matrixLanguage, 'FRENCH');
+    assert.equal(fr.isCodeSwitched, false);
+  });
+
+  it('should transliterate Arabic Darja to Arabizi cleanly', () => {
+    const out1 = arabicToArabizi('ان شاء الله خير خويا');
+    assert.ok(out1.toLowerCase().includes('nchallah'));
+    assert.ok(!/[\u0600-\u06FF]/.test(out1));
+    const out2 = arabicToArabizi('قداش بزاف مليح');
+    const low = out2.toLowerCase();
+    assert.ok(low.includes('9dach') && low.includes('bezzaf') && low.includes('mli7'));
+  });
+
+  it('should extract all 10 Algerian NER classes, parse مليار, and redact PII', () => {
+    const txt =
+      'السيد كريم منصوري من باب الوادي رقم 0661234567 طلب شقة F3 بسعر 2 مليار ' +
+      'بموجب المادة 333 تابعة لموبيليس سيارة 12345-123-16 RIP 00799999001234567891 عدد 2 حبات';
+    const res = extractNer(txt);
+    const labels = new Set(res.entities.map((e) => e.label));
+    for (const req of [
+      'PERSON', 'LOCATION', 'PHONE', 'REAL_ESTATE', 'PRICE_DZD',
+      'LAW_ARTICLE', 'ORGANIZATION', 'VEHICLE_PLATE', 'POSTAL_ACCOUNT', 'QUANTITY',
+    ]) {
+      assert.ok(labels.has(req as any), `Missing NER label ${req}`);
+    }
+    for (const ent of res.entities) {
+      assert.equal(txt.slice(ent.start, ent.end), ent.text);
+    }
+
+    const noFalseWilaya = extractEntities('Monsieur Karim Mansouri 0661234567');
+    assert.ok(!noFalseWilaya.wilayas.some((w) => w.code === 27));
+
+    const redacted = redactPii(txt);
+    assert.ok(!redacted.includes('0661234567'));
+    assert.ok(!redacted.includes('00799999001234567891'));
+    assert.ok(!redacted.includes('12345-123-16'));
+    assert.ok(redacted.includes('[PHONE]') && redacted.includes('[POSTAL_ACCOUNT]') && redacted.includes('[VEHICLE_PLATE]'));
+  });
+
+  it('should classify 10 emotions and enforce obfuscated profanity/escalation guards', () => {
+    assert.equal(EMOTION_CLASSES.length, 10);
+    const joy = analyzeEmotion('فرحان بزاف اليوم ماشاء الله روعة 🎉');
+    const anger = analyzeEmotion('زعفان بزاف كرهت من هاد الحقرة عيب عليكم 😡');
+    const fear = analyzeEmotion('خايف بزاف ربي يسترنا من الخطر 😱');
+    assert.equal(joy.emotion, 'JOY');
+    assert.equal(joy.sentimentHint, 'POSITIVE');
+    assert.equal(anger.emotion, 'ANGER');
+    assert.equal(anger.sentimentHint, 'NEGATIVE');
+    assert.equal(fear.emotion, 'FEAR');
+
+    const obf = detectProfanity('n*k mok ya k.h.r.a');
+    assert.equal(obf.isProfane, true);
+    assert.notEqual(obf.censoredText, 'n*k mok ya k.h.r.a');
+    const esc = detectEscalation('nchki bikom l la police hada ser9a');
+    assert.equal(esc.needsEscalation, true);
+  });
+
+  it('should support TF-IDF Classifier CV, v4 Pipeline tasks, Agent/MCP tools, and HTTP endpoints', async () => {
+    const texts = [
+      'المنتوج هايل بزاف يعطيك الصحة', 'سلعة هايلة التوصيل سريع بزاف',
+      'خدمة ممتازة هايل روعة بزاف', 'بزاف مليح ممتاز يعطيك الصحة',
+      'خاسر ومكسر خردة بزاف', 'خدمة كارثية خردة عيب عليكم',
+      'سلعة خاسرة ومكسر رديء', 'رديء كارثية ما عجبنيش خاسر',
+    ];
+    const labels = ['POS', 'POS', 'POS', 'POS', 'NEG', 'NEG', 'NEG', 'NEG'];
+    const clf = new DarjaClassifier({ useTfidf: true }).fit(texts, labels);
+    const ev = clf.evaluate(texts, labels);
+    assert.ok(ev.confusionMatrix);
+    assert.ok(clf.topFeatures('POS', 5).length > 0);
+    const cv = DarjaClassifier.crossValidate(texts, labels, { k: 2, useTfidf: true });
+    assert.equal(cv.k, 2);
+    assert.ok(cv.meanAccuracy >= 0.75);
+
+    const pipe = new DarjaPipeline().analyze('فرحان بزاف خويا كريم في babl ouad svp livrer');
+    assert.ok(pipe.emotion && pipe.codeswitch && pipe.ner);
+
+    const nerTool = executeAgentTool('extract_algerian_ner', { text: 'السيد كريم 0661234567 في باب الوادي', redact_pii: true });
+    assert.equal(nerTool.counts.PHONE, 1);
+    assert.ok(!nerTool.redacted_text.includes('0661234567'));
+    const emTool = executeAgentTool('analyze_emotion', { text: 'فرحان بزاف 🎉' });
+    assert.equal(emTool.emotion, 'JOY');
+    const csTool = executeAgentTool('profile_code_switching', { text: 'salam khouya svp livrer' });
+    assert.equal(csTool.is_code_switched, true);
+    const azTool = executeAgentTool('transliterate_darja', { text: 'ان شاء الله خير', direction: 'to_arabizi' });
+    assert.ok(String(azTool.output).toLowerCase().includes('nchallah'));
+
+    const mcpResp = handleMcpMessage({ jsonrpc: '2.0', id: 99, method: 'tools/list', params: {} });
+    const mcpNames = new Set((mcpResp?.result?.tools || []).map((t: any) => t.name));
+    for (const nm of ['extract_algerian_ner', 'analyze_emotion', 'profile_code_switching', 'transliterate_darja']) {
+      assert.ok(mcpNames.has(nm));
+    }
+
+    const server = startServer({ port: 0, host: '127.0.0.1' });
+    try {
+      await new Promise<void>((resolve) => (server.listening ? resolve() : server.once('listening', resolve)));
+      const addr = server.address() as { port: number };
+      const post = async (route: string, body: Record<string, any>): Promise<any> => {
+        const res = await fetch(`http://127.0.0.1:${addr.port}${route}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        assert.equal(res.status, 200);
+        return res.json();
+      };
+      const nerR = await post('/api/ner', { text: 'كريم 0661234567 باب الوادي', redact: true });
+      assert.ok(!nerR.redacted_text.includes('0661234567'));
+      const emR = await post('/api/emotion', { text: 'فرحان بزاف اليوم 🎉' });
+      assert.equal(emR.emotion, 'JOY');
+      const csR = await post('/api/codeswitch', { text: 'salam khouya svp livrer' });
+      assert.equal(csR.isCodeSwitched, true);
+      const phxR = await post('/api/phonetic', { text: 'بزاف', other: 'bezzaf' });
+      assert.ok(phxR.similarity >= 0.85);
+      const azR = await post('/api/to-arabizi', { text: 'ان شاء الله خير' });
+      assert.ok(azR.arabizi.toLowerCase().includes('nchallah'));
+    } finally {
+      (server as any).closeAllConnections?.();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
   });
 });

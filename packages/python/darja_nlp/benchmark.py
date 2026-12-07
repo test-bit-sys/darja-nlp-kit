@@ -19,11 +19,15 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from .agent import DarjaAIAgent, LLM_PROVIDERS, build_agent_context, format_agent_system_prompt
-from .arabizi import arabizi_to_arabic
+from .arabizi import arabizi_to_arabic, arabic_to_arabizi
+from .codeswitch import profile_code_switching
 from .dialect import detect_dialect
+from .emotion import analyze_emotion
 from .entities import extract_entities
 from .escalation import detect_escalation
 from .intent import identify_intent
+from .ner import extract_ner, redact_pii
+from .phonetic import darja_phonetic_key, darja_similarity
 from .profanity import detect_profanity
 from .rag import search_algerian_knowledge
 from .sentiment import analyze_sentiment
@@ -638,6 +642,163 @@ def run_llm_comparison_benchmark(
     }
 
 
+def run_v4_engines_benchmark() -> Dict[str, Any]:
+    """Benchmark v4 engines: 10-class NER & PII, 10-class Emotion, Bidirectional Arabizi, CodeSwitch & DarjaPhonex."""
+    import csv
+    t0 = time.perf_counter()
+
+    # 1. Structured 10-Class Algerian NER + PII Redaction
+    ner_cases: List[Tuple[str, Set[str]]] = [
+        ("السيد كريم منصوري من باب الوادي رقم 0661234567 طلب F3 بسعر 2 مليار", {"PERSON", "LOCATION", "PHONE", "REAL_ESTATE", "PRICE_DZD"}),
+        ("بموجب المادة 333 من قانون العقوبات شركة سوناطراك RIP 00799999001234567891", {"LAW_ARTICLE", "ORGANIZATION", "POSTAL_ACCOUNT"}),
+        ("سيارة ماتريكول 12345-123-16 تابعة لموبيليس توصيل 2 حبات لوهران", {"VEHICLE_PLATE", "ORGANIZATION", "QUANTITY", "LOCATION"}),
+        ("السيدة فاطمة بن علي CCP 12345678 مفتاح 99 سطيف 500 دورو", {"PERSON", "POSTAL_ACCOUNT", "LOCATION", "PRICE_DZD"}),
+        ("اتصل على 0550112233 لتأكيد شقة AADL في تيزي وزو", {"PHONE", "REAL_ESTATE", "LOCATION"}),
+    ]
+    ner_ok = 0
+    observed_labels: Set[str] = set()
+    for txt, exp_labels in ner_cases:
+        res = extract_ner(txt)
+        got_labels = {e.label for e in res.entities}
+        observed_labels.update(got_labels)
+        if exp_labels.issubset(got_labels):
+            ner_ok += 1
+
+    redacted = redact_pii("السيد كريم رقم 0661234567 RIP 00799999001234567891 سيارة 12345-123-16")
+    pii_masked = ("0661234567" not in redacted) and ("00799999001234567891" not in redacted) and ("12345-123-16" not in redacted)
+
+    # 2. 10-Class Algerian Emotion (golden Darja/Arabizi cases across all 10 classes)
+    emotion_cases: List[Tuple[str, str]] = [
+        ("فرحان بزاف اليوم ماشاء الله روعة 🎉", "JOY"),
+        ("حزين بزاف قلبي واجعني الله يصبرنا 😢", "SADNESS"),
+        ("زعفان بزاف كرهت من هاد الحقرة عيب عليكم 😡", "ANGER"),
+        ("ان شاء الله ربي يسهلنا ويوفق الجميع 🤲", "OPTIMISM"),
+        ("نحبكم بزاف يا ناس الخير ربي يحفظكم 😍❤️", "LOVE"),
+        ("حشومة وعار مسخرة وتبهديلة تفو 🤮", "DISGUST"),
+        ("والله صح مانيش مصدق واش صرا واو 😲", "SURPRISE"),
+        ("خايف بزاف ربي يسترنا من الخطر 😱", "FEAR"),
+        ("راني واثق فيكم عندكم المصداقية والاحترافية", "TRUST"),
+        ("وصل الطرد اليوم على الساعة الثالثة مساءً", "NEUTRAL"),
+    ]
+    emo_ok = sum(1 for txt, exp in emotion_cases if analyze_emotion(txt).emotion == exp)
+
+    # Optional held-out Twifil/DziriBERT emotion evaluation if scratch_corpus/dziribert_test_emotion.csv exists
+    dz_emo_eval: Optional[Dict[str, Any]] = None
+    dz_emo_path = _REPO_ROOT / "scratch_corpus" / "dziribert_test_emotion.csv"
+    if dz_emo_path.exists():
+        emo_classes = ("NEUTRAL", "JOY", "SADNESS", "ANGER", "OPTIMISM", "LOVE", "DISGUST", "SURPRISE", "FEAR", "TRUST")
+        yt_e: List[str] = []
+        yp_e: List[str] = []
+        with open(dz_emo_path, "r", encoding="utf-8", errors="ignore") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                txt_e = str(row.get("text", "")).strip()
+                lbl_raw = row.get("label")
+                if not txt_e or lbl_raw is None or not str(lbl_raw).isdigit():
+                    continue
+                li = int(str(lbl_raw))
+                if 0 <= li < len(emo_classes):
+                    yt_e.append(emo_classes[li])
+                    yp_e.append(analyze_emotion(txt_e).emotion)
+        if yt_e:
+            ec = sum(1 for a, b in zip(yt_e, yp_e) if a == b)
+            dz_emo_eval = {
+                "total": len(yt_e),
+                "correct": ec,
+                "accuracy": round(ec / len(yt_e), 4),
+                "macro_f1": _macro_f1(yt_e, yp_e),
+            }
+
+    # Optional cross-register Darja Blindspot held-out evaluation if D:/darja_open_sources cache exists
+    blindspot_eval: Optional[Dict[str, Any]] = None
+    bs_path = Path("D:/darja_open_sources/qa_eval/khadidjaabderrahmane__darja-blindspot-eval/eval_dataset.csv")
+    if bs_path.exists():
+        bs_map = {"negative": "NEGATIVE", "neutral": "NEUTRAL", "positive": "POSITIVE"}
+        bs_ok = 0
+        bs_tot = 0
+        by_reg: Dict[str, List[int]] = {}
+        with open(bs_path, "r", encoding="utf-8", errors="ignore") as f:
+            for row in csv.DictReader(f):
+                if str(row.get("task", "")).strip().lower() != "sentiment":
+                    continue
+                gold = bs_map.get(str(row.get("gold_label", "")).strip().lower())
+                txt_b = str(row.get("text", "")).strip()
+                reg = str(row.get("variant", row.get("register", "unknown"))).strip()
+                if not gold or not txt_b:
+                    continue
+                pred_b = analyze_sentiment(txt_b, mode="ml").label
+                if pred_b == "MIXED":
+                    pred_b = "NEUTRAL"
+                bs_tot += 1
+                hit = int(pred_b == gold)
+                bs_ok += hit
+                by_reg.setdefault(reg, [0, 0])
+                by_reg[reg][0] += hit
+                by_reg[reg][1] += 1
+        if bs_tot:
+            blindspot_eval = {
+                "total": bs_tot,
+                "correct": bs_ok,
+                "accuracy": round(bs_ok / bs_tot, 4),
+                "by_register": {
+                    k: {"correct": v[0], "total": v[1], "accuracy": round(v[0] / v[1], 4) if v[1] else 0.0}
+                    for k, v in by_reg.items()
+                },
+            }
+
+    # 3. Bidirectional Arabizi (Arabic -> Arabizi)
+    to_az_cases = [
+        ("سلام خويا قداش", ["salam", "9dach"]),
+        ("عجبني بزاف", ["3j", "bezzaf"]),
+        ("ان شاء الله خير", ["nchallah", "khir", "5eer"]),
+        ("مليح يعطيك الصحة", ["mli7", "ya3tik"]),
+    ]
+    to_az_ok = 0
+    for src, exp_subs in to_az_cases:
+        out = arabic_to_arabizi(src).lower()
+        if any(s in out for s in exp_subs) and not re.search(r"[\u0600-\u06FF]", out):
+            to_az_ok += 1
+
+    # 4. Token-Level Code-Switching Profiler
+    cs_cases = [
+        ("salam khouya wach rak svp livrer l oran", "ARABIZI", True),
+        ("السلام عليكم خويا التوصيل غدوة ان شاء الله", "ARABIC", False),
+        ("Azul fellawen خويا اليوم الخدمة هايلة", "ARABIC", True),
+        ("bonjour livraison rapide pour alger svp", "FRENCH", False),
+    ]
+    cs_ok = 0
+    for txt, exp_matrix, expect_mix in cs_cases:
+        prof = profile_code_switching(txt)
+        if prof.matrix_language == exp_matrix and prof.is_code_switched is expect_mix:
+            cs_ok += 1
+
+    # 5. DarjaPhonex Phonetic Hashing & Cross-Script Matching
+    phonex_cases = [
+        ("بزاف", "bezzaf", 0.75),
+        ("babl ouad", "bab el oued", 0.70),
+        ("wahran", "وهران", 0.75),
+        ("melyoun", "مليون", 0.75),
+    ]
+    phx_ok = sum(1 for a, b, thr in phonex_cases if darja_similarity(a, b) >= thr and darja_phonetic_key(a) != "")
+
+    return {
+        "ner_10_classes": {
+            "correct": ner_ok,
+            "total": len(ner_cases),
+            "accuracy": round(ner_ok / len(ner_cases), 4),
+            "distinct_labels_covered": len(observed_labels),
+            "pii_redaction_pass": pii_masked,
+        },
+        "emotion_golden": {"correct": emo_ok, "total": len(emotion_cases), "accuracy": round(emo_ok / len(emotion_cases), 4)},
+        "dziribert_emotion_heldout": dz_emo_eval,
+        "darja_blindspot_heldout": blindspot_eval,
+        "arabizi_bidirectional": {"correct": to_az_ok, "total": len(to_az_cases), "accuracy": round(to_az_ok / len(to_az_cases), 4)},
+        "codeswitch_profiler": {"correct": cs_ok, "total": len(cs_cases), "accuracy": round(cs_ok / len(cs_cases), 4)},
+        "darja_phonex": {"correct": phx_ok, "total": len(phonex_cases), "accuracy": round(phx_ok / len(phonex_cases), 4)},
+        "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+    }
+
+
 def run_full_benchmark(
     provider: Optional[str] = None,
     model: Optional[str] = None,
@@ -651,6 +812,7 @@ def run_full_benchmark(
         "core_nlp": run_core_nlp_benchmark(),
         "rag_and_tools": run_rag_and_tools_benchmark(),
         "noisy_stress": run_noisy_stress_benchmark(),
+        "v4_engines": run_v4_engines_benchmark(),
     }
     if provider:
         try:

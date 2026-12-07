@@ -1,5 +1,13 @@
 export { normalize } from './normalizer';
-export { arabiziToArabic } from './arabizi';
+export { arabiziToArabic, arabicToArabizi } from './arabizi';
+export { darjaPhoneticKey, damerauLevenshtein, darjaSimilarity, fuzzyMatchTerm } from './phonetic';
+export type { FuzzyMatch } from './phonetic';
+export { profileCodeSwitching } from './codeswitch';
+export type { CodeSwitchProfile, TokenLanguageTag, SwitchPoint, LanguageTag } from './codeswitch';
+export { analyzeEmotion, EMOTION_CLASSES } from './emotion';
+export type { EmotionResult, EmotionLabel } from './emotion';
+export { extractNer, redactPii } from './ner';
+export type { NerEntity, NerResult, NerLabel } from './ner';
 export { tokenize, removeStopwords, isStopword, getStopwords } from './stopwords';
 export { analyzeSentiment } from './sentiment';
 export { extractEntities, getWilayas, getWilayaByCode } from './entities';

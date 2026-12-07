@@ -11,6 +11,7 @@ import {
 } from './types';
 import { extractQuantities, extractProductAttributes } from './quantities';
 import { extractCommunes } from './communes';
+import { darjaPhoneticKey, darjaSimilarity } from './phonetic';
 import * as path from 'path';
 import * as fs from 'fs';
 
@@ -111,7 +112,7 @@ const DELIVERY_MODE_PATTERNS = [
 ];
 
 const PHONE_PATTERN =
-  /(?:^|\s|[^\w\u0600-\u06FF])((?:\+213|00213|0)\s*(?:[5-7](?:[\s.-]?\d){8}|(?:2[0-9]|3[0-9]|4[0-9])(?:[\s.-]?\d){6}))(?=$|\s|[^\w\u0600-\u06FF])/g;
+  /(?:^|\s|[^\w\u0600-\u06FF]|[،؛؟])((?:\+213|00213|0)\s*(?:[5-7](?:[\s.-]?\d){8}|(?:2[0-9]|3[0-9]|4[0-9])(?:[\s.-]?\d){6}))(?=$|\s|[^\w\u0600-\u06FF]|[،؛؟])/g;
 
 const DARJA_MILLIONS_WORDS: Record<string, number> = {
   زوج: 2, تلات: 3, تلاتة: 3, ربع: 4, ربعة: 4,
@@ -143,6 +144,14 @@ const COMPOUND_PRICE_PATTERN = new RegExp(
 
 const PRICE_DORO_NUMERIC_PATTERN = /(?:^|\s|[^\w\u0600-\u06FF])(\d+(?:[.,]\d+)?)\s*(?:دورو|doro|doros)(?=$|\s|[^\w\u0600-\u06FF])/gi;
 const PRICE_NUMERIC_PATTERN = /(?:^|\s|[^\w\u0600-\u06FF])(\d+(?:[.,]\d+)?)\s*(da|dzd|دج|دينار|الف|ألف|alf)(?:\s+(da|dzd|دج|دينار))?(?=$|\s|[^\w\u0600-\u06FF])/gi;
+const COMPOUND_MILLIARD_PATTERN = new RegExp(
+  `(?:^|\\s|[^\\w\\u0600-\\u06FF])(\\d+(?:[.,]\\d+)?|${MILLIONS_WORDS_STR})?\\s*(?:ملاير|مليار|melyar|mlyar|mlayer|milliard|milliards)\\s*(?:و|\\+|et|w)\\s*(\\d+(?:[.,]\\d+)?|${THOUSANDS_WORDS_STR}|${MILLIONS_WORDS_STR})?\\s*(?:ملاين|ملايين|مليون|mlyon|melyon|melyoun|mlayen|mlayin)(?=$|\\s|[^\\w\\u0600-\\u06FF])`,
+  'gi',
+);
+const DYNAMIC_MILLIARDS_PATTERN = new RegExp(
+  `(?:^|\\s|[^\\w\\u0600-\\u06FF])(\\d+(?:[.,]\\d+)?|${MILLIONS_WORDS_STR})?\\s*(?:ملاير|مليار|melyar|mlyar|mlayer|milliard|milliards)(?=$|\\s|[^\\w\\u0600-\\u06FF])`,
+  'gi',
+);
 const DYNAMIC_MILLIONS_PATTERN = /(?:^|\s|[^\w\u0600-\u06FF])(\d+(?:[.,]\d+)?)\s*(?:ملاين|ملايين|مليون|mlyon|melyon|melyoun|mlayen|mlayin|mlayoun)(?=$|\s|[^\w\u0600-\u06FF])/gi;
 const DARJA_AMOUNTS: Array<{ pattern: RegExp; value: number }> = [
   { pattern: /(?:^|\s|[^\w\u0600-\u06FF])(عشرين\s*دورو|20\s*doro)(?=$|\s|[^\w\u0600-\u06FF])/i, value: 100 },
@@ -304,10 +313,10 @@ function extractWilayas(text: string, wilayas: WilayaRaw[]): WilayaEntity[] {
 
       const targetText = inRaw ? rawLower : rawNorm;
       const targetCom = inRaw ? comLower : comNorm;
-      let matchedCom = targetCom.length >= 4;
+      let matchedCom = targetCom.length >= 4 && !/[a-zA-Z]/.test(targetCom);
       if (!matchedCom) {
         const escaped = targetCom.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&');
-        const reg = new RegExp(`(^|\\s|[.,!?;:()])${escaped}($|\\s|[.,!?;:()])`, 'i');
+        const reg = new RegExp(`(^|\\s|[.,!?;:()،؛؟])${escaped}($|\\s|[.,!?;:()،؛؟])`, 'i');
         matchedCom = reg.test(targetText);
       }
 
@@ -323,6 +332,71 @@ function extractWilayas(text: string, wilayas: WilayaRaw[]): WilayaEntity[] {
         });
         break;
       }
+    }
+  }
+
+  // 5. DarjaPhonex fuzzy fallback for noisy Latin/Arabizi city or commune typos (e.g. 'babl ouad')
+  if (results.length === 0) {
+    const rawToks = text.match(/[a-zA-Z\u0600-\u06FF']+/g) || [];
+    const toks = rawToks.filter((t) => t.length >= 2);
+    const skipToks = new Set([
+      'livraison', 'tawsil', 'commande', 'produit', 'service', 'bonjour', 'salam', 'khouya', 'merci',
+      'wilaya', 'algerie', 'melyon', 'mlyon', 'mlayen', 'melyar', 'milliard', 'doro',
+      'توصيل', 'مليون', 'مليار', 'ملاين', 'ملاير', 'ملايين', 'دورو', 'دينار', 'سنتيم',
+      'سلام', 'مرحبا', 'خويا', 'شكرا', 'شقة', 'فيلا', 'سكن',
+    ]);
+    const hasLat = (s: string) => /[a-zA-Z]/.test(s);
+    const cands: string[] = [];
+    for (let i = 0; i < toks.length; i++) {
+      if (hasLat(toks[i]) && !skipToks.has(toks[i].toLowerCase()) && toks[i].length >= 5) {
+        cands.push(toks[i]);
+      }
+      if (i + 1 < toks.length) {
+        const bi = `${toks[i]} ${toks[i + 1]}`;
+        if (hasLat(bi) && !skipToks.has(toks[i].toLowerCase()) && bi.length >= 7) cands.push(bi);
+      }
+      if (i + 2 < toks.length) {
+        const tri = `${toks[i]} ${toks[i + 1]} ${toks[i + 2]}`;
+        if (hasLat(tri) && !skipToks.has(toks[i].toLowerCase()) && tri.length >= 9) cands.push(tri);
+      }
+    }
+
+    let bestHit: { sim: number; w: WilayaRaw; com?: string; matched: string } | null = null;
+    for (const candStr of cands) {
+      const cKey = darjaPhoneticKey(candStr, true, true);
+      if (!cKey || cKey.length < 3) continue;
+      const minSim = candStr.includes(' ') ? 0.76 : 0.88;
+      for (const w of wilayas) {
+        for (const nm of [w.name_fr, ...(w.aliases || [])]) {
+          if (!nm || !hasLat(nm) || nm.length < 5) continue;
+          const nk = darjaPhoneticKey(nm, true, true);
+          if (!nk || nk[0] !== cKey[0] || Math.abs(nk.length - cKey.length) > 2) continue;
+          const sim = darjaSimilarity(candStr, nm);
+          if (sim >= minSim && (!bestHit || sim > bestHit.sim)) {
+            bestHit = { sim, w, matched: candStr };
+          }
+        }
+        const comList = w.communes_fr_sample || [];
+        for (const com of comList) {
+          if (!com || com.length < 5) continue;
+          const ck = darjaPhoneticKey(com, true, true);
+          if (!ck || ck[0] !== cKey[0] || Math.abs(ck.length - cKey.length) > 2) continue;
+          const sim = darjaSimilarity(candStr, com);
+          if (sim >= minSim && (!bestHit || sim > bestHit.sim)) {
+            bestHit = { sim, w, com, matched: candStr };
+          }
+        }
+      }
+    }
+    if (bestHit) {
+      results.push({
+        code: bestHit.w.code,
+        codeStr: bestHit.w.code_str,
+        nameAr: bestHit.w.name_ar,
+        nameFr: bestHit.w.name_fr,
+        matchedText: bestHit.matched,
+        commune: bestHit.com,
+      });
     }
   }
 
@@ -391,6 +465,70 @@ function extractPrices(text: string): PriceEntity[] {
 
     const start = compMatch.index;
     const len = compMatch[0].length;
+    maskedText = maskedText.slice(0, start) + ' '.repeat(len) + maskedText.slice(start + len);
+  }
+
+  // 1b. Compound milliards + millions (e.g. "2 مليار و 500 مليون" = 25,000,000 DZD)
+  const milliardCompRegex = new RegExp(COMPOUND_MILLIARD_PATTERN.source, 'gi');
+  let milliardCompMatch: RegExpExecArray | null;
+  while ((milliardCompMatch = milliardCompRegex.exec(maskedText)) !== null) {
+    const rawB = milliardCompMatch[1];
+    const rawM = milliardCompMatch[2];
+    let bVal = 1;
+    if (rawB) {
+      const bk = rawB.toLowerCase();
+      if (DARJA_MILLIONS_WORDS[bk] !== undefined) {
+        bVal = DARJA_MILLIONS_WORDS[bk];
+      } else {
+        const parsed = parseFloat(bk.replace(',', '.'));
+        bVal = isNaN(parsed) ? 1 : parsed;
+      }
+    }
+    let mVal = 0;
+    if (rawM) {
+      const mk = rawM.toLowerCase();
+      if (DARJA_THOUSANDS_WORDS[mk] !== undefined) {
+        mVal = DARJA_THOUSANDS_WORDS[mk];
+      } else if (DARJA_MILLIONS_WORDS[mk] !== undefined) {
+        mVal = DARJA_MILLIONS_WORDS[mk];
+      } else {
+        const parsed = parseFloat(mk.replace(',', '.'));
+        mVal = isNaN(parsed) ? 0 : parsed;
+      }
+    }
+    const totalDzd = (bVal * 10000000) + (mVal * 10000);
+    results.push({
+      raw: milliardCompMatch[0].trim(),
+      amount: totalDzd,
+      currency: 'DZD',
+    });
+    const start = milliardCompMatch.index;
+    const len = milliardCompMatch[0].length;
+    maskedText = maskedText.slice(0, start) + ' '.repeat(len) + maskedText.slice(start + len);
+  }
+
+  // 1c. Dynamic colloquial milliards (e.g. "2.1 مليار" = 21,000,000 DZD)
+  const dynMilliardRegex = new RegExp(DYNAMIC_MILLIARDS_PATTERN.source, 'gi');
+  let dynMilliardMatch: RegExpExecArray | null;
+  while ((dynMilliardMatch = dynMilliardRegex.exec(maskedText)) !== null) {
+    const rawB = dynMilliardMatch[1];
+    let bVal = 1;
+    if (rawB) {
+      const bk = rawB.toLowerCase();
+      if (DARJA_MILLIONS_WORDS[bk] !== undefined) {
+        bVal = DARJA_MILLIONS_WORDS[bk];
+      } else {
+        const parsed = parseFloat(bk.replace(',', '.'));
+        bVal = isNaN(parsed) ? 1 : parsed;
+      }
+    }
+    results.push({
+      raw: dynMilliardMatch[0].trim(),
+      amount: bVal * 10000000,
+      currency: 'DZD',
+    });
+    const start = dynMilliardMatch.index;
+    const len = dynMilliardMatch[0].length;
     maskedText = maskedText.slice(0, start) + ' '.repeat(len) + maskedText.slice(start + len);
   }
 

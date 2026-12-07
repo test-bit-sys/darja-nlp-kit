@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from .arabizi import arabizi_to_arabic
 from .normalizer import normalize
+from .phonetic import darja_phonetic_key
 
 _DATA_DIR = Path(__file__).resolve().parent / "data"
 
@@ -61,6 +62,7 @@ class RAGHit:
     content: str
     matched_terms: List[str] = field(default_factory=list)
     metadata: Dict[str, Any] = field(default_factory=dict)
+    snippet: str = ""
 
 
 def _expand_tokens(text: str) -> List[str]:
@@ -70,7 +72,7 @@ def _expand_tokens(text: str) -> List[str]:
     raw_norm = normalize(text.lower())
     toks = [t for t in _RE_TOK.findall(raw_norm) if len(t) >= 2 and t not in _RAG_STOPWORDS]
 
-    if _RE_LATIN.search(text):
+    if any(_RE_LATIN.search(t) for t in toks):
         trans = normalize(arabizi_to_arabic(text).lower())
         for t in _RE_TOK.findall(trans):
             if len(t) >= 2 and t not in _RAG_STOPWORDS and t not in toks:
@@ -93,8 +95,36 @@ def _char_ngrams(text: str, n: int = 3) -> Set[str]:
     return {clean[i:i + n] for i in range(len(clean) - n + 1)}
 
 
+def _phonetic_set(toks: Sequence[str]) -> Set[str]:
+    out: Set[str] = set()
+    for t in toks:
+        if len(t) >= 3:
+            k = darja_phonetic_key(t, strip_articles=True)
+            if len(k) >= 2:
+                out.add(k)
+    return out
+
+
+def _best_snippet(content: str, q_toks: Sequence[str], max_len: int = 220) -> str:
+    if not content:
+        return ""
+    lines = [ln.strip() for ln in re.split(r"[\n.!؟]+", content) if ln.strip()]
+    if not lines:
+        return content[:max_len]
+    q_set = set(q_toks)
+    best_line = lines[0]
+    best_overlap = -1
+    for ln in lines:
+        l_toks = set(_expand_tokens(ln))
+        overlap = len(q_set & l_toks)
+        if overlap > best_overlap:
+            best_overlap = overlap
+            best_line = ln
+    return best_line if len(best_line) <= max_len else (best_line[:max_len - 3] + "...")
+
+
 class DarjaRAG:
-    """Zero-dependency BM25 + Character N-Gram Hybrid Retriever for Algerian Knowledge."""
+    """Zero-dependency BM25 + Character N-Gram + DarjaPhonex Hybrid Retriever for Algerian Knowledge."""
 
     def __init__(self, k1: float = 1.5, b: float = 0.75) -> None:
         self.k1 = k1
@@ -103,7 +133,9 @@ class DarjaRAG:
         self._doc_tokens: List[List[str]] = []
         self._doc_tf: List[Dict[str, int]] = []
         self._doc_ngrams: List[Set[str]] = []
+        self._doc_phonetic: List[Set[str]] = []
         self._df: Dict[str, int] = {}
+        self._total_tokens: int = 0
         self._avg_len: float = 1.0
         self._loaded_optional_packs: int = 0
 
@@ -127,9 +159,11 @@ class DarjaRAG:
         self.documents.append(doc)
         self._doc_tokens.append(toks)
         self._doc_tf.append(tf)
-        self._doc_ngrams.append(_char_ngrams(f"{doc.title} {' '.join(doc.keywords)}"))
-        total_len = sum(len(t) for t in self._doc_tokens)
-        self._avg_len = max(1.0, total_len / len(self._doc_tokens))
+        title_kw = f"{doc.title} {' '.join(doc.keywords)}"
+        self._doc_ngrams.append(_char_ngrams(title_kw))
+        self._doc_phonetic.append(_phonetic_set(_expand_tokens(title_kw)))
+        self._total_tokens += len(toks)
+        self._avg_len = max(1.0, self._total_tokens / len(self._doc_tokens))
 
     def add_documents(self, docs: Sequence[RAGDocument]) -> None:
         """Index a batch of RAGDocuments."""
@@ -208,6 +242,7 @@ class DarjaRAG:
         q_ngrams = _char_ngrams(question)
         if _RE_LATIN.search(question):
             q_ngrams |= _char_ngrams(arabizi_to_arabic(question))
+        q_phon = _phonetic_set(q_toks)
 
         n_docs = len(self.documents)
         scored: List[Tuple[float, RAGHit]] = []
@@ -239,7 +274,10 @@ class DarjaRAG:
                 union = len(q_ngrams | d_ng)
                 ngram_sim = (inter / union) if union else 0.0
 
-            combined = bm25 + (ngram_sim * 3.5)
+            d_ph = self._doc_phonetic[idx]
+            phon_sim = (len(q_phon & d_ph) / len(q_phon)) if (q_phon and d_ph) else 0.0
+
+            combined = bm25 + (ngram_sim * 3.5) + (phon_sim * 2.2)
             if combined < min_score:
                 continue
 
@@ -253,6 +291,7 @@ class DarjaRAG:
                     content=doc.content,
                     matched_terms=matched,
                     metadata=doc.metadata,
+                    snippet=_best_snippet(doc.content, q_toks),
                 ),
             ))
 

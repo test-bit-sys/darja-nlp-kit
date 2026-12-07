@@ -13,9 +13,13 @@ from typing import Any, Dict
 from urllib.parse import parse_qs, urlparse
 
 from .normalizer import normalize
-from .arabizi import arabizi_to_arabic
+from .arabizi import arabizi_to_arabic, arabic_to_arabizi
 from .sentiment import analyze_sentiment
+from .emotion import analyze_emotion
+from .codeswitch import profile_code_switching
 from .entities import extract_entities, get_wilayas, get_wilaya_by_code
+from .ner import extract_ner, redact_pii
+from .phonetic import darja_phonetic_key, darja_similarity
 from .quantities import extract_quantities, extract_product_attributes
 from .escalation import detect_escalation
 from .dialect import detect_dialect
@@ -597,6 +601,27 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
                 "input": text,
                 "matches": matches,
             })
+        elif path == "/api/ner":
+            labels = body.get("labels")
+            res = extract_ner(text, labels=labels)
+            payload = asdict(res)
+            if bool(body.get("redact", False)):
+                payload["redacted_text"] = redact_pii(text)
+            self._send_json(payload)
+        elif path == "/api/emotion":
+            self._send_json(asdict(analyze_emotion(text)))
+        elif path == "/api/codeswitch":
+            self._send_json(asdict(profile_code_switching(text)))
+        elif path == "/api/phonetic":
+            other = body.get("other")
+            out: Dict[str, Any] = {"input": text, "phonetic_key": darja_phonetic_key(text)}
+            if other:
+                out["other"] = str(other)
+                out["other_key"] = darja_phonetic_key(str(other))
+                out["similarity"] = darja_similarity(text, str(other))
+            self._send_json(out)
+        elif path == "/api/to-arabizi":
+            self._send_json({"input": text, "arabizi": arabic_to_arabizi(text)})
         else:
             self._send_error(f"Endpoint '{path}' not found", 404)
 

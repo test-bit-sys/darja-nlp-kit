@@ -171,7 +171,11 @@ function formatColloquialDzAmount(dzd: number): Record<string, any> {
   const doroClean = Number.isInteger(doro) ? doro : doro;
 
   let colloquialAr: string;
-  if (dzd >= 10000) {
+  if (dzd >= 10_000_000) {
+    const mlayer = dzd / 10_000_000;
+    const mlayerStr = Number.isInteger(mlayer) ? `${mlayer} مليار` : `${mlayer.toFixed(2)} مليار`;
+    colloquialAr = `${dzdClean.toLocaleString('en-US')} دج (${mlayerStr} سنتيم)`;
+  } else if (dzd >= 10000) {
     const mlayen = dzd / 10000;
     const mlayenStr = Number.isInteger(mlayen) ? `${mlayen} مليون` : `${mlayen.toFixed(2)} مليون`;
     colloquialAr = `${dzdClean.toLocaleString('en-US')} دج (${mlayenStr} سنتيم)`;
@@ -209,7 +213,11 @@ export function convertAlgerianCurrency(amountOrText: number | string): Record<s
   const low = raw.toLowerCase();
   if (
     centMatch &&
-    !['مليون', 'ملاين', 'melyoun', 'mlayen', 'الف', 'ألف', 'alf', 'دورو', 'doro'].some((k) => low.includes(k))
+    ![
+      'مليار', 'ملاير', 'melyar', 'mlyar', 'mlayer', 'milliard',
+      'مليون', 'ملاين', 'ملايين', 'melyoun', 'melyon', 'mlayen',
+      'الف', 'ألف', 'alf', 'دورو', 'doro',
+    ].some((k) => low.includes(k))
   ) {
     const centVal = parseFloat(centMatch[1].replace(',', '.'));
     return { ...formatColloquialDzAmount(centVal / 100), raw, source_unit: 'CENTIMES' };

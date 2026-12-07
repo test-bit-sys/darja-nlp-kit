@@ -5,7 +5,8 @@ from dataclasses import asdict, dataclass
 from typing import Any, Dict, Iterable, List, Optional, Sequence
 
 from .agent import build_agent_context, format_agent_system_prompt
-from .arabizi import ArabiziOptions, arabizi_to_arabic
+from .arabizi import ArabiziOptions, arabic_to_arabizi, arabizi_to_arabic
+from .codeswitch import CodeSwitchProfile, profile_code_switching
 from .cultural import (
     CulturalAnalysisResult,
     detect_cultural_references,
@@ -13,9 +14,11 @@ from .cultural import (
 )
 from .dialect import DialectResult, detect_dialect
 from .dialogue import DialogueResponse, DialogueStrategy, PersonaType, ScriptType, respond_to_darja
+from .emotion import EmotionResult, analyze_emotion
 from .entities import EntitiesResult, extract_entities
 from .escalation import EscalationResult, detect_escalation
 from .intent import IntentResult, identify_intent
+from .ner import NerResult, extract_ner, redact_pii
 from .normalizer import NormalizeOptions, normalize
 from .profanity import ProfanityResult, censor_profanity, detect_profanity
 from .sentiment import SentimentMode, SentimentResult, analyze_sentiment
@@ -30,9 +33,12 @@ class AnalysisReport:
     arabic: Optional[str] = None
     cleaned: Optional[str] = None
     sentiment: Optional[SentimentResult] = None
+    emotion: Optional[EmotionResult] = None
     intent: Optional[IntentResult] = None
     dialect: Optional[DialectResult] = None
+    codeswitch: Optional[CodeSwitchProfile] = None
     entities: Optional[EntitiesResult] = None
+    ner: Optional[NerResult] = None
     escalation: Optional[EscalationResult] = None
     profanity: Optional[ProfanityResult] = None
     cultural: Optional[CulturalAnalysisResult] = None
@@ -52,9 +58,12 @@ class DarjaPipeline:
         'arabizi',
         'clean',
         'sentiment',
+        'emotion',
         'intent',
         'dialect',
+        'codeswitch',
         'entities',
+        'ner',
         'escalation',
         'profanity',
         'cultural',
@@ -156,6 +165,14 @@ class DarjaPipeline:
             custom_rules=self.custom_rules or None,
         )
 
+    def redact(self, text: str) -> str:
+        """Mask sensitive PII (person names, phones, postal accounts, license plates)."""
+        return redact_pii(text)
+
+    def to_arabizi(self, text: str) -> str:
+        """Convert Arabic Algerian Darja text into Latin/Arabizi script."""
+        return arabic_to_arabizi(text)
+
     def build_prompt(self, text: str) -> str:
         """Build grounded LLM system prompt ready for GPT-4o / Gemini / Claude / Llama."""
         ctx = build_agent_context(text, store_name=self.store_name)
@@ -183,9 +200,12 @@ class DarjaPipeline:
                 custom_positive=self.custom_positive or None,
                 custom_negative=self.custom_negative or None,
             ) if 'sentiment' in active else None,
+            emotion=analyze_emotion(text) if 'emotion' in active else None,
             intent=identify_intent(text) if 'intent' in active else None,
             dialect=detect_dialect(text) if 'dialect' in active else None,
+            codeswitch=profile_code_switching(text) if 'codeswitch' in active else None,
             entities=extract_entities(text) if 'entities' in active else None,
+            ner=extract_ner(text) if 'ner' in active else None,
             escalation=detect_escalation(text) if 'escalation' in active else None,
             profanity=detect_profanity(text, custom_terms=self.custom_profanity or None) if 'profanity' in active else None,
             cultural=detect_cultural_references(text) if 'cultural' in active else None,

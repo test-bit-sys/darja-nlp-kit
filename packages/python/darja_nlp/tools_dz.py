@@ -179,7 +179,11 @@ def _format_colloquial_dz_amount(dzd: float) -> Dict[str, Any]:
     centimes_clean = int(centimes) if float(centimes).is_integer() else centimes
     doro_clean = int(doro) if float(doro).is_integer() else doro
 
-    if dzd >= 10000:
+    if dzd >= 10_000_000:
+        mlayer = dzd / 10_000_000.0
+        mlayer_str = f"{int(mlayer)} مليار" if mlayer.is_integer() else f"{mlayer:.2f} مليار"
+        colloquial_ar = f"{dzd_clean:,} دج ({mlayer_str} سنتيم)"
+    elif dzd >= 10000:
         mlayen = dzd / 10000.0
         mlayen_str = f"{int(mlayen)} مليون" if mlayen.is_integer() else f"{mlayen:.2f} مليون"
         colloquial_ar = f"{dzd_clean:,} دج ({mlayen_str} سنتيم)"
@@ -220,7 +224,14 @@ def convert_algerian_currency(amount_or_text: Union[int, float, str]) -> Dict[st
         return res
 
     m_cent = _RE_CENTIMES.search(raw)
-    if m_cent and not any(k in raw.lower() for k in ("مليون", "ملاين", "melyoun", "mlayen", "الف", "ألف", "alf", "دورو", "doro")):
+    if m_cent and not any(
+        k in raw.lower()
+        for k in (
+            "مليار", "ملاير", "melyar", "mlyar", "mlayer", "milliard",
+            "مليون", "ملاين", "ملايين", "melyoun", "melyon", "mlayen",
+            "الف", "ألف", "alf", "دورو", "doro",
+        )
+    ):
         cent_val = float(m_cent.group(1).replace(",", "."))
         res = _format_colloquial_dz_amount(cent_val / 100.0)
         res["raw"] = raw

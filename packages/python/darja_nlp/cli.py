@@ -20,9 +20,13 @@ from dataclasses import asdict
 from pathlib import Path
 
 from .normalizer import normalize
-from .arabizi import arabizi_to_arabic
+from .arabizi import arabizi_to_arabic, arabic_to_arabizi
 from .sentiment import analyze_sentiment
+from .emotion import analyze_emotion
+from .codeswitch import profile_code_switching
 from .entities import extract_entities
+from .ner import extract_ner, redact_pii
+from .phonetic import darja_phonetic_key, darja_similarity
 from .quantities import extract_quantities, extract_product_attributes
 from .escalation import detect_escalation
 from .dialect import detect_dialect
@@ -67,6 +71,33 @@ def main():
     p_arab = subparsers.add_parser("arabizi", help="Convert Arabizi text to Arabic script")
     p_arab.add_argument("text", help="Arabizi text to transliterate")
     p_arab.add_argument("--json", action="store_true", help="Output raw JSON")
+
+    # Command: to-arabizi
+    p_to_az = subparsers.add_parser("to-arabizi", help="Convert Arabic Darja text into Latin/Arabizi script")
+    p_to_az.add_argument("text", help="Arabic Darja text")
+    p_to_az.add_argument("--json", action="store_true", help="Output raw JSON")
+
+    # Command: ner
+    p_ner = subparsers.add_parser("ner", help="Extract structured 10-class Algerian entities & PII")
+    p_ner.add_argument("text", help="Algerian Darja, Arabic, or French text")
+    p_ner.add_argument("--redact", action="store_true", help="Output PII-redacted text")
+    p_ner.add_argument("--json", action="store_true", help="Output raw JSON")
+
+    # Command: emotion
+    p_emo = subparsers.add_parser("emotion", help="Classify 10-class Algerian Darja emotions")
+    p_emo.add_argument("text", help="Algerian Darja, Arabic, or Arabizi text")
+    p_emo.add_argument("--json", action="store_true", help="Output raw JSON")
+
+    # Command: codeswitch
+    p_cs = subparsers.add_parser("codeswitch", help="Profile token-level code-switching across Arabic/Arabizi/FR/EN/Tamazight")
+    p_cs.add_argument("text", help="Multilingual Darja text")
+    p_cs.add_argument("--json", action="store_true", help="Output raw JSON")
+
+    # Command: phonetic
+    p_ph = subparsers.add_parser("phonetic", help="Compute DarjaPhonex key or cross-script similarity")
+    p_ph.add_argument("text", help="First phrase (Arabic, Arabizi, or French)")
+    p_ph.add_argument("--other", default=None, help="Optional second phrase to compare similarity")
+    p_ph.add_argument("--json", action="store_true", help="Output raw JSON")
 
     # Command: parse
     p_parse = subparsers.add_parser("parse", help="Extract Algerian entities, wilayas, phones, operator, prices, and quantities")
@@ -748,6 +779,57 @@ def main():
             except KeyboardInterrupt:
                 print("\nStopping DzCrowd server...")
                 httpd.server_close()
+
+    elif args.command == "to-arabizi":
+        res = arabic_to_arabizi(args.text)
+        if args.json:
+            print(json.dumps({"input": args.text, "arabizi": res}, ensure_ascii=False, indent=2))
+        else:
+            print(res)
+
+    elif args.command == "ner":
+        res = extract_ner(args.text)
+        payload = asdict(res)
+        if args.redact:
+            payload["redacted_text"] = redact_pii(args.text)
+        if args.json:
+            print(json.dumps(payload, ensure_ascii=False, indent=2))
+        else:
+            if args.redact:
+                print(payload["redacted_text"])
+            else:
+                print("=== Algerian Structured NER ===")
+                for ent in res.entities:
+                    print(f"  [{ent.label}] {ent.text} -> {ent.value} ({ent.start}:{ent.end})")
+
+    elif args.command == "emotion":
+        res = analyze_emotion(args.text)
+        if args.json:
+            print(json.dumps(asdict(res), ensure_ascii=False, indent=2))
+        else:
+            print(f"Emotion: {res.emotion} ({res.confidence:.2f}) | Hint: {res.sentiment_hint}")
+            if res.secondary_emotion:
+                print(f"Secondary: {res.secondary_emotion}")
+
+    elif args.command == "codeswitch":
+        res = profile_code_switching(args.text)
+        if args.json:
+            print(json.dumps(asdict(res), ensure_ascii=False, indent=2))
+        else:
+            print(f"Matrix: {res.matrix_language} | Code-Switched: {res.is_code_switched} | CSI: {res.code_switch_index:.2f}")
+            print("Ratios:", res.language_ratios)
+
+    elif args.command == "phonetic":
+        key = darja_phonetic_key(args.text)
+        out = {"input": args.text, "phonetic_key": key}
+        if args.other:
+            out["other"] = args.other
+            out["other_key"] = darja_phonetic_key(args.other)
+            out["similarity"] = darja_similarity(args.text, args.other)
+        if args.json:
+            print(json.dumps(out, ensure_ascii=False, indent=2))
+        else:
+            print(f"DarjaPhonex: {key}" + (f" | sim({args.other})={out['similarity']:.4f}" if args.other else ""))
 
 
 if __name__ == "__main__":

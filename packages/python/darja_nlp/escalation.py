@@ -10,6 +10,10 @@ import re
 from dataclasses import dataclass, field
 from typing import List, Literal, Optional, Tuple
 
+from .arabizi import arabizi_to_arabic
+from .normalizer import normalize
+from .phonetic import darja_similarity
+
 EscalationUrgency = Literal['CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'NONE']
 EscalationReason = Literal['ANGRY_CUSTOMER', 'HUMAN_REQUESTED', 'DISPUTE', 'LEGAL_THREAT']
 
@@ -49,8 +53,30 @@ _DISPUTE_TRIGGERS = [
 
 _LEGAL_THREAT_TRIGGERS = [
     'نشكي بيكم', 'لابوليس', 'حماية المستهلك', 'العدالة', 'نديرلكم شكوى', 'محكمة',
-    'la police', 'protection du consommateur', 'plainte', 'tribunal',
+    'la police', 'lapolice', 'la poliss', 'police', 'protection du consommateur', 'plainte', 'tribunal',
+    'nchki bikom', 'nechki bikom', 'nderlkom chakwa', 'shakwa',
 ]
+
+_ESCALATION_FUZZY_TARGETS = [
+    ('LEGAL_THREAT', 'لابوليس'),
+    ('LEGAL_THREAT', 'نشكي بيكم'),
+    ('LEGAL_THREAT', 'محكمة'),
+    ('ANGRY_CUSTOMER', 'سراقين'),
+    ('ANGRY_CUSTOMER', 'حشيتوهالي'),
+    ('ANGRY_CUSTOMER', 'ارناك'),
+    ('HUMAN_REQUESTED', 'المدير'),
+    ('HUMAN_REQUESTED', 'المسؤول'),
+    ('HUMAN_REQUESTED', 'عيطلي'),
+]
+
+
+def _find_trigger_matches(triggers: List[str], candidates: List[str]) -> List[str]:
+    hits: List[str] = []
+    for t in triggers:
+        tl = normalize(t.lower())
+        if any(tl in c or t.lower() in c for c in candidates):
+            hits.append(t)
+    return hits
 
 
 def detect_escalation(text: str) -> EscalationResult:
@@ -61,9 +87,12 @@ def detect_escalation(text: str) -> EscalationResult:
         return EscalationResult(needs_escalation=False, urgency='NONE', reason=None, matched_triggers=[], guideline='')
 
     lower = text.lower()
+    norm_low = normalize(lower)
+    ar_conv = normalize(arabizi_to_arabic(text).lower()) if re.search(r'[a-zA-Z]', text) else ''
+    candidates = [lower, norm_low] + ([ar_conv] if ar_conv else [])
 
     # 1. Legal / Police Threat (CRITICAL)
-    legal_matches = [t for t in _LEGAL_THREAT_TRIGGERS if t.lower() in lower]
+    legal_matches = _find_trigger_matches(_LEGAL_THREAT_TRIGGERS, candidates)
     if legal_matches:
         return EscalationResult(
             needs_escalation=True,
@@ -74,7 +103,7 @@ def detect_escalation(text: str) -> EscalationResult:
         )
 
     # 2. Angry Customer / Severe Abuse (HIGH)
-    angry_matches = [t for t in _ANGRY_CUSTOMER_TRIGGERS if t.lower() in lower]
+    angry_matches = _find_trigger_matches(_ANGRY_CUSTOMER_TRIGGERS, candidates)
     if angry_matches:
         return EscalationResult(
             needs_escalation=True,
@@ -85,7 +114,7 @@ def detect_escalation(text: str) -> EscalationResult:
         )
 
     # 3. Explicit Request for Human (HIGH / MEDIUM)
-    human_matches = [t for t in _HUMAN_REQUEST_TRIGGERS if t.lower() in lower]
+    human_matches = _find_trigger_matches(_HUMAN_REQUEST_TRIGGERS, candidates)
     if human_matches:
         return EscalationResult(
             needs_escalation=True,
@@ -96,7 +125,7 @@ def detect_escalation(text: str) -> EscalationResult:
         )
 
     # 4. Long-standing Dispute / No Response (MEDIUM)
-    dispute_matches = [t for t in _DISPUTE_TRIGGERS if t.lower() in lower]
+    dispute_matches = _find_trigger_matches(_DISPUTE_TRIGGERS, candidates)
     if dispute_matches:
         return EscalationResult(
             needs_escalation=True,
@@ -105,6 +134,23 @@ def detect_escalation(text: str) -> EscalationResult:
             matched_triggers=dispute_matches,
             guideline='📦 نزاع بخصوص تأخر كبير أو عدم استجابة في الاستبدال. يحتاج مراجعة بشرية لحالة الطلبية وشركة التوصيل.',
         )
+
+    # 5. DarjaPhonex fuzzy fallback for noisy/obfuscated Arabizi escalation warnings
+    toks = re.findall(r"[a-zA-Z0-9\u0600-\u06FF']{4,}", text)
+    cands_toks = toks + [f"{toks[i]} {toks[i+1]}" for i in range(len(toks) - 1)]
+    for cand_tok in cands_toks:
+        for reason, target in _ESCALATION_FUZZY_TARGETS:
+            if (' ' in cand_tok) != (' ' in target):
+                continue
+            if darja_similarity(cand_tok, target) >= 0.86:
+                urg_map: dict[str, EscalationUrgency] = {'LEGAL_THREAT': 'CRITICAL', 'ANGRY_CUSTOMER': 'HIGH', 'HUMAN_REQUESTED': 'HIGH'}
+                return EscalationResult(
+                    needs_escalation=True,
+                    urgency=urg_map.get(reason, 'MEDIUM'),
+                    reason=reason,  # type: ignore[arg-type]
+                    matched_triggers=[f'{cand_tok}~{target}'],
+                    guideline='⚠️ تنبيه تصعيد مرصود عبر المطابقة الصوتية للدارجة؛ يُنصح بتدخل عون بشري.',
+                )
 
     return EscalationResult(
         needs_escalation=False,

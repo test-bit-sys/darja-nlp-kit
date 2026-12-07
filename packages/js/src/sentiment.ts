@@ -1,9 +1,11 @@
 import { SentimentResult, SentimentLabel, SentimentMode, SentimentOptions, LexiconData } from './types';
 import { tokenize } from './stopwords';
+import { arabiziToArabic } from './arabizi';
 import * as path from 'path';
 import * as fs from 'fs';
 
 interface SentimentModelData {
+  version?: string;
   algorithm?: string;
   priors: number[];
   weights: Record<string, number[]>;
@@ -55,7 +57,16 @@ const RE_ML_TOK = /[a-zA-Z0-9\u0621-\u064A\u0671-\u06D3]+|[\u{1F300}-\u{1FAFF}\u
 const RE_ML_TOK_V3 = /[a-zA-Z0-9\u0621-\u064A\u0671-\u06D3]+|[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu;
 const RE_ALPHA = /^[a-zA-Z\u0621-\u064A\u0671-\u06D3]+$/;
 const RE_HAS_LETTER = /[a-zA-Z\u0621-\u064A\u0671-\u06D3]/;
-const ML_NEG_MARKERS = new Set(['ماشي', 'مشي', 'مو', 'لا', 'ماكاش', 'مكاش', 'machi', 'mechi', 'makach', 'pas', 'non', 'jamais', 'sans']);
+const RE_LATIN_ANY = /[a-zA-Z]/;
+const ML_NEG_MARKERS = new Set(['ما', 'مش', 'ماشي', 'مشي', 'مو', 'موش', 'ماش', 'لا', 'ماكاش', 'مكاش', 'والو', 'غير', 'بدون', 'بلا', 'لم', 'لن', 'ma', 'machi', 'mechi', 'mchi', 'makach', 'pas', 'non', 'jamais', 'rien', 'sans', 'wala', 'walou', 'walo']);
+const EMO_GROUPS: Record<string, string> = {
+  '😂': 'emo:laugh', '🤣': 'emo:laugh', '😆': 'emo:laugh', '😁': 'emo:pos', '😊': 'emo:pos',
+  '😍': 'emo:love', '❤️': 'emo:love', '♥': 'emo:love', '💕': 'emo:love', '💖': 'emo:love', '💘': 'emo:love',
+  '🌹': 'emo:pos', '👏': 'emo:pos', '👍': 'emo:pos', '🔥': 'emo:pos', '🎉': 'emo:pos', '💯': 'emo:pos',
+  '😔': 'emo:sad', '😞': 'emo:sad', '😢': 'emo:sad', '😭': 'emo:sad', '💔': 'emo:sad',
+  '😡': 'emo:angry', '🤬': 'emo:angry', '👎': 'emo:neg', '😒': 'emo:neg', '🙄': 'emo:neg', '🤮': 'emo:neg',
+  '😱': 'emo:fear', '😨': 'emo:fear', '😰': 'emo:fear', '😲': 'emo:surprise', '😮': 'emo:surprise',
+};
 const CONTRAST_MARKERS = new Set(['بصح', 'لكن', 'غير', 'bessah', 'bsah', 'mais', 'malgre']);
 
 function stripArabicPrefix(token: string): string | null {
@@ -160,7 +171,7 @@ function determineLabel(score: number, positiveCount: number, negativeCount: num
   return 'NEUTRAL';
 }
 
-function extractMlFeaturesV3(text: string): Record<string, number> {
+function extractMlFeaturesV3(text: string, useV4 = false): Record<string, number> {
   let t = text.toLowerCase().replace(RE_URL, ' ');
   t = t.replace(RE_TASH, '');
   t = t.replace(RE_ALEF, '\u0627').replace(/\u0629/g, '\u0647').replace(/\u0649/g, '\u064A');
@@ -174,6 +185,7 @@ function extractMlFeaturesV3(text: string): Record<string, number> {
   for (let i = 0; i < toks.length; i++) {
     const tok = toks[i];
     addFeat(tok, 1.0);
+    if (useV4 && EMO_GROUPS[tok]) addFeat(EMO_GROUPS[tok], 1.2);
     if (i > 0 && ML_NEG_MARKERS.has(toks[i - 1])) addFeat(`neg:${tok}`, 1.0);
     if (i > 1 && ML_NEG_MARKERS.has(toks[i - 2])) addFeat(`neg:${tok}`, 0.6);
     if (tok.startsWith('ما') && (tok.endsWith('ش') || tok.endsWith('تش')) && tok.length >= 5) {
@@ -188,6 +200,17 @@ function extractMlFeaturesV3(text: string): Record<string, number> {
     addFeat(`${toks[i]}_${toks[i + 1]}`, 1.0);
   }
 
+  if (useV4 && RE_LATIN_ANY.test(t)) {
+    let arTxt = arabiziToArabic(text).toLowerCase().replace(RE_URL, ' ').replace(RE_TASH, '');
+    arTxt = arTxt.replace(RE_ALEF, '\u0627').replace(/\u0629/g, '\u0647').replace(/\u0649/g, '\u064A');
+    const arToks = (arTxt.match(RE_ML_TOK_V3) || []).filter((x) => /[\u0600-\u06FF]/.test(x));
+    for (let i = 0; i < arToks.length; i++) {
+      const atok = arToks[i];
+      if (feats[atok] === undefined) addFeat(atok, 0.65);
+      if (i > 0 && ML_NEG_MARKERS.has(arToks[i - 1])) addFeat(`neg:${atok}`, 0.65);
+    }
+  }
+
   for (const w of toks) {
     if (!RE_HAS_LETTER.test(w)) continue;
     if (w.length >= 3) {
@@ -198,6 +221,11 @@ function extractMlFeaturesV3(text: string): Record<string, number> {
       if (w.length >= 4) {
         for (let j = 0; j <= padded.length - 4; j++) {
           addFeat(`c4:${padded.slice(j, j + 4)}`, 0.7);
+        }
+      }
+      if (useV4 && w.length >= 5) {
+        for (let j = 0; j <= padded.length - 5; j++) {
+          addFeat(`c5:${padded.slice(j, j + 5)}`, 0.55);
         }
       }
     }
@@ -242,7 +270,8 @@ function predictMlSentiment(text: string): {
   let hits = 0;
 
   if (model.algorithm === 'tfidf_logreg') {
-    const featCounts = extractMlFeaturesV3(text);
+    const isV4 = String(model.version || '3.0').startsWith('4');
+    const featCounts = extractMlFeaturesV3(text, isV4);
     const active: Array<{ w: number[]; v: number; f: string }> = [];
     let normSq = 0;
     for (const [f, cnt] of Object.entries(featCounts)) {
@@ -261,7 +290,7 @@ function predictMlSentiment(text: string): {
       scores[0] += item.w[0] * x;
       scores[1] += item.w[1] * x;
       scores[2] += item.w[2] * x;
-      if (!item.f.includes('_') && !item.f.startsWith('c3:') && !item.f.startsWith('c4:') && !item.f.startsWith('neg:')) {
+      if (!item.f.includes('_') && !item.f.startsWith('c3:') && !item.f.startsWith('c4:') && !item.f.startsWith('c5:') && !item.f.startsWith('neg:') && !item.f.startsWith('emo:')) {
         if (item.w[2] - item.w[0] > 0.8 && !matchedPos.includes(item.f)) matchedPos.push(item.f);
         else if (item.w[0] - item.w[2] > 0.8 && !matchedNeg.includes(item.f)) matchedNeg.push(item.f);
       }

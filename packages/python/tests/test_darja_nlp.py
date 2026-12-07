@@ -22,6 +22,24 @@ from darja_nlp.agent import (
 from darja_nlp.cultural import detect_cultural_references, get_cultural_data, get_slang_data
 from darja_nlp.dialogue import respond_to_darja
 from darja_nlp.profanity import detect_profanity, is_profane, censor_profanity
+from darja_nlp import (
+    arabic_to_arabizi,
+    darja_phonetic_key,
+    damerau_levenshtein,
+    darja_similarity,
+    fuzzy_match_term,
+    profile_code_switching,
+    analyze_emotion,
+    EMOTION_CLASSES,
+    extract_ner,
+    redact_pii,
+    DarjaClassifier,
+    DarjaPipeline,
+    DarjaRAG,
+    execute_agent_tool,
+    handle_mcp_message,
+)
+from darja_nlp.server import DarjaRequestHandler
 
 
 class TestNormalize:
@@ -654,7 +672,7 @@ class TestCulturalKnowledge:
 
     def test_openai_tool_definitions(self) -> None:
         tools = get_openai_tool_definitions()
-        assert len(tools) == 14
+        assert len(tools) == 18
         names = [t["function"]["name"] for t in tools]
         assert "parse_algerian_message" in names
         assert "get_wilaya_details" in names
@@ -670,6 +688,10 @@ class TestCulturalKnowledge:
         assert "parse_algerian_rip_ccp" in names
         assert "get_algerian_holidays" in names
         assert "resolve_algerian_commune" in names
+        assert "extract_algerian_ner" in names
+        assert "analyze_emotion" in names
+        assert "profile_code_switching" in names
+        assert "transliterate_darja" in names
 
 
 class TestAlgeriaGeo69Wilayas:
@@ -1467,6 +1489,145 @@ class TestAlgerianSocietyAndOpenPacks:
             finally:
                 httpd.shutdown()
                 httpd.server_close()
+
+
+class TestV4InnovationsAndParity:
+
+    def test_darja_phonex_cross_script_and_fuzzy(self) -> None:
+        assert darja_phonetic_key("بزاف") == darja_phonetic_key("bezzaf")
+        assert darja_similarity("بزاف", "bezzaf") >= 0.85
+        assert darja_similarity("babl ouad", "bab el oued") >= 0.70
+        assert damerau_levenshtein("bab", "bba") == 1
+        m = fuzzy_match_term("babl ouad", ["Oran", "Bab El Oued", "Setif"], threshold=0.7)
+        assert m is not None and m.candidate == "Bab El Oued" and m.score >= 0.7
+
+    def test_code_switching_profiler(self) -> None:
+        mixed = profile_code_switching("salam khouya svp livrer l oran")
+        assert mixed.is_code_switched is True
+        assert mixed.code_switch_index > 0.0
+        assert len(mixed.switch_points) >= 1
+        assert mixed.language_counts.get("FRENCH", 0) >= 2
+        tam = profile_code_switching("Azul fellawen خويا اليوم الخدمة هايلة")
+        assert tam.matrix_language == "ARABIC" and tam.language_counts.get("TAMAZIGHT", 0) >= 1
+        fr_only = profile_code_switching("bonjour livraison rapide pour alger svp")
+        assert fr_only.matrix_language == "FRENCH" and fr_only.is_code_switched is False
+
+    def test_bidirectional_arabic_to_arabizi(self) -> None:
+        out1 = arabic_to_arabizi("ان شاء الله خير خويا")
+        assert "nchallah" in out1.lower()
+        assert not any("\u0600" <= c <= "\u06FF" for c in out1)
+        out2 = arabic_to_arabizi("قداش بزاف مليح")
+        assert "9dach" in out2.lower() and "bezzaf" in out2.lower() and "mli7" in out2.lower()
+
+    def test_ner_10_classes_and_pii_redaction(self) -> None:
+        txt = (
+            "السيد كريم منصوري من باب الوادي رقم 0661234567 طلب شقة F3 بسعر 2 مليار "
+            "بموجب المادة 333 تابعة لموبيليس سيارة 12345-123-16 RIP 00799999001234567891 عدد 2 حبات"
+        )
+        res = extract_ner(txt)
+        labels = {e.label for e in res.entities}
+        expected = {
+            "PERSON", "LOCATION", "PHONE", "REAL_ESTATE", "PRICE_DZD",
+            "LAW_ARTICLE", "ORGANIZATION", "VEHICLE_PLATE", "POSTAL_ACCOUNT", "QUANTITY",
+        }
+        assert expected.issubset(labels), f"Missing labels: {expected - labels}"
+        for ent in res.entities:
+            assert txt[ent.start:ent.end] == ent.text
+
+        # Ascii boundary check: surname 'Mansouri' must not trigger commune 'Sour' / Mostaganem
+        no_false_wilaya = extract_entities("Monsieur Karim Mansouri 0661234567")
+        assert not any(w.code == 27 for w in no_false_wilaya.wilayas)
+
+        redacted = redact_pii(txt)
+        assert "0661234567" not in redacted
+        assert "00799999001234567891" not in redacted
+        assert "12345-123-16" not in redacted
+        assert "[PHONE]" in redacted and "[POSTAL_ACCOUNT]" in redacted and "[VEHICLE_PLATE]" in redacted
+
+    def test_emotion_10_classes_and_guards(self) -> None:
+        assert len(EMOTION_CLASSES) == 10
+        joy = analyze_emotion("فرحان بزاف اليوم ماشاء الله روعة 🎉")
+        anger = analyze_emotion("زعفان بزاف كرهت من هاد الحقرة عيب عليكم 😡")
+        fear = analyze_emotion("خايف بزاف ربي يسترنا من الخطر 😱")
+        assert joy.emotion == "JOY" and joy.sentiment_hint == "POSITIVE"
+        assert anger.emotion == "ANGER" and anger.sentiment_hint == "NEGATIVE"
+        assert fear.emotion == "FEAR"
+
+        # Obfuscated profanity & Arabizi escalation guards
+        obf = detect_profanity("n*k mok ya k.h.r.a")
+        assert obf.is_profane is True and obf.censored_text != "n*k mok ya k.h.r.a"
+        esc = detect_escalation("nchki bikom l la police hada ser9a")
+        assert esc.needs_escalation is True
+
+    def test_classifier_tfidf_cv_and_pipeline_v4(self) -> None:
+        texts = [
+            "المنتوج هايل بزاف يعطيك الصحة", "سلعة هايلة التوصيل سريع بزاف",
+            "خدمة ممتازة هايل روعة بزاف", "بزاف مليح ممتاز يعطيك الصحة",
+            "خاسر ومكسر خردة بزاف", "خدمة كارثية خردة عيب عليكم",
+            "سلعة خاسرة ومكسر رديء", "رديء كارثية ما عجبنيش خاسر",
+        ]
+        labels = ["POS", "POS", "POS", "POS", "NEG", "NEG", "NEG", "NEG"]
+        clf = DarjaClassifier(use_tfidf=True).fit(texts, labels)
+        ev = clf.evaluate(texts, labels)
+        assert ev.confusion_matrix is not None
+        assert len(clf.top_features("POS", top_k=5)) > 0
+        cv = DarjaClassifier.cross_validate(texts, labels, k=2, use_tfidf=True)
+        assert cv["k"] == 2 and cv["mean_accuracy"] >= 0.75
+
+        pipe = DarjaPipeline().analyze("فرحان بزاف خويا كريم في babl ouad svp livrer")
+        assert pipe.emotion is not None and pipe.codeswitch is not None and pipe.ner is not None
+
+        rag = DarjaRAG.from_default_kb()
+        hits = rag.query("جواز السفر البيومتري", top_k=1)
+        assert hits and hits[0].snippet
+
+    def test_v4_agent_mcp_and_http_endpoints(self) -> None:
+        import json
+        import threading
+        import urllib.request
+        from http.server import HTTPServer
+
+        ner_t = execute_agent_tool("extract_algerian_ner", {"text": "السيد كريم رقم 0661234567 في باب الوادي", "redact_pii": True})
+        assert ner_t["counts"]["PHONE"] == 1 and "0661234567" not in ner_t["redacted_text"]
+        em_t = execute_agent_tool("analyze_emotion", {"text": "فرحان بزاف 🎉"})
+        assert em_t["emotion"] == "JOY"
+        cs_t = execute_agent_tool("profile_code_switching", {"text": "salam khouya svp livrer"})
+        assert cs_t["is_code_switched"] is True
+        az_t = execute_agent_tool("transliterate_darja", {"text": "ان شاء الله خير", "direction": "to_arabizi"})
+        assert "nchallah" in az_t["output"].lower()
+
+        mcp_resp = handle_mcp_message({"jsonrpc": "2.0", "id": 99, "method": "tools/list", "params": {}})
+        tool_names = [t["name"] for t in mcp_resp["result"]["tools"]]
+        assert {"extract_algerian_ner", "analyze_emotion", "profile_code_switching", "transliterate_darja"}.issubset(set(tool_names))
+
+        httpd = HTTPServer(("127.0.0.1", 0), DarjaRequestHandler)
+        port = httpd.server_address[1]
+        th = threading.Thread(target=httpd.serve_forever, daemon=True)
+        th.start()
+        try:
+            def post_json(route: str, payload: dict) -> dict:
+                req = urllib.request.Request(
+                    f"http://127.0.0.1:{port}{route}",
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    return json.loads(resp.read().decode("utf-8"))
+
+            ner_r = post_json("/api/ner", {"text": "كريم 0661234567 باب الوادي", "redact": True})
+            assert "0661234567" not in ner_r["redacted_text"]
+            em_r = post_json("/api/emotion", {"text": "فرحان بزاف اليوم 🎉"})
+            assert em_r["emotion"] == "JOY"
+            cs_r = post_json("/api/codeswitch", {"text": "salam khouya svp livrer"})
+            assert cs_r["is_code_switched"] is True
+            phx_r = post_json("/api/phonetic", {"text": "بزاف", "other": "bezzaf"})
+            assert phx_r["similarity"] >= 0.85
+            az_r = post_json("/api/to-arabizi", {"text": "ان شاء الله خير"})
+            assert "nchallah" in az_r["arabizi"].lower()
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
 
 
 

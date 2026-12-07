@@ -14,6 +14,7 @@ from .quantities import (
     extract_product_attributes,
 )
 from .communes import extract_communes
+from .phonetic import darja_phonetic_key, darja_similarity
 
 
 _DATA_DIR = Path(__file__).parent / 'data'
@@ -188,7 +189,7 @@ _DELIVERY_MODE_PATTERNS = [
 ]
 
 _PHONE_PATTERN = re.compile(
-    r'(?:^|\s|[^\w\u0600-\u06FF])((?:\+213|00213|0)\s*(?:[5-7](?:[\s.-]?\d){8}|(?:2[0-9]|3[0-9]|4[0-9])(?:[\s.-]?\d){6}))(?=$|\s|[^\w\u0600-\u06FF])'
+    r'(?:^|\s|[^\w\u0600-\u06FF]|[،؛؟])((?:\+213|00213|0)\s*(?:[5-7](?:[\s.-]?\d){8}|(?:2[0-9]|3[0-9]|4[0-9])(?:[\s.-]?\d){6}))(?=$|\s|[^\w\u0600-\u06FF]|[،؛؟])'
 )
 
 _DARJA_MILLIONS_WORDS: Dict[str, float] = {
@@ -225,6 +226,18 @@ _COMPOUND_PRICE_PATTERN = re.compile(
 
 _PRICE_DORO_NUMERIC_PATTERN = re.compile(r'(?:^|\s|[^\w\u0600-\u06FF])(\d+(?:[.,]\d+)?)\s*(?:دورو|doro|doros)(?=$|\s|[^\w\u0600-\u06FF])', re.IGNORECASE)
 _PRICE_NUMERIC_PATTERN = re.compile(r'(?:^|\s|[^\w\u0600-\u06FF])(\d+(?:[.,]\d+)?)\s*(da|dzd|دج|دينار|الف|ألف|alf)(?:\s+(da|dzd|دج|دينار))?(?=$|\s|[^\w\u0600-\u06FF])', re.IGNORECASE)
+_COMPOUND_MILLIARD_PATTERN = re.compile(
+    rf'(?:^|\s|[^\w\u0600-\u06FF])'
+    rf'(\d+(?:[.,]\d+)?|{_MILLIONS_MATCH_WORDS})?\s*(?:ملاير|مليار|melyar|mlyar|mlayer|milliard|milliards)'
+    rf'\s*(?:و|\+|et|w)\s*'
+    rf'(\d+(?:[.,]\d+)?|{_THOUSANDS_MATCH_WORDS}|{_MILLIONS_MATCH_WORDS})?\s*(?:ملاين|ملايين|مليون|mlyon|melyon|melyoun|mlayen|mlayin)'
+    rf'(?=$|\s|[^\w\u0600-\u06FF])',
+    re.IGNORECASE,
+)
+_DYNAMIC_MILLIARDS_PATTERN = re.compile(
+    rf'(?:^|\s|[^\w\u0600-\u06FF])(\d+(?:[.,]\d+)?|{_MILLIONS_MATCH_WORDS})?\s*(?:ملاير|مليار|melyar|mlyar|mlayer|milliard|milliards)(?=$|\s|[^\w\u0600-\u06FF])',
+    re.IGNORECASE,
+)
 _DYNAMIC_MILLIONS_PATTERN = re.compile(r'(?:^|\s|[^\w\u0600-\u06FF])(\d+(?:[.,]\d+)?)\s*(?:ملاين|ملايين|مليون|mlyon|melyon|melyoun|mlayen|mlayin|mlayoun)(?=$|\s|[^\w\u0600-\u06FF])', re.IGNORECASE)
 _DARJA_AMOUNTS = [
     (re.compile(r'(?:^|\s|[^\w\u0600-\u06FF])(عشرين\s*دورو|20\s*doro)(?=$|\s|[^\w\u0600-\u06FF])', re.IGNORECASE), 100.0),
@@ -366,11 +379,11 @@ def _extract_wilayas(text: str, wilayas: List[Dict[str, Any]]) -> List[WilayaEnt
                 continue
             target_text = raw_lower if com_lower in raw_lower else raw_norm
             target_com = com_lower if com_lower in raw_lower else com_norm
-            if len(target_com) >= 4:
+            if len(target_com) >= 4 and not re.search(r'[a-zA-Z]', target_com):
                 matched = True
             else:
                 escaped = re.escape(target_com)
-                reg = re.compile(rf'(^|\s|[.,!?;:()]){escaped}($|\s|[.,!?;:()])', re.IGNORECASE)
+                reg = re.compile(rf'(^|\s|[.,!?;:()،؛؟]){escaped}($|\s|[.,!?;:()،؛؟])', re.IGNORECASE)
                 matched = bool(reg.search(target_text))
 
             if matched:
@@ -384,6 +397,64 @@ def _extract_wilayas(text: str, wilayas: List[Dict[str, Any]]) -> List[WilayaEnt
                     commune=com,
                 ))
                 break
+
+    # 5. DarjaPhonex fuzzy fallback for noisy Latin/Arabizi city or commune typos (e.g. 'babl ouad')
+    if not results:
+        toks = [t for t in re.findall(r"[a-zA-Z\u0600-\u06FF']+", text) if len(t) >= 2]
+        skip_toks = {
+            'livraison', 'tawsil', 'commande', 'produit', 'service', 'bonjour', 'salam', 'khouya', 'merci',
+            'wilaya', 'algerie', 'melyon', 'mlyon', 'mlayen', 'melyar', 'milliard', 'doro',
+            'توصيل', 'مليون', 'مليار', 'ملاين', 'ملاير', 'ملايين', 'دورو', 'دينار', 'سنتيم',
+            'سلام', 'مرحبا', 'خويا', 'شكرا', 'شقة', 'فيلا', 'سكن',
+        }
+        cands: List[str] = []
+        for i in range(len(toks)):
+            if re.search(r'[a-zA-Z]', toks[i]) and toks[i].lower() not in skip_toks and len(toks[i]) >= 5:
+                cands.append(toks[i])
+            if i + 1 < len(toks):
+                bi = f"{toks[i]} {toks[i + 1]}"
+                if re.search(r'[a-zA-Z]', bi) and toks[i].lower() not in skip_toks and len(bi) >= 7:
+                    cands.append(bi)
+            if i + 2 < len(toks):
+                tri = f"{toks[i]} {toks[i + 1]} {toks[i + 2]}"
+                if re.search(r'[a-zA-Z]', tri) and toks[i].lower() not in skip_toks and len(tri) >= 9:
+                    cands.append(tri)
+
+        best_hit: Optional[tuple[float, Dict[str, Any], Optional[str], str]] = None
+        for cand_str in cands:
+            c_key = darja_phonetic_key(cand_str, join_tokens=True, strip_articles=True)
+            if not c_key or len(c_key) < 3:
+                continue
+            min_sim = 0.76 if ' ' in cand_str else 0.88
+            for w in wilayas:
+                for nm in [w['name_fr']] + list(w.get('aliases', [])):
+                    if not nm or not re.search(r'[a-zA-Z]', nm) or len(nm) < 5:
+                        continue
+                    nk = darja_phonetic_key(nm, join_tokens=True, strip_articles=True)
+                    if not nk or nk[0] != c_key[0] or abs(len(nk) - len(c_key)) > 2:
+                        continue
+                    sim = darja_similarity(cand_str, nm)
+                    if sim >= min_sim and (best_hit is None or sim > best_hit[0]):
+                        best_hit = (sim, w, None, cand_str)
+                for com in w.get('communes_fr_sample', []):
+                    if not com or len(com) < 5:
+                        continue
+                    ck = darja_phonetic_key(com, join_tokens=True, strip_articles=True)
+                    if not ck or ck[0] != c_key[0] or abs(len(ck) - len(c_key)) > 2:
+                        continue
+                    sim = darja_similarity(cand_str, com)
+                    if sim >= min_sim and (best_hit is None or sim > best_hit[0]):
+                        best_hit = (sim, w, com, cand_str)
+        if best_hit is not None:
+            _, w, com, matched_txt = best_hit
+            results.append(WilayaEntity(
+                code=w['code'],
+                code_str=w['code_str'],
+                name_ar=w['name_ar'],
+                name_fr=w['name_fr'],
+                matched_text=matched_txt,
+                commune=com,
+            ))
 
     return results
 
@@ -446,6 +517,37 @@ def _extract_prices(text: str) -> List[PriceEntity]:
             currency='DZD',
         ))
 
+        start, end = match.start(), match.end()
+        masked_text = masked_text[:start] + (' ' * (end - start)) + masked_text[end:]
+
+    # 1b. Match compound milliards + millions (e.g. "2 مليار و 500 مليون" = 25,000,000 DZD)
+    for match in _COMPOUND_MILLIARD_PATTERN.finditer(masked_text):
+        raw_b = match.group(1)
+        raw_m = match.group(2)
+        if not raw_b:
+            b_val = 1.0
+        else:
+            bk = raw_b.lower()
+            b_val = _DARJA_MILLIONS_WORDS.get(bk, float(bk.replace(',', '.')) if bk.replace(',', '.').replace('.', '', 1).isdigit() else 1.0)
+        if not raw_m:
+            m_val = 0.0
+        else:
+            mk = raw_m.lower()
+            m_val = _DARJA_THOUSANDS_WORDS.get(mk, _DARJA_MILLIONS_WORDS.get(mk, float(mk.replace(',', '.')) if mk.replace(',', '.').replace('.', '', 1).isdigit() else 0.0))
+        total_dzd = (b_val * 10_000_000.0) + (m_val * 10_000.0)
+        results.append(PriceEntity(raw=match.group(0).strip(), amount=total_dzd, currency='DZD'))
+        start, end = match.start(), match.end()
+        masked_text = masked_text[:start] + (' ' * (end - start)) + masked_text[end:]
+
+    # 1c. Match dynamic colloquial milliards (e.g. "2.1 مليار" = 21,000,000 DZD)
+    for match in _DYNAMIC_MILLIARDS_PATTERN.finditer(masked_text):
+        raw_b = match.group(1)
+        if not raw_b:
+            b_val = 1.0
+        else:
+            bk = raw_b.lower()
+            b_val = _DARJA_MILLIONS_WORDS.get(bk, float(bk.replace(',', '.')) if bk.replace(',', '.').replace('.', '', 1).isdigit() else 1.0)
+        results.append(PriceEntity(raw=match.group(0).strip(), amount=b_val * 10_000_000.0, currency='DZD'))
         start, end = match.start(), match.end()
         masked_text = masked_text[:start] + (' ' * (end - start)) + masked_text[end:]
 

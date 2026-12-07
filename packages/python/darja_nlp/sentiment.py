@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional, Tuple
 
+from .arabizi import arabizi_to_arabic
 from .stopwords import tokenize
 
 
@@ -28,7 +29,16 @@ _RE_ELONG = re.compile(r'(.)\1{2,}')
 _RE_ML_TOK = re.compile(r'[a-zA-Z0-9\u0621-\u064A\u0671-\u06D3]+|[\U0001F300-\U0001FAFF\u2600-\u27BF]+')
 _RE_ML_TOK_V3 = re.compile(r'[a-zA-Z0-9\u0621-\u064A\u0671-\u06D3]+|[\U0001F300-\U0001FAFF\u2600-\u27BF]')
 _RE_HAS_LETTER = re.compile(r'[a-zA-Z\u0621-\u064A\u0671-\u06D3]')
-_ML_NEG_MARKERS = {'ماشي', 'مشي', 'مو', 'لا', 'ماكاش', 'مكاش', 'machi', 'mechi', 'makach', 'pas', 'non', 'jamais', 'sans'}
+_RE_LATIN_ANY = re.compile(r'[a-zA-Z]')
+_ML_NEG_MARKERS = {'ما', 'مش', 'ماشي', 'مشي', 'مو', 'موش', 'ماش', 'لا', 'ماكاش', 'مكاش', 'والو', 'غير', 'بدون', 'بلا', 'لم', 'لن', 'ma', 'machi', 'mechi', 'mchi', 'makach', 'pas', 'non', 'jamais', 'rien', 'sans', 'wala', 'walou', 'walo'}
+_EMO_GROUPS: Dict[str, str] = {
+    '😂': 'emo:laugh', '🤣': 'emo:laugh', '😆': 'emo:laugh', '😁': 'emo:pos', '😊': 'emo:pos',
+    '😍': 'emo:love', '❤️': 'emo:love', '♥': 'emo:love', '💕': 'emo:love', '💖': 'emo:love', '💘': 'emo:love',
+    '🌹': 'emo:pos', '👏': 'emo:pos', '👍': 'emo:pos', '🔥': 'emo:pos', '🎉': 'emo:pos', '💯': 'emo:pos',
+    '😔': 'emo:sad', '😞': 'emo:sad', '😢': 'emo:sad', '😭': 'emo:sad', '💔': 'emo:sad',
+    '😡': 'emo:angry', '🤬': 'emo:angry', '👎': 'emo:neg', '😒': 'emo:neg', '🙄': 'emo:neg', '🤮': 'emo:neg',
+    '😱': 'emo:fear', '😨': 'emo:fear', '😰': 'emo:fear', '😲': 'emo:surprise', '😮': 'emo:surprise',
+}
 _CONTRAST_MARKERS = {'بصح', 'لكن', 'غير', 'bessah', 'bsah', 'mais', 'malgre'}
 
 SentimentLabel = Literal['POSITIVE', 'NEGATIVE', 'NEUTRAL', 'MIXED']
@@ -179,7 +189,7 @@ def _determine_label(
     return 'NEUTRAL'
 
 
-def _extract_ml_features_v3(text: str) -> Dict[str, float]:
+def _extract_ml_features_v3(text: str, use_v4: bool = False) -> Dict[str, float]:
     t = _RE_URL.sub(' ', text.lower())
     t = _RE_TASH.sub('', t)
     t = _RE_ALEF.sub('\u0627', t).replace('\u0629', '\u0647').replace('\u0649', '\u064A')
@@ -193,6 +203,8 @@ def _extract_ml_features_v3(text: str) -> Dict[str, float]:
     n = len(toks)
     for i, tok in enumerate(toks):
         add_feat(tok, 1.0)
+        if use_v4 and tok in _EMO_GROUPS:
+            add_feat(_EMO_GROUPS[tok], 1.2)
         if i > 0 and toks[i - 1] in _ML_NEG_MARKERS:
             add_feat(f'neg:{tok}', 1.0)
         if i > 1 and toks[i - 2] in _ML_NEG_MARKERS:
@@ -204,6 +216,16 @@ def _extract_ml_features_v3(text: str) -> Dict[str, float]:
 
     for i in range(n - 1):
         add_feat(f'{toks[i]}_{toks[i + 1]}', 1.0)
+
+    if use_v4 and _RE_LATIN_ANY.search(t):
+        ar_txt = _RE_URL.sub(' ', arabizi_to_arabic(text).lower())
+        ar_txt = _RE_ALEF.sub('\u0627', _RE_TASH.sub('', ar_txt)).replace('\u0629', '\u0647').replace('\u0649', '\u064A')
+        ar_toks = [x for x in _RE_ML_TOK_V3.findall(ar_txt) if any('\u0600' <= c <= '\u06FF' for c in x)]
+        for i, atok in enumerate(ar_toks):
+            if atok not in feats:
+                add_feat(atok, 0.65)
+            if i > 0 and ar_toks[i - 1] in _ML_NEG_MARKERS:
+                add_feat(f'neg:{atok}', 0.65)
 
     for w in toks:
         if not _RE_HAS_LETTER.search(w):
@@ -217,6 +239,9 @@ def _extract_ml_features_v3(text: str) -> Dict[str, float]:
             if lw >= 4:
                 for j in range(lp - 3):
                     add_feat(f'c4:{padded[j:j + 4]}', 0.7)
+            if use_v4 and lw >= 5:
+                for j in range(lp - 4):
+                    add_feat(f'c5:{padded[j:j + 5]}', 0.55)
     return feats
 
 
@@ -251,7 +276,8 @@ def _predict_ml_sentiment(text: str) -> Optional[Tuple[SentimentLabel, float, Di
     hits = 0
 
     if model.get('algorithm') == 'tfidf_logreg':
-        feat_counts = _extract_ml_features_v3(text)
+        is_v4 = str(model.get('version', '3.0')).startswith('4')
+        feat_counts = _extract_ml_features_v3(text, use_v4=is_v4)
         if not feat_counts:
             return None
         active: List[Tuple[List[float], float, str]] = []
@@ -271,7 +297,7 @@ def _predict_ml_sentiment(text: str) -> Optional[Tuple[SentimentLabel, float, Di
             scores[0] += float(w[0]) * x
             scores[1] += float(w[1]) * x
             scores[2] += float(w[2]) * x
-            if '_' not in f and not f.startswith(('c3:', 'c4:', 'neg:')):
+            if '_' not in f and not f.startswith(('c3:', 'c4:', 'c5:', 'neg:', 'emo:')):
                 if w[2] - w[0] > 0.8 and f not in matched_pos:
                     matched_pos.append(f)
                 elif w[0] - w[2] > 0.8 and f not in matched_neg:

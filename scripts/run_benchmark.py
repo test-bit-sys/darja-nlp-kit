@@ -57,6 +57,23 @@ def print_human_report(report: dict) -> None:
         dem = ns["inquiry_demotion"]
         print(f"  Inquiry != ORDER   : {dem['not_misclassified_as_order']}/{dem['total']} demoted correctly (no premature ORDER)")
 
+    if "v4_engines" in report:
+        v4 = report["v4_engines"]
+        ner = v4["ner_10_classes"]
+        em = v4["emotion_golden"]
+        print("\n=== [3.5/4] v4 Innovative Engines (NER, Emotion, CodeSwitch, DarjaPhonex) ===")
+        print(f"  10-Class NER & PII  : {ner['correct']}/{ner['total']} ({ner['accuracy']:.2%}) | labels={ner['distinct_labels_covered']}/10 | redact_pii={ner['pii_redaction_pass']}")
+        print(f"  10-Class Emotion    : {em['correct']}/{em['total']} ({em['accuracy']:.2%})")
+        if v4.get("dziribert_emotion_heldout"):
+            de = v4["dziribert_emotion_heldout"]
+            print(f"  Twifil Emotion Test : {de['correct']}/{de['total']} acc={de['accuracy']:.2%} macro_f1={de['macro_f1']:.4f}")
+        if v4.get("darja_blindspot_heldout"):
+            bs = v4["darja_blindspot_heldout"]
+            print(f"  Darja Blindspot Eval: {bs['correct']}/{bs['total']} acc={bs['accuracy']:.2%}")
+        print(f"  Bidirectional Arabz : {v4['arabizi_bidirectional']['correct']}/{v4['arabizi_bidirectional']['total']} ({v4['arabizi_bidirectional']['accuracy']:.2%})")
+        print(f"  CodeSwitch Profiler : {v4['codeswitch_profiler']['correct']}/{v4['codeswitch_profiler']['total']} ({v4['codeswitch_profiler']['accuracy']:.2%})")
+        print(f"  DarjaPhonex Match   : {v4['darja_phonex']['correct']}/{v4['darja_phonex']['total']} ({v4['darja_phonex']['accuracy']:.2%})")
+
     if "llm_comparison" in report:
         llm = report["llm_comparison"]
         print(f"\n=== [4/4] Live LLM vs Hybrid darja-nlp-kit ({llm.get('provider')}:{llm.get('model')}) ===")

@@ -2,12 +2,15 @@
  * Unified configurable NLP pipeline and convenience facade for Algerian Darja.
  */
 import { normalize } from './normalizer';
-import { arabiziToArabic } from './arabizi';
+import { arabiziToArabic, arabicToArabizi } from './arabizi';
 import { removeStopwords } from './stopwords';
 import { analyzeSentiment } from './sentiment';
+import { analyzeEmotion, EmotionResult } from './emotion';
 import { identifyIntent } from './intent';
 import { detectDialect } from './dialect';
+import { profileCodeSwitching, CodeSwitchProfile } from './codeswitch';
 import { extractEntities } from './entities';
+import { extractNer, redactPii, NerResult } from './ner';
 import { detectEscalation } from './escalation';
 import { detectProfanity, censorProfanity, ProfanityResult } from './profanity';
 import { detectCulturalReferences, detectFrancoDarja, FrancoDarjaMatch } from './cultural';
@@ -28,9 +31,12 @@ export type AnalysisTask =
   | 'arabizi'
   | 'clean'
   | 'sentiment'
+  | 'emotion'
   | 'intent'
   | 'dialect'
+  | 'codeswitch'
   | 'entities'
+  | 'ner'
   | 'escalation'
   | 'profanity'
   | 'cultural'
@@ -64,9 +70,12 @@ export interface AnalysisReport {
   arabic: string | null;
   cleaned: string | null;
   sentiment: SentimentResult | null;
+  emotion: EmotionResult | null;
   intent: IntentResult | null;
   dialect: DialectResult | null;
+  codeswitch: CodeSwitchProfile | null;
   entities: EntitiesResult | null;
+  ner: NerResult | null;
   escalation: EscalationResult | null;
   profanity: ProfanityResult | null;
   cultural: CulturalAnalysisResult | null;
@@ -79,9 +88,12 @@ const ALL_TASKS: AnalysisTask[] = [
   'arabizi',
   'clean',
   'sentiment',
+  'emotion',
   'intent',
   'dialect',
+  'codeswitch',
   'entities',
+  'ner',
   'escalation',
   'profanity',
   'cultural',
@@ -188,6 +200,14 @@ export class DarjaPipeline {
     });
   }
 
+  redact(text: string): string {
+    return redactPii(text);
+  }
+
+  toArabizi(text: string): string {
+    return arabicToArabizi(text);
+  }
+
   buildPrompt(text: string): string {
     const ctx = buildAgentContext(text, this.storeName);
     return formatAgentSystemPrompt(ctx);
@@ -219,9 +239,12 @@ export class DarjaPipeline {
             customNegative: hasNeg ? this.customNegative : undefined,
           })
         : null,
+      emotion: active.has('emotion') ? analyzeEmotion(text) : null,
       intent: active.has('intent') ? identifyIntent(text) : null,
       dialect: active.has('dialect') ? detectDialect(text) : null,
+      codeswitch: active.has('codeswitch') ? profileCodeSwitching(text) : null,
       entities: active.has('entities') ? extractEntities(text) : null,
+      ner: active.has('ner') ? extractNer(text) : null,
       escalation: active.has('escalation') ? detectEscalation(text) : null,
       profanity: active.has('profanity')
         ? detectProfanity(

@@ -68,6 +68,16 @@ def load_profanity_data() -> Dict[str, Any]:
         _profanity_data = json.load(f)
     return _profanity_data
 
+def _deobfuscate_token(tok: str) -> str:
+    """Strip inline obfuscation symbols (*, ., _, -) and map common leet chars for safety scan."""
+    t = re.sub(r'[\u064B-\u065F\u0670\u0640]', '', tok.lower())
+    # Strip separators inserted inside words (e.g. k.h.r.a, n*k, 9_a_7_b_a)
+    t = re.sub(r'(?<=[a-z0-9\u0600-\u06FF])[\*._\-!]+(?=[a-z0-9\u0600-\u06FF])', '', t)
+    t = t.replace('@', 'a').replace('$', 's')
+    t = re.sub(r'(.)\1{2,}', r'\1\1', t)
+    return t
+
+
 def _normalize_for_matching(text: str) -> str:
     """Normalize repeated letters and spaces for robust insult detection."""
     t = text.lower()
@@ -92,6 +102,7 @@ def detect_profanity(text: str, custom_terms: Optional[List[str]] = None) -> Pro
                 patterns.append((v, "custom", "medium", v, v.lower(), re.compile(rf'(?<!\w){escaped}(?!\w)', re.IGNORECASE)))
 
     matches: List[ProfanityMatch] = []
+    matched_spans: set[Tuple[int, int]] = set()
     censored = list(text)
 
     highest_severity: SeverityType = "none"
@@ -103,6 +114,7 @@ def detect_profanity(text: str, custom_terms: Optional[List[str]] = None) -> Pro
         for m in pattern.finditer(norm_text):
             start, end = m.span()
             matched_str = text[start:end] if end <= len(text) else var
+            matched_spans.add((start, end))
 
             matches.append(ProfanityMatch(
                 term=term_name,
@@ -118,6 +130,34 @@ def detect_profanity(text: str, custom_terms: Optional[List[str]] = None) -> Pro
 
             for i in range(start, min(end, len(censored))):
                 censored[i] = "*"
+
+    # Second pass: catch obfuscated/leet/elongated tokens while preserving exact source offsets
+    for tm in re.finditer(r'\S+', text):
+        t_start, t_end = tm.span()
+        if any(not (t_end <= ms or t_start >= me) for ms, me in matched_spans):
+            continue
+        raw_tok = tm.group(0)
+        deobf = _deobfuscate_token(raw_tok)
+        if not deobf or len(deobf) < 3:
+            continue
+        for term_name, category, severity, var, var_low, pattern in patterns:
+            if var_low not in deobf:
+                continue
+            if pattern.search(deobf):
+                matched_spans.add((t_start, t_end))
+                matches.append(ProfanityMatch(
+                    term=term_name,
+                    category=category,
+                    severity=severity,
+                    matched_text=raw_tok,
+                    start=t_start,
+                    end=t_end,
+                ))
+                if severity_order.get(severity, 0) > severity_order.get(highest_severity, 0):
+                    highest_severity = severity
+                for i in range(t_start, min(t_end, len(censored))):
+                    censored[i] = "*"
+                break
 
     is_profane = len(matches) > 0
     return ProfanityResult(

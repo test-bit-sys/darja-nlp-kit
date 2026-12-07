@@ -1,3 +1,7 @@
+import { arabiziToArabic } from './arabizi';
+import { normalize } from './normalizer';
+import { darjaSimilarity } from './phonetic';
+
 export type EscalationUrgency = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' | 'NONE';
 export type EscalationReason = 'ANGRY_CUSTOMER' | 'HUMAN_REQUESTED' | 'DISPUTE' | 'LEGAL_THREAT';
 
@@ -35,8 +39,32 @@ const DISPUTE_TRIGGERS = [
 
 const LEGAL_THREAT_TRIGGERS = [
   'نشكي بيكم', 'لابوليس', 'حماية المستهلك', 'العدالة', 'نديرلكم شكوى', 'محكمة',
-  'la police', 'protection du consommateur', 'plainte', 'tribunal',
+  'la police', 'lapolice', 'la poliss', 'police', 'protection du consommateur', 'plainte', 'tribunal',
+  'nchki bikom', 'nechki bikom', 'nderlkom chakwa', 'shakwa',
 ];
+
+const ESCALATION_FUZZY_TARGETS: Array<[EscalationReason, string]> = [
+  ['LEGAL_THREAT', 'لابوليس'],
+  ['LEGAL_THREAT', 'نشكي بيكم'],
+  ['LEGAL_THREAT', 'محكمة'],
+  ['ANGRY_CUSTOMER', 'سراقين'],
+  ['ANGRY_CUSTOMER', 'حشيتوهالي'],
+  ['ANGRY_CUSTOMER', 'ارناك'],
+  ['HUMAN_REQUESTED', 'المدير'],
+  ['HUMAN_REQUESTED', 'المسؤول'],
+  ['HUMAN_REQUESTED', 'عيطلي'],
+];
+
+function findTriggerMatches(triggers: string[], candidates: string[]): string[] {
+  const hits: string[] = [];
+  for (const t of triggers) {
+    const tl = normalize(t.toLowerCase());
+    if (candidates.some((c) => c.includes(tl) || c.includes(t.toLowerCase()))) {
+      hits.push(t);
+    }
+  }
+  return hits;
+}
 
 export function detectEscalation(text: string): EscalationResult {
   if (!text) {
@@ -50,9 +78,12 @@ export function detectEscalation(text: string): EscalationResult {
   }
 
   const lower = text.toLowerCase();
+  const normLow = normalize(lower);
+  const arConv = /[a-zA-Z]/.test(text) ? normalize(arabiziToArabic(text).toLowerCase()) : '';
+  const candidates = arConv ? [lower, normLow, arConv] : [lower, normLow];
 
   // 1. Legal / Police Threat (CRITICAL)
-  const legalMatches = LEGAL_THREAT_TRIGGERS.filter((t) => lower.includes(t.toLowerCase()));
+  const legalMatches = findTriggerMatches(LEGAL_THREAT_TRIGGERS, candidates);
   if (legalMatches.length > 0) {
     return {
       needsEscalation: true,
@@ -64,7 +95,7 @@ export function detectEscalation(text: string): EscalationResult {
   }
 
   // 2. Angry Customer / Severe Abuse (HIGH)
-  const angryMatches = ANGRY_CUSTOMER_TRIGGERS.filter((t) => lower.includes(t.toLowerCase()));
+  const angryMatches = findTriggerMatches(ANGRY_CUSTOMER_TRIGGERS, candidates);
   if (angryMatches.length > 0) {
     return {
       needsEscalation: true,
@@ -76,7 +107,7 @@ export function detectEscalation(text: string): EscalationResult {
   }
 
   // 3. Explicit Request for Human (HIGH / MEDIUM)
-  const humanMatches = HUMAN_REQUEST_TRIGGERS.filter((t) => lower.includes(t.toLowerCase()));
+  const humanMatches = findTriggerMatches(HUMAN_REQUEST_TRIGGERS, candidates);
   if (humanMatches.length > 0) {
     return {
       needsEscalation: true,
@@ -88,7 +119,7 @@ export function detectEscalation(text: string): EscalationResult {
   }
 
   // 4. Long-standing Dispute / No Response (MEDIUM)
-  const disputeMatches = DISPUTE_TRIGGERS.filter((t) => lower.includes(t.toLowerCase()));
+  const disputeMatches = findTriggerMatches(DISPUTE_TRIGGERS, candidates);
   if (disputeMatches.length > 0) {
     return {
       needsEscalation: true,
@@ -97,6 +128,28 @@ export function detectEscalation(text: string): EscalationResult {
       matchedTriggers: disputeMatches,
       guideline: '📦 نزاع بخصوص تأخر كبير أو عدم استجابة في الاستبدال. يحتاج مراجعة بشرية لحالة الطلبية وشركة التوصيل.',
     };
+  }
+
+  // 5. DarjaPhonex fuzzy fallback
+  const toks = text.match(/[a-zA-Z0-9\u0600-\u06FF']{4,}/g) || [];
+  const candsToks = [...toks];
+  for (let i = 0; i < toks.length - 1; i++) {
+    candsToks.push(`${toks[i]} ${toks[i + 1]}`);
+  }
+  for (const candTok of candsToks) {
+    for (const [reason, target] of ESCALATION_FUZZY_TARGETS) {
+      if (candTok.includes(' ') !== target.includes(' ')) continue;
+      if (darjaSimilarity(candTok, target) >= 0.86) {
+        const urgency: EscalationUrgency = reason === 'LEGAL_THREAT' ? 'CRITICAL' : 'HIGH';
+        return {
+          needsEscalation: true,
+          urgency,
+          reason,
+          matchedTriggers: [`${candTok}~${target}`],
+          guideline: '⚠️ تنبيه تصعيد مرصود عبر المطابقة الصوتية للدارجة؛ يُنصح بتدخل عون بشري.',
+        };
+      }
+    }
   }
 
   return {

@@ -16,8 +16,12 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as readline from 'readline';
 import { normalize } from './normalizer';
-import { arabiziToArabic } from './arabizi';
+import { arabiziToArabic, arabicToArabizi } from './arabizi';
 import { extractEntities } from './entities';
+import { extractNer, redactPii } from './ner';
+import { analyzeEmotion } from './emotion';
+import { profileCodeSwitching } from './codeswitch';
+import { darjaPhoneticKey, darjaSimilarity } from './phonetic';
 import { identifyIntent } from './intent';
 import { detectEscalation } from './escalation';
 import { analyzeSentiment } from './sentiment';
@@ -43,6 +47,11 @@ Commands:
   analyze <text>       Run complete end-to-end NLP analysis
   normalize <text>     Normalize Arabic/Arabizi Darja text
   arabizi <text>       Convert Arabizi text to Arabic script
+  to-arabizi <text>    Convert Arabic Darja text to Latin/Arabizi script
+  ner <text>           Extract structured 10-class Algerian entities & PII
+  emotion <text>       Classify 10-class Algerian Darja emotions
+  codeswitch <text>    Profile token-level multilingual code-switching
+  phonetic <text>      Compute DarjaPhonex phonetic key & cross-script similarity
   parse <text>         Extract Algerian entities (wilayas, communes, phones, prices, quantities)
   intent <text>        Identify customer business intent (ORDER, PRICE, DELIVERY, etc.)
   escalation <text>    Detect angry customers, legal threats, or human agent requests
@@ -84,10 +93,10 @@ function parseArgs(args: string[]) {
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (arg === '--json' || arg === '--vary') {
+    if (arg === '--json' || arg === '--vary' || arg === '--redact') {
       flags[arg.slice(2)] = true;
     } else if (
-      ['--port', '--host', '--store', '--mode', '--persona', '--script', '--strategy', '--mask', '--provider', '--model', '--api-key', '--base-url', '--client', '--out'].includes(arg) &&
+      ['--port', '--host', '--store', '--mode', '--persona', '--script', '--strategy', '--mask', '--provider', '--model', '--api-key', '--base-url', '--client', '--out', '--other'].includes(arg) &&
       i + 1 < args.length
     ) {
       flags[arg.slice(2)] = args[++i];
@@ -628,6 +637,72 @@ async function main() {
       const port = flags.port ? parseInt(String(flags.port), 10) : 8080;
       const host = typeof flags.host === 'string' ? flags.host : '0.0.0.0';
       startServer({ host, port });
+      break;
+    }
+
+    case 'to-arabizi': {
+      if (!text) { console.error('Error: Please provide Arabic Darja text.'); process.exit(1); }
+      const res = arabicToArabizi(text);
+      console.log(flags.json ? JSON.stringify({ input: text, arabizi: res }, null, 2) : res);
+      break;
+    }
+
+    case 'ner': {
+      if (!text) { console.error('Error: Please provide text.'); process.exit(1); }
+      const res = extractNer(text);
+      const payload: Record<string, any> = { ...res };
+      if (flags.redact) payload.redacted_text = redactPii(text);
+      if (flags.json) {
+        console.log(JSON.stringify(payload, null, 2));
+      } else if (flags.redact) {
+        console.log(payload.redacted_text);
+      } else {
+        console.log('=== Algerian Structured NER ===');
+        for (const ent of res.entities) {
+          console.log(`  [${ent.label}] ${ent.text} -> ${ent.value} (${ent.start}:${ent.end})`);
+        }
+      }
+      break;
+    }
+
+    case 'emotion': {
+      if (!text) { console.error('Error: Please provide text.'); process.exit(1); }
+      const res = analyzeEmotion(text);
+      if (flags.json) {
+        console.log(JSON.stringify(res, null, 2));
+      } else {
+        console.log(`Emotion: ${res.emotion} (${res.confidence.toFixed(2)}) | Hint: ${res.sentimentHint}`);
+        if (res.secondaryEmotion) console.log(`Secondary: ${res.secondaryEmotion}`);
+      }
+      break;
+    }
+
+    case 'codeswitch': {
+      if (!text) { console.error('Error: Please provide text.'); process.exit(1); }
+      const res = profileCodeSwitching(text);
+      if (flags.json) {
+        console.log(JSON.stringify(res, null, 2));
+      } else {
+        console.log(`Matrix: ${res.matrixLanguage} | Code-Switched: ${res.isCodeSwitched} | CSI: ${res.codeSwitchIndex.toFixed(2)}`);
+        console.log('Ratios:', res.languageRatios);
+      }
+      break;
+    }
+
+    case 'phonetic': {
+      if (!text) { console.error('Error: Please provide text.'); process.exit(1); }
+      const key = darjaPhoneticKey(text);
+      const out: Record<string, any> = { input: text, phonetic_key: key };
+      if (typeof flags.other === 'string') {
+        out.other = flags.other;
+        out.other_key = darjaPhoneticKey(flags.other);
+        out.similarity = darjaSimilarity(text, flags.other);
+      }
+      if (flags.json) {
+        console.log(JSON.stringify(out, null, 2));
+      } else {
+        console.log(`DarjaPhonex: ${key}` + (typeof flags.other === 'string' ? ` | sim(${flags.other})=${out.similarity.toFixed(4)}` : ''));
+      }
       break;
     }
 

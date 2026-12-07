@@ -1,7 +1,10 @@
 import { normalize } from './normalizer';
-import { arabiziToArabic } from './arabizi';
+import { arabiziToArabic, arabicToArabizi } from './arabizi';
 import { analyzeSentiment } from './sentiment';
+import { analyzeEmotion } from './emotion';
+import { profileCodeSwitching } from './codeswitch';
 import { extractEntities, getWilayaByCode } from './entities';
+import { extractNer, redactPii } from './ner';
 import { detectDialect } from './dialect';
 import { identifyIntent } from './intent';
 import { detectEscalation } from './escalation';
@@ -74,6 +77,18 @@ export interface AgentContext {
   fewShotExamples?: DialogueExample[];
   cultural?: CulturalAnalysisResult;
   society?: SocietyAnalysisResult;
+  emotion?: {
+    emotion: string;
+    confidence: number;
+    secondaryEmotion: string | null;
+    matchedCues: string[];
+  };
+  codeswitch?: {
+    matrixLanguage: string;
+    isCodeSwitched: boolean;
+    codeSwitchIndex: number;
+    languageRatios: Record<string, number>;
+  };
 }
 
 let _dialoguesCache: any[] | null = null;
@@ -236,12 +251,26 @@ export function buildAgentContext(message: string, storeName = 'Bazar El Djazair
     .filter((p) => p.amount !== null)
     .map((p) => convertAlgerianCurrency(p.raw))
     .filter((c) => !c.error);
+  const emotionRes = analyzeEmotion(rawMessage);
+  const codeswitchRes = profileCodeSwitching(rawMessage);
 
   return {
     storeName,
     rawMessage,
     arabicTransliterated: arabicTrans,
     normalized,
+    emotion: {
+      emotion: emotionRes.emotion,
+      confidence: emotionRes.confidence,
+      secondaryEmotion: emotionRes.secondaryEmotion,
+      matchedCues: emotionRes.matchedCues,
+    },
+    codeswitch: {
+      matrixLanguage: codeswitchRes.matrixLanguage,
+      isCodeSwitched: codeswitchRes.isCodeSwitched,
+      codeSwitchIndex: codeswitchRes.codeSwitchIndex,
+      languageRatios: codeswitchRes.languageRatios,
+    },
     intent: {
       intent: intent.intent,
       confidence: intent.confidence,
@@ -593,6 +622,64 @@ export function getOpenAiToolDefinitions(): Array<Record<string, unknown>> {
         },
       },
     },
+    {
+      type: 'function',
+      function: {
+        name: 'extract_algerian_ner',
+        description: 'Extract structured 10-class Algerian named entities (PERSON, LOCATION, ORGANIZATION, VEHICLE_PLATE, REAL_ESTATE, LAW_ARTICLE, POSTAL_ACCOUNT, PHONE, PRICE_DZD, QUANTITY) with character offsets and optional PII redaction.',
+        parameters: {
+          type: 'object',
+          properties: {
+            text: { type: 'string', description: 'Algerian Arabic, Arabizi, or French text.' },
+            redact_pii: { type: 'boolean', description: 'Return a PII-redacted version of the text (default false).' },
+          },
+          required: ['text'],
+        },
+      },
+    },
+    {
+      type: 'function',
+      function: {
+        name: 'analyze_emotion',
+        description: 'Classify Algerian Darja emotion across 10 Plutchik/Twifil categories (NEUTRAL, JOY, SADNESS, ANGER, OPTIMISM, LOVE, DISGUST, SURPRISE, FEAR, TRUST) plus confidence and cues.',
+        parameters: {
+          type: 'object',
+          properties: {
+            text: { type: 'string', description: 'Algerian Darja, Arabic, or Arabizi text.' },
+          },
+          required: ['text'],
+        },
+      },
+    },
+    {
+      type: 'function',
+      function: {
+        name: 'profile_code_switching',
+        description: 'Analyze token-level code-switching across Arabic Darja, Arabizi, French, English, and Tamazight, returning matrix language and Code-Switching Index (CSI).',
+        parameters: {
+          type: 'object',
+          properties: {
+            text: { type: 'string', description: 'Multilingual or code-switched Algerian message.' },
+          },
+          required: ['text'],
+        },
+      },
+    },
+    {
+      type: 'function',
+      function: {
+        name: 'transliterate_darja',
+        description: "Bidirectional Darja transliteration: convert Arabizi ('slm cv 9rib') to Arabic or convert Arabic Darja to Latin Arabizi.",
+        parameters: {
+          type: 'object',
+          properties: {
+            text: { type: 'string', description: 'Text to transliterate.' },
+            direction: { type: 'string', enum: ['arabizi_to_arabic', 'arabic_to_arabizi'], description: 'Conversion direction.' },
+          },
+          required: ['text'],
+        },
+      },
+    },
   ];
 }
 
@@ -752,6 +839,54 @@ export function executeAgentTool(name: string, args: Record<string, any> = {}): 
 
   if (name === 'resolve_algerian_commune') {
     return resolveAlgerianCommune(String(args.query || args.text || ''));
+  }
+
+  if (name === 'extract_algerian_ner') {
+    const txt = String(args.text || '');
+    const res = extractNer(txt);
+    const payload: Record<string, any> = {
+      text: res.text,
+      entities: res.entities,
+      by_type: res.byType,
+      counts: res.counts,
+    };
+    if (args.redact_pii || args.redact) payload.redacted_text = redactPii(txt);
+    return payload;
+  }
+
+  if (name === 'analyze_emotion') {
+    const em = analyzeEmotion(String(args.text || ''));
+    return {
+      emotion: em.emotion,
+      confidence: em.confidence,
+      scores: em.scores,
+      secondary_emotion: em.secondaryEmotion,
+      matched_cues: em.matchedCues,
+      sentiment_hint: em.sentimentHint,
+    };
+  }
+
+  if (name === 'profile_code_switching') {
+    const cs = profileCodeSwitching(String(args.text || ''));
+    return {
+      matrix_language: cs.matrixLanguage,
+      is_code_switched: cs.isCodeSwitched,
+      code_switch_index: cs.codeSwitchIndex,
+      language_counts: cs.languageCounts,
+      language_ratios: cs.languageRatios,
+      switch_points: cs.switchPoints,
+      tokens: cs.tokens,
+    };
+  }
+
+  if (name === 'transliterate_darja') {
+    const txt = String(args.text || '');
+    const direction = String(args.direction || 'arabizi_to_arabic').toLowerCase();
+    const output =
+      direction === 'arabic_to_arabizi' || direction === 'to_arabizi'
+        ? arabicToArabizi(txt)
+        : arabiziToArabic(txt);
+    return { input: txt, direction, output };
   }
 
   return { error: `Unknown darja-nlp tool: ${name}` };

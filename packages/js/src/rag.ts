@@ -5,6 +5,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { arabiziToArabic } from './arabizi';
 import { normalize } from './normalizer';
+import { darjaPhoneticKey } from './phonetic';
 
 export interface RAGDocument {
   docId: string;
@@ -23,6 +24,7 @@ export interface RAGHit {
   content: string;
   matchedTerms: string[];
   metadata: Record<string, any>;
+  snippet?: string;
 }
 
 const RE_TOK = /[a-zA-Z0-9\u0600-\u06FF']+/g;
@@ -80,6 +82,37 @@ function charNgrams(text: string, n = 3): Set<string> {
   return out;
 }
 
+function phoneticSet(toks: string[]): Set<string> {
+  const out = new Set<string>();
+  for (const t of toks) {
+    if (t.length >= 3) {
+      const k = darjaPhoneticKey(t, false, true);
+      if (k.length >= 2) out.add(k);
+    }
+  }
+  return out;
+}
+
+function bestSnippet(content: string, qToks: string[], maxLen = 220): string {
+  if (!content) return '';
+  const lines = content.split(/[\n.!؟]+/).map((s) => s.trim()).filter(Boolean);
+  if (lines.length === 0) return content.slice(0, maxLen);
+  const qSet = new Set(qToks);
+  let best = lines[0];
+  let bestOverlap = -1;
+  for (const ln of lines) {
+    let overlap = 0;
+    for (const lt of new Set(expandTokens(ln))) {
+      if (qSet.has(lt)) overlap++;
+    }
+    if (overlap > bestOverlap) {
+      bestOverlap = overlap;
+      best = ln;
+    }
+  }
+  return best.length <= maxLen ? best : `${best.slice(0, maxLen - 3)}...`;
+}
+
 export class DarjaRAG {
   private k1: number;
   private b: number;
@@ -87,7 +120,9 @@ export class DarjaRAG {
   private docTokens: string[][] = [];
   private docTf: Array<Map<string, number>> = [];
   private docNgrams: Array<Set<string>> = [];
+  private docPhonetic: Array<Set<string>> = [];
   private df: Map<string, number> = new Map();
+  private totalTokens = 0;
   private avgLen = 1;
   public loadedOptionalPacks = 0;
 
@@ -118,9 +153,11 @@ export class DarjaRAG {
     this.documents.push(doc);
     this.docTokens.push(toks);
     this.docTf.push(tf);
-    this.docNgrams.push(charNgrams(`${doc.title} ${keywords.join(' ')}`));
-    const totalLen = this.docTokens.reduce((acc, arr) => acc + arr.length, 0);
-    this.avgLen = Math.max(1, totalLen / this.docTokens.length);
+    const titleKw = `${doc.title} ${keywords.join(' ')}`;
+    this.docNgrams.push(charNgrams(titleKw));
+    this.docPhonetic.push(phoneticSet(expandTokens(titleKw)));
+    this.totalTokens += toks.length;
+    this.avgLen = Math.max(1, this.totalTokens / this.docTokens.length);
   }
 
   public addDocuments(docs: RAGDocument[]): void {
@@ -189,6 +226,7 @@ export class DarjaRAG {
     if (RE_LATIN.test(question)) {
       for (const ng of charNgrams(arabiziToArabic(question))) qNgrams.add(ng);
     }
+    const qPhon = phoneticSet(qToks);
 
     const nDocs = this.documents.length;
     const scored: Array<{ score: number; hit: RAGHit }> = [];
@@ -222,7 +260,15 @@ export class DarjaRAG {
         ngramSim = union > 0 ? inter / union : 0;
       }
 
-      const combined = bm25 + ngramSim * 3.5;
+      const dPh = this.docPhonetic[idx];
+      let phonSim = 0;
+      if (qPhon.size > 0 && dPh && dPh.size > 0) {
+        let pInter = 0;
+        for (const p of qPhon) if (dPh.has(p)) pInter++;
+        phonSim = pInter / qPhon.size;
+      }
+
+      const combined = bm25 + ngramSim * 3.5 + phonSim * 2.2;
       if (combined < minScore) continue;
 
       scored.push({
@@ -235,6 +281,7 @@ export class DarjaRAG {
           content: doc.content,
           matchedTerms: matched,
           metadata: doc.metadata || {},
+          snippet: bestSnippet(doc.content, qToks),
         },
       });
     }

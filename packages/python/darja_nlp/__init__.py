@@ -1,6 +1,33 @@
 """darja-nlp-kit: Zero-dependency NLP toolkit for Algerian Darja."""
 from .normalizer import normalize, NormalizeOptions
-from .arabizi import arabizi_to_arabic, ArabiziOptions
+from .arabizi import arabizi_to_arabic, arabic_to_arabizi, ArabiziOptions
+from .phonetic import (
+    darja_phonetic_key,
+    damerau_levenshtein,
+    darja_similarity,
+    fuzzy_match_term,
+    FuzzyMatch,
+)
+from .codeswitch import (
+    profile_code_switching,
+    CodeSwitchProfile,
+    TokenLanguageTag,
+    SwitchPoint,
+    LanguageTag,
+)
+from .emotion import (
+    analyze_emotion,
+    EmotionResult,
+    EmotionLabel,
+    EMOTION_CLASSES,
+)
+from .ner import (
+    extract_ner,
+    redact_pii,
+    NerEntity,
+    NerResult,
+    NerLabel,
+)
 from .stopwords import (
     tokenize,
     remove_stopwords,
@@ -141,7 +168,27 @@ __all__ = [
     'normalize',
     'NormalizeOptions',
     'arabizi_to_arabic',
+    'arabic_to_arabizi',
     'ArabiziOptions',
+    'darja_phonetic_key',
+    'damerau_levenshtein',
+    'darja_similarity',
+    'fuzzy_match_term',
+    'FuzzyMatch',
+    'profile_code_switching',
+    'CodeSwitchProfile',
+    'TokenLanguageTag',
+    'SwitchPoint',
+    'LanguageTag',
+    'analyze_emotion',
+    'EmotionResult',
+    'EmotionLabel',
+    'EMOTION_CLASSES',
+    'extract_ner',
+    'redact_pii',
+    'NerEntity',
+    'NerResult',
+    'NerLabel',
     'tokenize',
     'remove_stopwords',
     'is_stopword',
