@@ -202,47 +202,56 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
-      padding: 6px 0 18px;
-      margin-bottom: 6px;
+      padding: 14px 0 22px;
+      margin-bottom: 8px;
     }
 
     .hero-logo-wrap {
       position: relative;
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
 
     .hero-logo {
-      width: 68px;
-      height: 68px;
-      border-radius: 17px;
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
       object-fit: cover;
       border: 1px solid rgba(255, 255, 255, 0.14);
       box-shadow: 0 10px 26px rgba(16, 185, 129, 0.22);
     }
 
     .hero h1 {
-      font-size: clamp(1.75rem, 3.6vw, 2.45rem);
+      font-size: clamp(1.85rem, 3.8vw, 2.55rem);
       font-weight: 900;
       letter-spacing: -0.5px;
-      line-height: 1.2;
-      margin-bottom: 8px;
+      line-height: 1.25;
+      margin-bottom: 10px;
       background: linear-gradient(135deg, #ffffff 35%, #34d399 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
 
     .hero p {
-      max-width: 740px;
-      color: var(--text-muted);
-      font-size: 14.5px;
-      margin-bottom: 14px;
+      max-width: 760px;
+      color: var(--text-secondary);
+      font-size: 15px;
+      line-height: 1.75;
+      margin-bottom: 16px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 18px;
     }
 
     .stats-strip {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .stat-pill {
@@ -261,6 +270,66 @@
     .stat-pill strong {
       color: #34d399;
       font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* 15-Second Clarity Cards */
+    .clarity-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .clarity-card {
+      background: linear-gradient(160deg, var(--card-bg) 0%, #09101e 100%);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+
+    .clarity-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .clarity-card h3 {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .clarity-card p {
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--text-muted);
+    }
+
+    .pii-preview {
+      background: #070b13;
+      border: 1px dashed rgba(245, 158, 11, 0.45);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      color: #fde68a;
+      margin-top: 8px;
+      line-height: 1.65;
+    }
+
+    .cs-bar {
+      display: flex;
+      height: 8px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #070b13;
+      border: 1px solid var(--border);
+      margin: 8px 0 6px;
     }
 
     /* Panels / Views */
@@ -942,10 +1011,10 @@
       </a>
 
       <div class="nav-tabs" role="tablist">
-        <button class="nav-tab active" data-tab="analyzer" onclick="switchTab('analyzer')">المحلل الموحد</button>
+        <button class="nav-tab active" data-tab="analyzer" onclick="switchTab('analyzer')">المحلل المباشر</button>
         <button class="nav-tab" data-tab="chat" onclick="switchTab('chat')">المحادثة الذكية</button>
-        <button class="nav-tab" data-tab="classifier" onclick="switchTab('classifier')">استوديو المصنف</button>
-        <button class="nav-tab" data-tab="explorer" onclick="switchTab('explorer')">الولايات والبيانات</button>
+        <button class="nav-tab" data-tab="classifier" onclick="switchTab('classifier')">تدريب مصنف</button>
+        <button class="nav-tab" data-tab="explorer" onclick="switchTab('explorer')">الدليل، الولايات (69) والمساهمة</button>
       </div>
 
       <div class="nav-links">
@@ -962,43 +1031,63 @@
       <div class="hero-logo-wrap">
         <img src="logo.jpg?v=2" alt="darja-nlp-kit official logo" class="hero-logo">
       </div>
-      <h1>بيئة التجربة التفاعلية للدارجة الجزائرية</h1>
+      <h1>مكتبة الذكاء اللغوي الجزائري المفتوحة</h1>
       <p>
-        تشغيل مباشر في المتصفح بدون خوادم: نفس خوارزميات <span dir="ltr" style="unicode-bidi:isolate;">Python &amp; TypeScript</span> لتحليل المشاعر (TF-IDF + Darja v4)، استخراج الولايات الـ 69 والبلديات الـ 1,541، فهم الأسعار بالدارجة، الرد التلقائي، وتدريب المصنفات.
+        بنية برمجية متكاملة بالـ <span dir="ltr" style="unicode-bidi:isolate;">Python &amp; TypeScript</span> <strong>بدون أي اعتماديات خارجية</strong> — نفهم اليوم الدارجة والعربيزي والأمازيغية والولايات الـ 69 في أجزاء من الميلي ثانية، ونبني بيانات نظيفة لتدريب <strong>نماذج ذكاء اصطناعي جزائرية مستقلة</strong>.
       </p>
+      <div class="hero-actions">
+        <button class="btn btn-primary" onclick="switchTab('analyzer'); document.getElementById('textInput').focus();">جرّب الأداة الآن مباشرة</button>
+        <button class="btn btn-secondary" onclick="switchTab('explorer');">التثبيت السريع والمساهمة</button>
+        <a href="https://github.com/test-bit-sys/darja-nlp-kit" target="_blank" rel="noopener" class="btn btn-secondary" style="text-decoration:none;">المستودع على GitHub ⭐</a>
+      </div>
       <div class="stats-strip">
         <span class="stat-pill"><strong>69</strong> ولاية و <strong>1,541</strong> بلدية</span>
         <span class="stat-pill"><strong>56,933</strong> عينة تدريب حقيقية</span>
-        <span class="stat-pill"><strong>23,927</strong> ميزة ML مدمجة</span>
-        <span class="stat-pill"><strong>599</strong> مرجع KB حواري</span>
+        <span class="stat-pill"><strong>23,927</strong> ميزة ML</span>
+        <span class="stat-pill"><strong>10</strong> فئات NER + إخفاء PII</span>
         <span class="stat-pill"><strong>0</strong> اعتماديات خارجية</span>
       </div>
     </header>
 
-    <!-- TAB 1: UNIFIED ANALYZER (DarjaPipeline) -->
+    <!-- 15-Second Clarity Strip -->
+    <section class="clarity-grid" aria-label="ملخص المشروع في 15 ثانية">
+      <div class="clarity-card">
+        <span class="clarity-kicker" style="background:var(--crimson-soft); color:#fca5a5;">لماذا لا يكفي AI العام؟</span>
+        <h3>النماذج العالمية تدردش… لكنها تخطئ واقعك</h3>
+        <p>الـ AI العام يخلط الدارجة بالمغربية والمشرقية، يهلوس في الولايات الـ 69 وأسعار «دورو ومليون ومليار»، ويرسل أرقام الهواتف و<code>RIP/CCP</code> لخوادم خارجية بتكلفة عالية.</p>
+      </div>
+      <div class="clarity-card">
+        <span class="clarity-kicker" style="background:var(--primary-soft); color:#6ee7b7;">المرحلة 1 (متوفرة الآن)</span>
+        <h3>مكتبة فورية + 18 أداة للوكلاء</h3>
+        <p>مشاعر وعواطف (10 فئات)، استخراج الكيانات + إخفاء PII، التناوب اللغوي، تحويل العربيزي بالاتجاهين، بحث معرفي <code>RAG</code>، ودعم جاهز لـ CLI وREST API وMCP.</p>
+      </div>
+      <div class="clarity-card">
+        <span class="clarity-kicker" style="background:var(--blue-soft); color:#93c5fd;">المرحلة 2 (المجتمع والنماذج)</span>
+        <h3>بيانات مجتمع ← نماذج AI جزائرية</h3>
+        <p>نبني أولاً أضخم مكتبة وبيانات جزائرية منقّاة من المجتمع، لنُدرّب فوقها نماذج ذكاء اصطناعي جزائرية مفتوحة وخفيفة. <a href="javascript:void(0)" onclick="switchTab('explorer');" style="color:#34d399; font-weight:700;">كيف تساهم؟ &larr;</a></p>
+      </div>
+    </section>
+
+    <!-- TAB 1: UNIFIED ANALYZER (DarjaPipeline v4) -->
     <section id="tab-analyzer" class="tab-panel active">
       <div class="card">
         <div class="card-header">
-          <label for="textInput" style="font-weight:800; font-size:15px;">أدخل نصاً أو رسالة زبون جزائري (عربي / دارجة / أرابيزي / فرنسي):</label>
+          <label for="textInput" style="font-weight:800; font-size:15px;">جرّب تحليل أي رسالة بالدارجة أو العربيزي أو الفرنسية (تعمل في متصفحك بدون سيرفر):</label>
           <span class="mono" id="charCount" style="font-size:12px; color:var(--text-muted);">0 chars</span>
         </div>
 
         <textarea id="textInput" dir="auto" class="main-input" placeholder="اكتب جملة بالدارجة أو العربيزي لتحليلها فورياً...">hab nchri 2 hbat XL noir b 500 doro aflou yalidine baridimob 0661234567</textarea>
 
         <div class="samples-bar">
-          <span style="font-size:12px; color:var(--text-muted); font-weight:700; margin-left:4px;">نماذج واقعية:</span>
+          <span style="font-size:12px; color:var(--text-muted); font-weight:700; margin-left:4px;">أمثلة جاهزة:</span>
           <button class="sample-chip highlight-emerald" onclick="loadSample(0)">طلب شراء + أفلو 59 + دورو</button>
-          <button class="sample-chip" onclick="loadSample(1)">استفسار عن السعر والتوفر</button>
-          <button class="sample-chip" onclick="loadSample(2)">تقييم إيجابي + العلمة + جيزي</button>
-          <button class="sample-chip highlight-danger" onclick="loadSample(3)">تصعيد عاجل وشكوى</button>
-          <button class="sample-chip" onclick="loadSample(4)">لهجة وهران + دوزينة + بونتير</button>
-          <button class="sample-chip" onclick="loadSample(5)">أطباق وأمثال: رشتة وباب الواد</button>
-          <button class="sample-chip" onclick="loadSample(6)">ميمز وفرانكو-دارجة: ncommandi caba</button>
-          <button class="sample-chip highlight-emerald" onclick="loadSample(7)">تحية عفوية: wach ya khoy</button>
-          <button class="sample-chip highlight-danger" onclick="loadSample(8)">اختبار درع الشتائم</button>
-          <button class="sample-chip" onclick="loadSample(9)">ميمز جزائرية فيروسية</button>
-          <button class="sample-chip" onclick="loadSample(10)">مفاوضة DziriAlign KB</button>
-          <button class="sample-chip" onclick="loadSample(11)">إشادة ML v4: Thbliiii bravo souade</button>
+          <button class="sample-chip" onclick="loadSample(1)">شقة 2 مليار + لوحة 16 + إخفاء RIP</button>
+          <button class="sample-chip" onclick="loadSample(2)">فرحة ومشاعر إيجابية 🎉</button>
+          <button class="sample-chip" onclick="loadSample(3)">تناوب لغوي + أمازيغية (CodeSwitch)</button>
+          <button class="sample-chip highlight-danger" onclick="loadSample(4)">شكوى عاجلة + تصعيد بشري</button>
+          <button class="sample-chip highlight-danger" onclick="loadSample(5)">اختبار درع الشتائم المموّهة (n*k)</button>
+          <button class="sample-chip" onclick="loadSample(6)">ثقافة: رشتة وباب الواد</button>
+          <button class="sample-chip" onclick="loadSample(7)">استرجاع رد DziriAlign KB</button>
         </div>
 
         <div class="controls-row">
@@ -1025,34 +1114,28 @@
       <div id="escalationStatusBox"></div>
 
       <div class="results-grid">
-        <!-- 1. Intent -->
-        <div class="card">
-          <div class="card-header">
-            <div class="section-title">
-              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
-              تحليل نية الزبون (Intent Classification)
-            </div>
-            <span id="intentConfidence" style="font-size:12px; color:var(--text-muted); font-weight:700;">-</span>
-          </div>
-          <div style="margin-bottom:12px;">
-            <div id="intentBadge" class="intent-badge intent-order">ORDER</div>
-          </div>
-          <div style="font-size:12px; color:var(--text-muted);">المفاتيح اللغوية المرصودة:</div>
-          <div id="intentKeywords" class="pill-row"></div>
-        </div>
-
-        <!-- 2. Sentiment v2 -->
+        <!-- 1. Intent + Sentiment v4 + 10-Class Emotion -->
         <div class="card">
           <div class="card-header">
             <div class="section-title">
               <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-              تحليل المشاعر الهجين (Sentiment v4)
+              النية، المشاعر، والعاطفة (Intent &amp; Emotion)
             </div>
             <span id="sentimentMethodBadge" class="token-pill token-info">hybrid</span>
           </div>
-          <div class="sentiment-banner">
-            <div id="sentimentBadge" class="sentiment-badge badge-neutral">محايد</div>
-            <div id="sentimentScore" class="mono" style="font-size:20px; font-weight:800;">0.00</div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <div id="intentBadge" class="intent-badge intent-order">ORDER</div>
+            <span id="intentConfidence" style="font-size:12px; color:var(--text-muted); font-weight:700;">-</span>
+          </div>
+          <div id="intentKeywords" class="pill-row" style="margin-bottom:14px;"></div>
+
+          <div class="sentiment-banner" style="padding:10px 12px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <div id="sentimentBadge" class="sentiment-badge badge-neutral">محايد</div>
+              <span id="emotionBadge" class="token-pill" style="background:rgba(168,85,247,0.14); color:#d8b4fe; border:1px solid rgba(168,85,247,0.4);">NEUTRAL</span>
+            </div>
+            <div id="sentimentScore" class="mono" style="font-size:18px; font-weight:800;">0.00</div>
           </div>
           <div class="prob-bar-wrap">
             <div class="prob-bar-track">
@@ -1062,126 +1145,98 @@
             </div>
             <div class="prob-legend" id="probLegend" dir="ltr">POS 0% | NEU 100% | NEG 0%</div>
           </div>
-          <div style="font-size:12px; color:var(--text-muted);">المؤثرات والكلمات المرصودة:</div>
           <div id="tokensBox" class="pill-row"></div>
-          <div id="negationFlag" style="margin-top:10px; font-size:12px; color:var(--cyan); display:none;">
+          <div id="negationFlag" style="margin-top:8px; font-size:12px; color:var(--cyan); display:none;">
             تم رصد أسلوب نفي أو نفي مضاعف في العبارة
           </div>
         </div>
 
-        <!-- 3. Wilayas & Communes -->
+        <!-- 2. Code-Switching, Bidirectional Arabizi & DarjaPhonex -->
+        <div class="card">
+          <div class="card-header">
+            <div class="section-title">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+              التناوب اللغوي والعربيزي (CodeSwitch &amp; Phonex)
+            </div>
+            <span id="csMatrixBadge" class="token-pill token-info">ARABIC</span>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--text-muted);">
+            <span>مؤشر التناوب اللغوي (CSI): <strong id="csIndexText" class="mono" style="color:#fff;">0%</strong></span>
+            <span>مفتاح Phonex: <strong id="phonexBox" class="mono" style="color:#34d399;">-</strong></span>
+          </div>
+          <div id="csBarWrap" class="cs-bar"></div>
+          <div id="csLangPills" class="pill-row" style="margin-bottom:12px;"></div>
+
+          <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">تحويل العربيزي للعربية (Arabizi &rarr; Arabic):</div>
+          <div id="arabiziBox" dir="auto" class="code-box"></div>
+          <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">التحويل العكسي للعربيزي (Arabic &rarr; Arabizi):</div>
+          <div id="toArabiziBox" dir="ltr" class="code-box" style="margin-bottom:0; color:#93c5fd;"></div>
+        </div>
+
+        <!-- 3. Structured 10-Class NER, 69 Wilayas, Prices & PII Redaction -->
         <div class="card">
           <div class="card-header">
             <div class="section-title">
               <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-              الولايات الـ 69 والبلديات (Algeria-Geo)
+              الكيانات الجزائرية وإخفاء PII (69 ولاية وNER)
             </div>
           </div>
-          <div id="wilayasBox"></div>
-        </div>
 
-        <!-- 4. Quantities & Attributes -->
-        <div class="card">
-          <div class="card-header">
-            <div class="section-title">
-              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-              الكميات والمواصفات (Quantities & Attributes)
-            </div>
-          </div>
           <div style="margin-bottom:10px;">
-            <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">الكميات بالدارجة:</div>
-            <div id="quantitiesBox"></div>
+            <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:4px;">الولايات (69) والبلديات:</div>
+            <div id="wilayasBox"></div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+            <div>
+              <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:4px;">الأسعار (دورو / مليون / مليار) والدفع:</div>
+              <div id="pricesBox"></div>
+              <div id="paymentsBox" style="margin-top:4px;"></div>
+            </div>
+            <div>
+              <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:4px;">التوصيل، الهواتف والكميات:</div>
+              <div id="deliveriesBox"></div>
+              <div id="phonesBox" style="margin-top:4px;"></div>
+              <div id="quantitiesBox" style="margin-top:4px;"></div>
+              <div id="attributesBox" style="margin-top:4px;"></div>
+            </div>
           </div>
           <div>
-            <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">الألوان والمقاسات:</div>
-            <div id="attributesBox"></div>
+            <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:4px;">كيانات إضافية (لوحات الترقيم، العقار، البريد، المؤسسات):</div>
+            <div id="nerExtraBox" class="pill-row"></div>
           </div>
+          <div id="piiRedactedBox" dir="auto" class="pii-preview"></div>
         </div>
 
-        <!-- 5. Payments & Prices -->
-        <div class="card">
-          <div class="card-header">
-            <div class="section-title">
-              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-              طرق الدفع والأسعار بالدينار (دورو / ملايين)
-            </div>
-          </div>
-          <div style="margin-bottom:10px;">
-            <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">وسائل الدفع:</div>
-            <div id="paymentsBox"></div>
-          </div>
-          <div>
-            <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">المبالغ المحولة تلقائياً:</div>
-            <div id="pricesBox"></div>
-          </div>
-        </div>
-
-        <!-- 6. Deliveries & Telecom -->
-        <div class="card">
-          <div class="card-header">
-            <div class="section-title">
-              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-              التوصيل، المتعاملين، وروابط واتساب
-            </div>
-          </div>
-          <div style="margin-bottom:10px;">
-            <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">شركة ونمط التوصيل:</div>
-            <div id="deliveriesBox"></div>
-          </div>
-          <div>
-            <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">أرقام الهاتف:</div>
-            <div id="phonesBox"></div>
-          </div>
-        </div>
-
-        <!-- 7. Dialect -->
-        <div class="card">
-          <div class="card-header">
-            <div class="section-title">
-              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-              كشف اللهجة الجهوية (Regional Dialect)
-            </div>
-            <span id="dialectConfidence" style="font-size:12px; color:var(--text-muted); font-weight:700;">-</span>
-          </div>
-          <div style="margin-bottom:12px;">
-            <span id="dialectBadge" class="intent-badge intent-price">GENERAL_DARJA</span>
-          </div>
-          <div style="font-size:12px; color:var(--text-muted);">المؤشرات اللغوية الدقيقة:</div>
-          <div id="dialectMarkers" class="pill-row"></div>
-        </div>
-
-        <!-- 8. Culture, Memes & Franco-Darja -->
-        <div class="card">
-          <div class="card-header">
-            <div class="section-title">
-              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-              الثقافة، الميمز، والفرانكو-دارجة
-            </div>
-          </div>
-          <div id="culturalBox" style="display:flex; flex-direction:column; gap:7px;"></div>
-        </div>
-
-        <!-- 9. Arabizi + Moderation -->
+        <!-- 4. Dialect, Culture & Profanity Guard -->
         <div class="card">
           <div class="card-header">
             <div class="section-title">
               <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-              التطبيع، العربيزي، ودرع الشتائم
+              اللهجة الجهوية، الثقافة، ودرع الحماية
             </div>
+            <span id="dialectConfidence" style="font-size:12px; color:var(--text-muted); font-weight:700;">-</span>
           </div>
-          <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">التحويل للعربية (Arabizi to Arabic):</div>
-          <div id="arabiziBox" dir="auto" class="code-box"></div>
-          <div style="font-size:12px; color:var(--text-muted); margin-bottom:4px;">حالة سلامة المحتوى والمراجعة:</div>
-          <div id="profanityStatusBox" style="margin-bottom:8px;"></div>
-          <div id="censoredTextBox" dir="auto" class="code-box" style="margin-bottom:0; color:#fda4af;"></div>
+
+          <div style="margin-bottom:8px;">
+            <span id="dialectBadge" class="intent-badge intent-price">GENERAL_DARJA</span>
+          </div>
+          <div id="dialectMarkers" class="pill-row" style="margin-bottom:12px;"></div>
+
+          <div style="font-size:12px; color:var(--text-muted); margin-bottom:6px;">درع الشتائم ومكافحة التمويه (<span dir="ltr">n*k / k.h.r.a</span>):</div>
+          <div id="profanityStatusBox" style="margin-bottom:6px;"></div>
+          <div id="censoredTextBox" dir="auto" class="code-box" style="margin-bottom:12px; color:#fda4af;"></div>
+
+          <div style="font-size:12px; color:var(--text-muted); margin-bottom:6px;">الإشارات الثقافية، الأمثال، والفرانكو-دارجة:</div>
+          <div id="culturalBox" style="display:flex; flex-direction:column; gap:6px;"></div>
         </div>
 
-        <!-- 10. Dialogue & KB Engine -->
+        <!-- 5. Dialogue & KB Engine -->
         <div class="card full-span" style="border-color: rgba(16, 185, 129, 0.4); background: linear-gradient(135deg, rgba(6, 43, 31, 0.5), var(--card-bg));">
           <div class="card-header">
             <div class="section-title">
               <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-              محرك الردود بالدارجة + الاسترجاع من <span dir="ltr">DziriAlign</span> و<span dir="ltr">DziriEval</span>
+              محرك الرد التلقائي بالدارجة + الاسترجاع من <span dir="ltr">DziriAlign</span> و<span dir="ltr">DziriEval</span>
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
               <span id="dialogueScriptBadge" class="token-pill token-pos">script</span>
@@ -1192,7 +1247,7 @@
           <div id="dialogueReplyBox" dir="auto" style="background:#070b13; border:1px solid rgba(16,185,129,0.35); border-radius:12px; padding:14px 18px; font-size:16px; font-weight:700; color:#ecfdf5;"></div>
         </div>
 
-        <!-- 11. Developer Output & AI Agent Grounding Drawer -->
+        <!-- 6. Developer Output & AI Agent Grounding Drawer -->
         <div class="card full-span" style="border-color: rgba(59, 130, 246, 0.4);">
           <div class="card-header">
             <div class="section-title" style="color:#60a5fa;">
@@ -1332,43 +1387,85 @@
       </div>
     </section>
 
-    <!-- TAB 4: 69 WILAYAS EXPLORER & BENCHMARKS -->
+    <!-- TAB 4: QUICKSTART, BENCHMARKS, CONTRIBUTE & 69 WILAYAS -->
     <section id="tab-explorer" class="tab-panel">
       <div class="card">
         <div class="card-header">
           <div class="section-title">
-            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-            النتائج القياسية الفعلية على معيار 600 عينة جزائرية (eval_benchmark.json)
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            التثبيت السريع ودمج أدوات الوكلاء (Python &amp; TypeScript &amp; MCP)
           </div>
         </div>
-        <div class="metric-row" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
-          <div class="metric-box">
-            <div class="metric-val">70.83%</div>
-            <div class="metric-lbl">وضع ML الخالص (425/600)</div>
-          </div>
-          <div class="metric-box">
-            <div class="metric-val">68.00%</div>
-            <div class="metric-lbl">الوضع الهجين Hybrid (408/600)</div>
-          </div>
-          <div class="metric-box">
-            <div class="metric-val">85.56%</div>
-            <div class="metric-lbl">دقة ML على Algerian_sentiment</div>
-          </div>
-          <div class="metric-box">
-            <div class="metric-val">8,628 + 1,000</div>
-            <div class="metric-lbl">عينات SFT + أزواج DPO حقيقية</div>
-          </div>
-        </div>
-
-        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:12px;">
-          <pre class="pre-code" style="max-height:110px;"># Python
-pip install darja-nlp-kit
-darja-nlp analyze "salam kho hab nchri 2 hbat..."
-darja-nlp eval --mode ml</pre>
-          <pre class="pre-code" style="max-height:110px;"># Node.js / TypeScript
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:12px; margin-bottom:14px;">
+          <pre class="pre-code" style="max-height:145px;"># Python (Zero External Dependencies)
+pip install "git+https://github.com/test-bit-sys/darja-nlp-kit.git#subdirectory=packages/python"
+darja-nlp ner "السيد كريم رقم 0661234567" --redact
+darja-nlp mcp   # 18 OpenAI/MCP Tools Ready</pre>
+          <pre class="pre-code" style="max-height:145px;">// TypeScript / Node.js (Zero Dependencies)
 npm install @dz-open-suite/darja-nlp-kit
-npx darja-nlp eval --mode hybrid
-npx darja-nlp server --port 8080</pre>
+// API: extractNer(), analyzeEmotion(), profileCodeSwitching(),
+// darjaSimilarity(), arabicToArabizi(), redactPii()</pre>
+        </div>
+        <p style="font-size:13px; color:var(--text-muted); line-height:1.7;">
+          يمكن تشغيل الخادم المحلي بـ <code dir="ltr">darja-nlp server --port 8080</code> للاستخدام المباشر مع <strong>n8n وMake والويب</strong> عبر نقاط <code dir="ltr">/api/ner</code> و<code dir="ltr">/api/emotion</code> و<code dir="ltr">/api/codeswitch</code> و<code dir="ltr">/api/analyze</code>.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="section-title">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            المؤشرات القياسية الموثّقة للإصدار v4 (بيانات معزولة تماماً عن التدريب)
+          </div>
+        </div>
+        <div class="metric-row" style="grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));">
+          <div class="metric-box">
+            <div class="metric-val">83.70%</div>
+            <div class="metric-lbl">دقة المشاعر (Algerian_sentiment)</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-val">100.0%</div>
+            <div class="metric-lbl">RAG Recall@1 (30 استعلاماً)</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-val">91.69%</div>
+            <div class="metric-lbl">تصنيف النوايا (5-Fold CV)</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-val">10 / 10</div>
+            <div class="metric-lbl">فئات NER وإخفاء PII</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-val">75.83%</div>
+            <div class="metric-lbl">Sentiment ML (600 held-out)</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-val">62.50%</div>
+            <div class="metric-lbl">Blindspot عبر 6 أنماط دارجة</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="border-color: rgba(16, 185, 129, 0.35);">
+        <div class="card-header">
+          <div class="section-title">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            ساهم معنا في المرحلة الثانية (مكتبة المجتمع &rarr; نماذج AI جزائرية)
+          </div>
+        </div>
+        <div class="clarity-grid" style="margin-bottom:0;">
+          <div class="clarity-card">
+            <h3 style="color:#34d399;">1. مطوّرو Python / JS والذكاء الاصطناعي</h3>
+            <p>تحسين الخوارزميات، إضافة وحدات جديدة، أو اختبار ضبط النماذج مفتوحة الوزن على البيانات المنقّاة (`823K+` وثيقة محلية).</p>
+          </div>
+          <div class="clarity-card">
+            <h3 style="color:#60a5fa;">2. مساهمو اللهجات والبيانات (69 ولاية)</h3>
+            <p>أضف تعابير ولايتك ومرادفات العربيزي والأمازيغية، أو ساهم عبر منصة <code>darja-nlp crowd</code> لجمع عبارات موثقة ونظيفة.</p>
+          </div>
+          <div class="clarity-card">
+            <h3 style="color:#fbbf24;">3. أصحاب المشاريع والطلبة</h3>
+            <p>اختبر المكتبة على تعليقات متجرك أو البوت، وافتح Issue بأي مثال جديد يحتاج دعماً — ولا تنس نجمة ⭐ على GitHub!</p>
+          </div>
         </div>
       </div>
 
@@ -1391,7 +1488,7 @@ npx darja-nlp server --port 8080</pre>
   </div>
 
   <footer>
-    <p dir="ltr"><strong>darja-nlp-kit</strong> — Zero-Dependency Algerian Darja NLP Toolkit (Python &amp; TypeScript). Open Source under MIT License.</p>
+    <p dir="ltr"><strong>darja-nlp-kit v4</strong> — Zero-Dependency Algerian Darja Community Library (Python &amp; TypeScript). MIT License.</p>
     <p style="margin-top:6px;">
       <a href="https://github.com/test-bit-sys/darja-nlp-kit" target="_blank" rel="noopener">GitHub Repository</a>
       &middot;
@@ -1825,6 +1922,20 @@ npx darja-nlp server --port 8080</pre>
       const mStr = 'زوج|تلات|تلاتة|ربع|ربعة|خمس|خمسة|ست|ستة|سبع|سبعة|عشر|عشرة|zouj|zoudj|tlata|khamsa|3achra';
       const kStr = 'مية|ميتين|تلمية|ربعمية|خمسمية|mya|mitin|khamsmya|khamsin';
 
+      const compBilReg = /(?:^|\s|[^\w\u0600-\u06FF])(\d+(?:[.,]\d+)?|زوج|تلات|تلاتة|zouj|zoudj)?\s*(?:مليار|ملاير|melyar|mlyar|milliard)(?:\s*(?:و|\+|et|w)\s*(\d+(?:[.,]\d+)?|نص|نصف)?\s*(?:مليون|ملايين|ملاين|mlyon|melyon|melyoun)?)?(?=$|\s|[^\w\u0600-\u06FF])/gi;
+      let bm;
+      while ((bm = compBilReg.exec(maskedText)) !== null) {
+        const bRaw = (bm[1] || '1').toLowerCase();
+        const bVal = millionsMap[bRaw] ?? (parseFloat(bRaw.replace(',', '.')) || 1);
+        let extraMil = 0;
+        if (bm[2]) {
+          const mr = bm[2].toLowerCase();
+          extraMil = (mr === 'نص' || mr === 'نصف') ? 0.5 : (parseFloat(mr.replace(',', '.')) || 0);
+        }
+        prices.push({ raw: bm[0].trim(), amount: (bVal * 10000000) + (extraMil * 10000) });
+        maskedText = maskedText.slice(0, bm.index) + ' '.repeat(bm[0].length) + maskedText.slice(bm.index + bm[0].length);
+      }
+
       const compReg = new RegExp(`(?:^|\\s|[^\\w\\u0600-\\u06FF])(\\d+(?:[.,]\\d+)?|${mStr})?\\s*(?:ملاين|ملايين|مليون|mlyon|melyon|melyoun|mlayen|mlayin)\\s*(?:و|\\+|et|w)\\s*(\\d+(?:[.,]\\d+)?|${kStr})?\\s*(?:الف|ألف|alf)(?=$|\\s|[^\\w\\u0600-\\u06FF])`, 'gi');
       let compM;
       while ((compM = compReg.exec(text)) !== null) {
@@ -2128,12 +2239,15 @@ npx darja-nlp server --port 8080</pre>
       let highestSeverity = 'none';
       const severityOrder = { none: 0, low: 1, medium: 2, high: 3 };
 
+      const deobfMap = { '*': 'i', '@': 'a', '$': 's', '0': 'o', '1': 'i', '€': 'e' };
+      const allVariantKeys = new Set();
       for (const item of termsList) {
         const variants = [];
         if (item.ar) variants.push(item.ar);
         if (item.arabizi) variants.push(...item.arabizi);
         for (const v of variants) {
           if (!v) continue;
+          allVariantKeys.add(v.toLowerCase());
           const pattern = new RegExp(`(?<![\\w\\u0600-\\u06FF])${escapeRx(v)}(?![\\w\\u0600-\\u06FF])`, 'gi');
           let m;
           while ((m = pattern.exec(normText)) !== null) {
@@ -2141,6 +2255,23 @@ npx darja-nlp server --port 8080</pre>
             matches.push({ term: item.term || v, category: item.category, severity: item.severity, matchedText: text.slice(start, end) });
             if (severityOrder[item.severity] > severityOrder[highestSeverity]) highestSeverity = item.severity;
             for (let i = start; i < Math.min(end, censoredChars.length); i++) censoredChars[i] = '*';
+          }
+        }
+      }
+      // Second pass for obfuscated slurs like n*k or k.h.r.a
+      const tokenSpans = [...text.matchAll(/\S+/g)];
+      for (const tm of tokenSpans) {
+        const rawTok = tm[0];
+        if (!/[*._\-!@$]/.test(rawTok)) continue;
+        const cleaned = rawTok.toLowerCase().replace(/[._\-!]/g, '').split('').map(c => deobfMap[c] || c).join('').replace(/(.)\1+/g, '$1');
+        for (const item of termsList) {
+          const vs = [...(item.arabizi || []), ...(item.ar ? [item.ar] : [])];
+          if (vs.some(v => v && v.toLowerCase().replace(/(.)\1+/g, '$1') === cleaned)) {
+            const st = tm.index, en = st + rawTok.length;
+            matches.push({ term: item.term || cleaned, category: item.category, severity: item.severity, matchedText: rawTok });
+            if (severityOrder[item.severity] > severityOrder[highestSeverity]) highestSeverity = item.severity;
+            for (let i = st; i < Math.min(en, censoredChars.length); i++) censoredChars[i] = '*';
+            break;
           }
         }
       }
@@ -2187,23 +2318,143 @@ npx darja-nlp server --port 8080</pre>
       } catch {}
     }
 
+    // v4 Innovative Browser Engines (DarjaPhonex, Bidirectional Arabizi, Emotion, CodeSwitch, NER+PII)
+    const PHX_MAP = {
+      'أ':'','إ':'','آ':'','ا':'','ء':'','ؤ':'W','ئ':'Y','ى':'Y','ب':'B','پ':'P','ت':'T','ط':'T','ث':'T','ة':'',
+      'ج':'J','چ':'C','ح':'H','ه':'H','خ':'X','د':'D','ض':'D','ذ':'D','ظ':'D','ر':'R','ز':'Z','س':'S','ص':'S',
+      'ش':'C','ع':'3','غ':'G','ف':'F','ڤ':'F','ق':'Q','ك':'K','گ':'Q','ل':'L','م':'M','ن':'N','و':'W','ي':'Y',
+      '2':'','3':'3','5':'X','7':'H','8':'G','9':'Q',
+      a:'',e:'',i:'Y',o:'',u:'',y:'Y',h:'H',w:'W',b:'B',p:'B',c:'K',k:'K',q:'Q',g:'Q',d:'D',t:'T',f:'F',v:'F',j:'J',l:'L',m:'M',n:'N',r:'R',s:'S',x:'X',z:'Z'
+    };
+    function darjaPhoneticKey(text) {
+      if (!text) return '';
+      const toks = text.toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/(.)\1+/g, '$1').match(/[a-z0-9\u0600-\u06FF]+/g) || [];
+      return toks.slice(0, 6).map(tok => {
+        let s = tok.replace(/eau/g,'W').replace(/ch|sh/g,'C').replace(/kh/g,'X').replace(/gh/g,'G').replace(/dj/g,'J').replace(/ou|oo/g,'W');
+        return s.split('').map(c => PHX_MAP[c] ?? '').join('').replace(/(.)\1+/g, '$1');
+      }).filter(Boolean).join('-');
+    }
+
+    const AR_PHR_TO_AZ = [
+      ['إن شاء الله','nchallah'],['ان شاء الله','nchallah'],['ما شاء الله','machallah'],['الحمد لله','hamdoulah'],
+      ['يعطيكم الصحة','ya3tikom sa7a'],['يعطيك الصحة','ya3tik sa7a'],['السلام عليكم','salam alaykom'],
+      ['واش راكم','wach rakom'],['واش راك','wach rak'],['بارك الله فيك','baraka allah fik'],
+      ['بزاف','bezzaf'],['مليح','mli7'],['قداش','9dach'],['شحال','ch7al'],['خويا','khouya'],['سلام','salam'],['خير','khir']
+    ];
+    const AR_CH_AZ = {
+      'أ':'a','إ':'i','آ':'a','ا':'a','ء':'2','ب':'b','ت':'t','ث':'t','ج':'j','ح':'7','خ':'5','د':'d','ذ':'d',
+      'ر':'r','ز':'z','س':'s','ش':'ch','ص':'s','ض':'d','ط':'t','ظ':'d','ع':'3','غ':'gh','ف':'f','ق':'9','ك':'k',
+      'ل':'l','م':'m','ن':'n','ه':'h','ة':'a','و':'ou','ي':'i','ى':'a','ڤ':'g'
+    };
+    function arabicToArabizi(text) {
+      if (!text) return '';
+      let pre = text.replace(/[\u064B-\u065F\u0670\u0640]/g, '');
+      for (const [ar, az] of AR_PHR_TO_AZ) { if (pre.includes(ar)) pre = pre.split(ar).join(az); }
+      return pre.split(/(\s+)/).map(tok => {
+        if (!/[\u0600-\u06FF]/.test(tok)) return tok;
+        if (tok.startsWith('ال') && tok.length >= 4) return 'el' + tok.slice(2).split('').map(c => AR_CH_AZ[c] || c).join('');
+        return tok.split('').map(c => AR_CH_AZ[c] || c).join('');
+      }).join('');
+    }
+
+    const EMO_CUES_JS = {
+      JOY: ['فرحان','فرحانة','فرحتوني','مبروك','هايلة','هايل','هههه','farhan','mebrouk','hayla','😂','🤣','🎉'],
+      SADNESS: ['حزين','نبكي','تبكي','دموع','خسارة','مسكين','واجعني','7zin','khesara','😢','😭','😔','💔'],
+      ANGER: ['زعفان','مقلق','كرهت','حشومة','سرقة','سراقين','حقرة','حشيتوهالي','z3fan','kraht','ser9a','😡','🤬'],
+      OPTIMISM: ['ان شاء الله','nchallah','inchallah','آمين','امين','يرزقك','يسهل','يفرج','🤲'],
+      LOVE: ['نحبك','نحبكم','نموت عليك','يعيشك','ربي يحفظك','عجبني بزاف','n7ebek','nabghik','😍','❤️','💕'],
+      DISGUST: ['تفو','مقرف','خردة','مسخرة','تبهديلة','khorda','tfou','🤮'],
+      SURPRISE: ['غريبة','سبحان الله','واو','مصدوم','مانيش مصدق','waaaw','ghriba','😲','😮'],
+      FEAR: ['خايف','مرعوب','مخلوع','يستر','خطر','khayef','mkhlo3','😱','😨'],
+      TRUST: ['واثق','ثقة','مضمون','مصداقية','احترافية','ti9a','confiance','fiable']
+    };
+    function analyzeEmotion(text) {
+      if (!text || !text.trim()) return { emotion: 'NEUTRAL', color: '#94a3b8' };
+      const low = text.toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+      let best = 'NEUTRAL', bestScore = 0;
+      for (const [emo, cues] of Object.entries(EMO_CUES_JS)) {
+        let s = 0;
+        for (const c of cues) if (low.includes(c.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه'))) s++;
+        if (s > bestScore) { bestScore = s; best = emo; }
+      }
+      if (bestScore === 0) {
+        const sent = analyzeSentiment(text, sentimentMode);
+        if (sent.label === 'POSITIVE' && sent.score >= 0.45) best = 'JOY';
+        else if (sent.label === 'NEGATIVE' && sent.score <= -0.45) best = 'ANGER';
+      }
+      const colors = { JOY: '#34d399', LOVE: '#f472b6', OPTIMISM: '#38bdf8', TRUST: '#22d3ee', ANGER: '#f87171', SADNESS: '#93c5fd', FEAR: '#fbbf24', DISGUST: '#fb7185', SURPRISE: '#c084fc', NEUTRAL: '#94a3b8' };
+      return { emotion: best, color: colors[best] || '#94a3b8' };
+    }
+
+    const CS_FR = new Set(['bonjour','bonsoir','salut','merci','svp','stp','cv','livraison','livrer','prix','commande','produit','service','qualite','rapide','disponible','dispo','retour','client','adresse','telephone','colis','bureau','domicile','pour','avec','sans','dans','sur','mais','oui','non','super','parfait','alger','oran','constantine','annaba','setif','blida','bejaia','no','noir','blanc','taille']);
+    const CS_TAM = new Set(['azul','fellawen','tanemmirt','tanmirt','tamazight','agadir','akal','tizi','kabyle','chaoui']);
+    function profileCodeSwitching(text) {
+      const toks = text.match(/[\u2D30-\u2D7F]+|[a-zA-Z0-9\u0600-\u06FF']+/g) || [];
+      const counts = { ARABIC: 0, ARABIZI: 0, FRENCH: 0, TAMAZIGHT: 0 };
+      const pills = [];
+      let prevFam = null, switches = 0, langToks = 0;
+      for (const tok of toks) {
+        if (/^\d+$/.test(tok)) continue;
+        const low = tok.toLowerCase();
+        let fam = 'ARABIZI';
+        if (/[\u2D30-\u2D7F]/.test(tok) || CS_TAM.has(low)) fam = 'TAMAZIGHT';
+        else if (/[\u0600-\u06FF]/.test(tok)) fam = 'ARABIC';
+        else if (/[a-z][2356789]|[2356789][a-z]/i.test(low)) fam = 'ARABIZI';
+        else if (CS_FR.has(low)) fam = 'FRENCH';
+        counts[fam] = (counts[fam] || 0) + 1;
+        langToks++;
+        if (prevFam && prevFam !== fam) switches++;
+        prevFam = fam;
+        pills.push({ tok, fam });
+      }
+      const entries = Object.entries(counts).filter(([, c]) => c > 0).sort((a, b) => b[1] - a[1]);
+      const matrix = entries.length ? entries[0][0] : 'ARABIC';
+      const csi = langToks > 1 ? Math.round((switches / (langToks - 1)) * 100) : 0;
+      return { matrix, csi, counts, pills, total: langToks };
+    }
+
+    function extractNerAndRedact(text, ents) {
+      const extra = [];
+      let redacted = text;
+      const ripRx = /\b(00799999\d{12})\b/g;
+      let m;
+      while ((m = ripRx.exec(text)) !== null) {
+        extra.push({ label: 'POSTAL_ACCOUNT', value: 'RIP ' + m[1] });
+        redacted = redacted.split(m[1]).join('[POSTAL_ACCOUNT]');
+      }
+      const ccpRx = /\b(?:ccp|سي\s*سي\s*بي)\s*[:#-]?\s*(\d{5,12}(?:\s*(?:cle|clé|مفتاح)\s*\d{2})?)/gi;
+      while ((m = ccpRx.exec(text)) !== null) {
+        extra.push({ label: 'POSTAL_ACCOUNT', value: m[0].trim() });
+        redacted = redacted.split(m[0].trim()).join('[POSTAL_ACCOUNT]');
+      }
+      const plateRx = /\b(\d{4,6}[-\s]\d{2,3}[-\s](?:0[1-9]|[1-6][0-9]))\b/g;
+      while ((m = plateRx.exec(text)) !== null) {
+        extra.push({ label: 'VEHICLE_PLATE', value: m[1] });
+        redacted = redacted.split(m[1]).join('[VEHICLE_PLATE]');
+      }
+      const reRx = /(?:^|\s|[^\w\u0600-\u06FF])(F[1-6]|AADL|LPA|LPP|شقة|فيلا|أرضية|دوبلكس|ستوديو)(?=$|\s|[^\w\u0600-\u06FF])/gi;
+      while ((m = reRx.exec(text)) !== null) extra.push({ label: 'REAL_ESTATE', value: m[1] });
+      const lawRx = /(?:المادة|مادة|article)\s*\d+/gi;
+      while ((m = lawRx.exec(text)) !== null) extra.push({ label: 'LAW_ARTICLE', value: m[0] });
+      const orgRx = /(?:ل|ب|و)?(سوناطراك|موبيليس|جيزي|أوريدو|ياليدين|كاسنوس|صونلغاز|اتصالات الجزائر|بريد الجزائر|sonatrach|mobilis|djezzy|ooredoo|yalidine|cnas|casnos|anem)/gi;
+      while ((m = orgRx.exec(text)) !== null) extra.push({ label: 'ORGANIZATION', value: m[1] });
+      for (const ph of ents.phones || []) redacted = redacted.split(ph.raw).join('[PHONE]');
+      return { extra, redacted };
+    }
+
     // Analyzer Controller
     const inputArea = document.getElementById('textInput');
     const charCount = document.getElementById('charCount');
 
     const SAMPLES = [
       "hab nchri 2 hbat XL noir b 500 doro aflou yalidine baridimob 0661234567",
-      "بشحال هاذي خاوة السومة تاعها قداش؟ كاش جديد متوفر منها ولا خلاصت؟",
-      "السلعة هاااااايلة بزاااااف و الخدمة فور، يعطيك الصحة! توصيل للعلمة سطيف رقمي 0770112233 و نخلصك بـ baridimob",
-      "سراقين حشيتوهالي رجعولي دراهمي سلعة خردة وما رديتوش عليا ونشكي بيكم للعدالة ولابوليس!",
-      "شوالا راك باغي خوية غايا درك؟ حاب دوزينة مقاس 42 لعين الترك ولاية 31 بـ zr express للدار و نخلصك كاش",
+      "السيد كريم طلب شقة F3 بسعر 2 مليار و 500 مليون سيارة 12345-123-16 تابعة لموبيليس RIP 00799999001234567891 هاتف 0661234567",
+      "فرحان بزاف اليوم السلعة هايلة بزاف التوصيل للعلمة سطيف يعطيكم الصحة 🎉😍",
+      "Azul fellawen خويا saha service hayel svp livraison rapide l wahran",
+      "سراقين حشيتوهالي رجعولي دراهمي سلعة خردة وما رديتوش عليا ونشكي بيكم للعدالة ولابوليس! 😡",
+      "ya hmar n*k mok سلعة k.h.r.a بزاف",
       "طاح الحك وصاب غطاه، ابعثلي رشتة عاصمية لباب الواد و نخلصك كاش",
-      "rabi yhfdk hab ncommandi sabat caba mrigel l wahran",
-      "wach ya khoy",
-      "يا حمار ما تبعثليش سلعة خردة وناقصة",
-      "قالو فاك يا حشيشة و زوخ وطير و وان تو ثري فيفا لالجيري",
-      "Khoya, had sabat chhal mellekher? Ghali chwiya.",
-      "Thbliiii bravo souade"
+      "Khoya, had sabat chhal mellekher? Ghali chwiya."
     ];
 
     function loadSample(idx) {
@@ -2243,11 +2494,15 @@ npx darja-nlp server --port 8080</pre>
         : '<span class="empty-state">لا توجد مفاتيح نية صريحة</span>';
 
       const sent = analyzeSentiment(text, sentimentMode);
+      const emo = analyzeEmotion(text);
       const sBadge = document.getElementById('sentimentBadge');
       document.getElementById('sentimentScore').textContent = (sent.score >= 0 ? '+' : '') + sent.score.toFixed(2);
       document.getElementById('sentimentMethodBadge').textContent = sent.method;
       sBadge.className = 'sentiment-badge ' + (sent.label === 'POSITIVE' ? 'badge-positive' : sent.label === 'NEGATIVE' ? 'badge-negative' : sent.label === 'MIXED' ? 'badge-mixed' : 'badge-neutral');
       sBadge.textContent = { POSITIVE: 'إيجابي (POSITIVE)', NEGATIVE: 'سلبي (NEGATIVE)', MIXED: 'مختلط (MIXED)', NEUTRAL: 'محايد (NEUTRAL)' }[sent.label] || sent.label;
+      const emBadge = document.getElementById('emotionBadge');
+      emBadge.textContent = `العاطفة: ${emo.emotion}`;
+      emBadge.style.color = emo.color;
 
       const pPos = Math.round((sent.probabilities?.POSITIVE || 0) * 100);
       const pNeu = Math.round((sent.probabilities?.NEUTRAL || 0) * 100);
@@ -2264,7 +2519,22 @@ npx darja-nlp server --port 8080</pre>
       document.getElementById('tokensBox').innerHTML = tPills.length ? tPills.join('') : '<span class="empty-state">لا توجد كلمات مشاعر مباشرة</span>';
       document.getElementById('negationFlag').style.display = sent.negated ? 'block' : 'none';
 
+      // CodeSwitch & Bidirectional Arabizi & DarjaPhonex
+      const cs = profileCodeSwitching(text);
+      document.getElementById('csMatrixBadge').textContent = `Matrix: ${cs.matrix}`;
+      document.getElementById('csIndexText').textContent = `${cs.csi}%`;
+      document.getElementById('phonexBox').textContent = darjaPhoneticKey(text) || '-';
+      const csColors = { ARABIC: '#10b981', ARABIZI: '#3b82f6', FRENCH: '#f59e0b', TAMAZIGHT: '#a855f7' };
+      document.getElementById('csBarWrap').innerHTML = cs.total ? Object.entries(cs.counts).filter(([, c]) => c > 0).map(([k, c]) => `<div style="width:${Math.round((c / cs.total) * 100)}%; background:${csColors[k] || '#64748b'};" title="${k}: ${c}"></div>`).join('') : '';
+      document.getElementById('csLangPills').innerHTML = cs.pills.slice(0, 10).map(p => `<span class="token-pill" style="background:#070b13; border:1px solid ${csColors[p.fam]}; color:${csColors[p.fam]};">${escapeHtml(p.tok)} · ${p.fam}</span>`).join('') || '<span class="empty-state">-</span>';
+
+      const arabiziClean = arabiziToArabic(text);
+      document.getElementById('arabiziBox').textContent = arabiziClean || '-';
+      document.getElementById('toArabiziBox').textContent = arabicToArabizi(text) || '-';
+
+      // Entities + 10-Class NER + PII Redaction
       const entities = extractEntities(text);
+      const nerPlus = extractNerAndRedact(text, entities);
       document.getElementById('wilayasBox').innerHTML = entities.wilayas.length
         ? entities.wilayas.map(w => `<div class="entity-tag"><span class="entity-code">${escapeHtml(w.code_str || w.code)}</span><strong>${escapeHtml(w.name_ar)}</strong><span style="color:var(--text-muted); font-size:11px;">(${escapeHtml(w.name_fr)})</span>${w.era === 69 ? '<span class="era69-badge">جديدة 59-69</span>' : ''}${w.commune ? `<span class="commune-badge">بلدية ${escapeHtml(w.commune)}</span>` : ''}</div>`).join('')
         : '<span class="empty-state">لم يتم رصد ولايات أو بلديات في النص</span>';
@@ -2273,28 +2543,32 @@ npx darja-nlp server --port 8080</pre>
       const attrs = extractProductAttributes(text);
       document.getElementById('quantitiesBox').innerHTML = quantities.length
         ? quantities.map(q => `<span class="qty-tag">${escapeHtml(q.value)} ${escapeHtml(q.unit)} (${escapeHtml(q.raw)})</span>`).join('')
-        : '<span class="empty-state">لم ترصد كميات محددة</span>';
+        : '';
       document.getElementById('attributesBox').innerHTML = (attrs.colors.length || attrs.sizes.length)
         ? [...attrs.colors.map(c => `<span class="attr-tag">${escapeHtml(c)}</span>`), ...attrs.sizes.map(s => `<span class="attr-tag">مقاس ${escapeHtml(s)}</span>`)].join('')
-        : '<span class="empty-state">لا توجد ألوان أو مقاسات مرصودة</span>';
-
+        : '';
       document.getElementById('paymentsBox').innerHTML = entities.payments.length
         ? entities.payments.map(p => `<span class="payment-tag">${escapeHtml(p.label)}</span>`).join('')
-        : '<span class="empty-state">لم تحدد وسيلة دفع</span>';
+        : '';
       document.getElementById('pricesBox').innerHTML = entities.prices.length
         ? entities.prices.map(pr => `<span class="price-tag">${escapeHtml(pr.raw)} &rarr; ${pr.amount.toLocaleString()} دج</span>`).join('')
-        : '<span class="empty-state">لا توجد أسعار مرصودة</span>';
+        : '<span class="empty-state">لا توجد أسعار</span>';
 
       const delHtml = [
         ...(entities.deliveries || []).map(d => `<span class="carrier-tag">${escapeHtml(d.label)}</span>`),
         entities.deliveryMode ? `<span class="mode-tag">${escapeHtml(entities.deliveryMode)}</span>` : ''
       ].filter(Boolean);
-      document.getElementById('deliveriesBox').innerHTML = delHtml.length ? delHtml.join('') : '<span class="empty-state">لم تحدد شركة توصيل</span>';
-
+      document.getElementById('deliveriesBox').innerHTML = delHtml.length ? delHtml.join('') : '<span class="empty-state">لا توجد شركة توصيل</span>';
       document.getElementById('phonesBox').innerHTML = (entities.phones && entities.phones.length)
         ? entities.phones.map(ph => `<div class="phone-tag"><span class="mono">${escapeHtml(ph.normalized)}</span>${ph.operatorLabel ? `<span class="operator-tag ${ph.opClass}">${escapeHtml(ph.operatorLabel)}</span>` : ''}${ph.waUrl ? `<a href="${escapeHtml(ph.waUrl)}" target="_blank" rel="noopener" class="wa-btn">WhatsApp</a>` : ''}</div>`).join('')
-        : '<span class="empty-state">لا توجد أرقام هواتف</span>';
+        : '';
 
+      document.getElementById('nerExtraBox').innerHTML = nerPlus.extra.length
+        ? nerPlus.extra.map(x => `<span class="token-pill token-info">${escapeHtml(x.label)}: ${escapeHtml(x.value)}</span>`).join('')
+        : '<span class="empty-state">لا توجد لوحات ترقيم أو حسابات بريدية أو عقار</span>';
+      document.getElementById('piiRedactedBox').innerHTML = `<strong>معاينة إخفاء PII (<code>redactPii</code>):</strong><br>${escapeHtml(nerPlus.redacted)}`;
+
+      // Dialect, Profanity & Culture
       const dialect = detectDialect(text);
       const regNames = { WEST: 'الغرب الجزائري (WEST)', EAST: 'الشرق الجزائري (EAST)', CENTER: 'الوسط الجزائري (CENTER)', SOUTH: 'الجنوب الجزائري (SOUTH)', GENERAL_DARJA: 'دارجة جزائرية عامة (GENERAL)' };
       document.getElementById('dialectBadge').textContent = regNames[dialect.region] || dialect.region;
@@ -2318,10 +2592,8 @@ npx darja-nlp server --port 8080</pre>
             const c = catMeta[m.category] || catMeta.slang;
             return `<div style="${c.style} border-radius:9px; padding:7px 11px; font-size:12px;"><strong>${c.title}: ${escapeHtml(m.canonicalName)}</strong> <span style="opacity:0.88;">— ${escapeHtml(m.meaning)}</span></div>`;
           }).join('')
-        : '<span class="empty-state">لا توجد إشارات ثقافية أو ميمز أو فرانكو-دارجة في هذا النص</span>';
+        : '<span class="empty-state">لا توجد إشارات ثقافية أو ميمز في هذا النص</span>';
 
-      const arabiziClean = arabiziToArabic(text);
-      document.getElementById('arabiziBox').textContent = arabiziClean || '-';
       const profRes = detectProfanity(text);
       document.getElementById('profanityStatusBox').innerHTML = profRes.isProfane
         ? `<div style="background:var(--crimson-soft); border:1px solid var(--crimson); color:#fca5a5; border-radius:8px; padding:7px 12px; font-size:12px; font-weight:700;">رصد محتوى غير لائق (الخطورة: ${escapeHtml(profRes.severity.toUpperCase())}) — ${profRes.matches.length} كلمة</div>`
@@ -2337,6 +2609,9 @@ npx darja-nlp server --port 8080</pre>
       lastAnalyzeReport = {
         intent: intentRes,
         sentiment: sent,
+        emotion: emo.emotion,
+        codeswitch: { matrix_language: cs.matrix, csi_percent: cs.csi, counts: cs.counts },
+        phonex_key: darjaPhoneticKey(text),
         dialect,
         entities: {
           wilayas: entities.wilayas.map(w => ({ code: w.code, name_ar: w.name_ar, name_fr: w.name_fr, commune: w.commune })),
@@ -2345,6 +2620,8 @@ npx darja-nlp server --port 8080</pre>
           deliveries: entities.deliveries.map(d => d.company),
           delivery_mode: entities.deliveryMode,
           phones: entities.phones.map(p => ({ normalized: p.normalized, operator: p.operator, whatsapp_url: p.waUrl })),
+          ner_extra: nerPlus.extra,
+          redacted_pii: nerPlus.redacted,
           quantities,
           attributes: attrs
         },
@@ -2358,21 +2635,23 @@ npx darja-nlp server --port 8080</pre>
       const safeStr = JSON.stringify(text);
       document.getElementById('codeSnippetPre').textContent =
 `# Python (Zero-Dependency)
-from darja_nlp import DarjaPipeline, analyze
+from darja_nlp import DarjaPipeline, analyze, extract_ner, analyze_emotion, profile_code_switching
 report = analyze(${safeStr}, sentiment_mode="${sentimentMode}")
-print(report.intent.intent, report.entities.wilayas, report.reply.reply)
+ner = extract_ner(${safeStr})
+print(report.intent.intent, report.emotion.emotion, ner.counts)
 
 // TypeScript / Node.js (Zero-Dependency)
-import { analyze } from '@dz-open-suite/darja-nlp-kit';
+import { analyze, extractNer, analyzeEmotion } from '@dz-open-suite/darja-nlp-kit';
 const report = analyze(${safeStr}, { sentimentMode: '${sentimentMode}', persona: '${currentPersona}' });
-console.log(report.intent?.intent, report.entities?.wilayas, report.reply?.reply);`;
+console.log(report.intent?.intent, report.emotion?.emotion, extractNer(${safeStr}).counts);`;
 
       const wilayaName = entities.wilayas.length ? `${entities.wilayas[0].name_ar} (${entities.wilayas[0].code})` : 'غير محددة';
       const priceText = entities.prices.length ? `${entities.prices[0].amount.toLocaleString()} دج` : 'غير محدد';
       document.getElementById('agentPromptBox').textContent =
-`[سياق الزبون المستخرج عبر darja-nlp-kit]:
+`[سياق الزبون المستخرج عبر darja-nlp-kit v4]:
 - الرسالة: ${text}
-- النية: ${intentRes.intent} | اللهجة: ${dialect.region} | المشاعر: ${sent.label} (${sent.score.toFixed(2)})
+- النية: ${intentRes.intent} | العاطفة: ${emo.emotion} | التناوب: ${cs.matrix} (CSI ${cs.csi}%)
+- اللهجة: ${dialect.region} | المشاعر: ${sent.label} (${sent.score.toFixed(2)})
 - الولاية: ${wilayaName} | السعر: ${priceText}
 - التصعيد البشري: ${esc.needsEscalation ? esc.urgency + ' (' + esc.reason + ')' : 'لا'}
 [التعليمات]: التزم بهذه الحقائق وأجب بدارجة جزائرية عفوية دون هلوسة.`;
