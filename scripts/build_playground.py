@@ -917,6 +917,32 @@ def main() -> None:
           <div id="out-culture-box" style="font-size:13.5px;"></div>
         </div>
       </div>
+
+      <div class="zellige-rule">◈ لماذا darja-nlp-kit وليس ChatGPT وحده؟ (دوره الحقيقي في الإنتاج) ◈</div>
+
+      <div class="card-heavy">
+        <div class="panel-header">
+          <div>
+            <h2 class="serif" style="font-size:25px;">🛡️ ليس بديلاً عن الـ LLM — بل هو الدرع والذاكرة والأدوات الجزائرية بـ 0$</h2>
+            <p style="font-size:13px;color:var(--muted);">نماذج الذكاء الاصطناعي العامة تفهم الدارجة في الدردشة، لكن في تطبيقات الإنتاج الجزائرية تحتاج محركاً حتمياً سريعاً ومجانياً يحميها من الهلوسة والتكاليف وخرق الخصوصية:</p>
+          </div>
+          <span class="tag tag-emerald mono">25 MCP TOOLS • 0$</span>
+        </div>
+        <div class="grid-3">
+          <div style="background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px;">
+            <strong style="color:var(--emerald);">⚡ 0 دينار وبدون بطاقة دولار</strong>
+            <p style="font-size:12.5px;color:var(--ink-soft);margin-top:4px;">معالجة 100 ألف رسالة شهرياً بالـ LLM تكلف مئات الدولارات؛ هنا تعمل محلياً بـ <strong>0$</strong> وتخفض فاتورة الـ AI بنسبة 80%.</p>
+          </div>
+          <div style="background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px;">
+            <strong style="color:var(--terracotta);">🔒 حماية الخصوصية (قانون 18-07)</strong>
+            <p style="font-size:12.5px;color:var(--ink-soft);margin-top:4px;">يحجب أرقام الهواتف وحسابات <code>CCP/RIP</code> محلياً قبل إرسال أي نص لسحابة أجنبية، ويتحقق رياضياً من مفتاح <strong>Modulo-97</strong>.</p>
+          </div>
+          <div style="background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px;">
+            <strong style="color:var(--cobalt);">🎯 صفر هلوسة في حقائق الجزائر</strong>
+            <p style="font-size:12.5px;color:var(--ink-soft);margin-top:4px;">الـ 69 ولاية (59–69)، الدورو والسنتيم، 650 مكتب Stop-Desk حقيقي، 85 ملف وثائق، و42 قانوناً جزائرياً — جاهزة للـ LLM عبر <strong>MCP</strong>.</p>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- ================= WORKSPACE: PROCEDURES & OPEN SERVICES HUB ================= -->

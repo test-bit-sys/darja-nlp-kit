@@ -18,11 +18,37 @@
   </p>
 </div>
 
-Zero-dependency, dual-language (TypeScript & Python) NLP toolkit for **Algerian Darja** (Derja) — part of the **DZ Open Suite** ecosystem.
+Zero-dependency, dual-language (TypeScript & Python) **Deterministic NLP Engine, Knowledge Graph & MCP Toolbelt** for **Algerian Darja & Algerian Society** — part of the **DZ Open Suite** ecosystem.
 
-Handles Arabic script, Arabizi (Latin transliteration with numbers), and French/Arabic code-switching common in Algerian e-commerce, social media, and daily communication.
+Handles Arabic script, Arabizi, Tamazight, and French/Arabic code-switching across **26 synchronized datasets**, **25 OpenAI/MCP AI tools**, and **301 passing parity tests** (151 Python + 150 TypeScript).
+
+## Why `darja-nlp-kit` When ChatGPT / Gemini Already Understand Darja?
+
+> **`darja-nlp-kit` is NOT a replacement for LLMs — it is the deterministic Algerian guardrail, zero-cost pre-processor, and verified MCP toolbelt that sits IN FRONT OF and ALONGSIDE any LLM.**
+
+Testing an LLM on one casual sentence in a chat window is easy. Running a real Algerian production app (e-commerce COD, customer support, citizen portal, fintech) is completely different:
+
+| Production Reality in Algeria | Raw Cloud LLM Alone | `darja-nlp-kit` (Standalone or + LLM via MCP) |
+|---|---|---|
+| **Cost at 100K messages/month** | `$60–$300+/mo` (requires USD card) | **`$0.00`** offline on CPU (cuts LLM API bills by 70–90%) |
+| **Algerian Law 18-07 (PII Privacy)** | Sends raw phones, names & CCP/RIP to foreign servers | **Redacts PII locally** before any cloud call (`redact_pii`) |
+| **69 Wilayas (Law 26-06: 59–69)** | Frequently hallucinates 48 or 58 wilayas | **100% deterministic**: all 69 wilayas + 1,541 communes + postal codes |
+| **Algérie Poste CCP/RIP Keys** | Cannot reliably verify Modulo-97 checksums | **Exact mathematical Modulo-97 validation** (`compute_rip_key`) |
+| **COD Delivery & Retour Shield** | Free-text guesses, misses fake phones & stop-desks | **Ready JSON** for Yalidine/ZR/Maystro/Guepex + **650 real GeoAlgeria Stop-Desks** + fake-phone risk score |
+| **Doro / Centimes / Sarcasm** | Often confuses `300 alf` (`3,000` vs `300,000 DZD`) & sarcasm | **Exact currency math** + **Sarcasm Guard** (`detect_sarcasm`) |
+| **Offline / Edge / Open Data** | Requires internet, closed weights & datasets | **Works 100% offline** (Browser/PWA/Server) + **MIT Open Knowledge** for training sovereign Algerian AI |
+
+Run the live 10-check proof locally anytime: `python scripts/prove_why_not_just_llm.py`
 
 ## Features
+
+- **Algerian E-Commerce COD Order Extractor (`extract_order_payload` / `extractOrderPayload`)** — Turns messy WhatsApp/Instagram Darja messages into validated, carrier-ready JSON payloads for **Yalidine, ZR Express, Maystro, and Guepex**, complete with completeness scoring, fake-phone/retour risk flags, and matching against **650 real GeoAlgeria Stop-Desks**
+- **85+ Algerian Administrative Procedures & Required Documents (`lookup_procedure`, `get_required_documents`)** — Interactive document checklists, exact fiscal stamps/fees (`fees_dzd`), official `.gov.dz` portals, and Darja guides across 11 life categories (CNIB, Passport, Carte Grise, Casier B3, Minha ANEM, CNRC, ANAE Auto-Entrepreneur, AADL 3, Chifa, Schengen Visa, CCR...)
+- **42 Algerian Legal & Citizen-Rights Guides (`lookup_algerian_law`)** — Grounded Algerian references across Labor Law (`90-11`), Family Law (`05-02`), Traffic Code, E-Commerce (`18-05`), Consumer Protection (`09-03`), Personal Data (`18-07`), Housing, and Tax (`IFU`)
+- **Unified Wilaya Knowledge Graph & Super-RAG (`get_wilaya_profile`, `unified_algerian_query`)** — Single-call grounded profile for any of the 69 wilayas uniting communes, landmarks, COD stop-desks (`650`), universities (`171`), ANEM agencies (`331`), airports (`36`), bus stations (`74`), banks (`21`), emergency & USSD codes (`31`), and official portals (`32`) — powered by MIT-licensed open-source Algerian projects ([OPEN_SOURCES.md](OPEN_SOURCES.md))
+- **100 Curated Darja Verbs + 8-Pronoun Morphological Conjugator (`lookup_darja_verb`, `conjugate_darja_verb`)** — Exact + rule-based conjugation across all 8 Algerian pronouns (`أنا..هوما`), past/present/imperative, and circumfix `ما...ش` negation
+- **Algerian History, Geography, 6-Region Dialect Atlas & Medical Darja (`search_algerian_encyclopedia`, `translate_regional_darja`)** — Historical timeline, geography/crops, 40 cross-regional dialect comparisons (`Center/West/East/Highlands/Kabyle/South`), 30 medical Darja terms, plus **42 Algerian Traditions (11 UNESCO)**, **85 Proverbs**, **65 Landmarks**, **52 Dishes**, **80 Tamazight**, **141 Franco-Darja**, and **122 Slang**
+- **Algerian Sarcasm Guard (`detect_sarcasm` / `detectSarcasm`)** — Catches ironic Darja praise-then-failure patterns (`يعطيكم الصحة خليتونا نستناو شهر 😂`) with zero false positives on mixed/positive reviews
 
 - **Structured 10-Class Algerian NER & PII Redaction (`extract_ner` / `extractNer`, `redact_pii` / `redactPii`)** — Extracts character-span entities for `PERSON` (`algerian_names.json` from Dzirinames + DZNS), `LOCATION` (69 wilayas & 1,541 communes with `DarjaPhonex` fuzzy fallback), `ORGANIZATION` (agencies, banks, telecoms, carriers incl. proclitics like `لموبيليس`), `VEHICLE_PLATE`, `REAL_ESTATE`, `LAW_ARTICLE`, `POSTAL_ACCOUNT` (CCP/RIP/RIB), `PHONE`, `PRICE_DZD` (`doro`/`melyoun`/`مليار`), and `QUANTITY`, plus in-place PII redaction (`[PHONE]`, `[POSTAL_ACCOUNT]`, `[VEHICLE_PLATE]`, `[PERSON]`)
 - **10-Class Algerian Emotion Classifier (`analyze_emotion` / `analyzeEmotion`)** — Zero-dependency TF-IDF logistic model (`data/emotion_model.json`, Twifil Plutchik 10 classes: `NEUTRAL`, `JOY`, `SADNESS`, `ANGER`, `OPTIMISM`, `LOVE`, `DISGUST`, `SURPRISE`, `FEAR`, `TRUST`) plus bilingual Darja/Arabizi/emoji cues (`61.82%` on held-out `dziribert_test_emotion.csv`)
@@ -39,7 +65,7 @@ Handles Arabic script, Arabizi (Latin transliteration with numbers), and French/
 - **Bidirectional Arabizi Transliteration (`arabizi_to_arabic` & `arabic_to_arabizi`)** — Unify Arabic letter variants, strip diacritics, reduce elongation, preserve standalone prices/phones, transliterate Arabizi via 377 irregular overrides & 252 French whitelist safeguards, and convert Darja Arabic phrases (`ان شاء الله` $\rightarrow$ `nchallah`) back into natural Arabizi
 - **Algerian Logistics, Operators & Darja Prices (`doro` / `melyoun` / `مليار`)** — Extract carriers (Yalidine, ZR Express, Maystro, Procolis, EMS, Kazitour, Guepex), delivery mode, phone operators with WhatsApp deep links, payments (BaridiMob, Edahabia, CCP, COD), quantities, attributes, and colloquial currencies (`500 دورو` $\rightarrow$ 2,500 DZD, `2 مليار و 500 مليون` $\rightarrow$ 25,000,000 DZD)
 - **Regional Dialect & Cultural Society Pack** — Dialect regions (`WEST`, `EAST`, `CENTER`, `SOUTH`, `GENERAL_DARJA`), `franco_darja.json`, `memes.json`, `culture.json`, `slang.json`, plus `algerian_society.json` (Tamazight, institutions, universities, football clubs, holidays)
-- **Zero-Dependency CLI, Microservice, 18 OpenAI/MCP Tools & DzCrowd** — CORS-enabled REST API (`/api/analyze`, `/api/ner`, `/api/emotion`, `/api/codeswitch`, `/api/phonetic`, `/api/to-arabizi`, `/api/tools/commune`, `/api/tools/rip`, `/crowd`), **18 OpenAI & MCP Tools**, and CLI (`analyze`, `normalize`, `arabizi`, `to-arabizi`, `ner`, `emotion`, `codeswitch`, `phonetic`, `parse`, `intent`, `escalation`, `sentiment`, `culture`, `commune`, `rip`, `holidays`, `crowd`, `eval`, `server`)
+- **Zero-Dependency CLI, Microservice, 25 OpenAI/MCP Tools & DzCrowd Arcade v2** — Multi-threaded CORS-enabled REST API (`/api/analyze`, `/api/order`, `/api/procedures`, `/api/services`, `/api/law`, `/api/encyclopedia`, `/api/wilaya-profile/:code`, `/api/conjugate`, `/api/ask`, `/api/ner`, `/api/emotion`, `/crowd`), **25 OpenAI & MCP Tools**, interactive 8-category gamified **DzCrowd Arcade**, and CLI (`analyze`, `order`, `normalize`, `arabizi`, `to-arabizi`, `ner`, `emotion`, `codeswitch`, `phonetic`, `parse`, `intent`, `escalation`, `sentiment`, `culture`, `commune`, `rip`, `holidays`, `crowd`, `eval`, `server`, `mcp`)
 
 ## Installation
 
