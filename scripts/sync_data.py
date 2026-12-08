@@ -34,6 +34,8 @@ def main() -> None:
         'algerian_society.json',
         'algerian_procedures.json',
         'algerian_services.json',
+        'algerian_law.json',
+        'algerian_encyclopedia.json',
         'algerian_communes.json',
         'algerian_names.json',
         'sentiment_model.json',

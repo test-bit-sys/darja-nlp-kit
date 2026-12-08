@@ -96,6 +96,16 @@ export {
   findAlgerianServices,
 } from './procedures';
 export type { ServiceKind, AlgerianProcedure, RequiredDocumentsResult } from './procedures';
+export {
+  getLawData,
+  getEncyclopediaData,
+  lookupAlgerianLaw,
+  searchAlgerianEncyclopedia,
+  translateRegionalDarja,
+  conjugateDarjaVerb,
+  getWilayaProfile,
+  unifiedAlgerianQuery,
+} from './knowledge_graph';
 export { startServer } from './server';
 export type { ServerOptions } from './server';
 export type {

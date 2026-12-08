@@ -37,6 +37,8 @@ def main() -> None:
     knowledge_kb_data = _load_json(data_dir / 'dz_knowledge_kb.json', {'entries': []})
     procedures_data = _load_json(data_dir / 'algerian_procedures.json', {'categories': {}, 'procedures': []})
     services_data = _load_json(data_dir / 'algerian_services.json', {'counts': {}})
+    law_data = _load_json(data_dir / 'algerian_law.json', {'domains': {}, 'entries': []})
+    encyclopedia_data = _load_json(data_dir / 'algerian_encyclopedia.json', {'history_timeline': [], 'geography_economy': [], 'regional_equivalents': [], 'medical_darja': []})
 
     stats_counts = {
         'wilayas': len(wilayas_data),
@@ -51,6 +53,10 @@ def main() -> None:
         'tamazight': len(society_data.get('tamazight_terms', [])),
         'guides': len(knowledge_kb_data.get('entries', [])),
         'procedures': len(procedures_data.get('procedures', [])),
+        'law': len(law_data.get('entries', [])),
+        'hist_geo': len(encyclopedia_data.get('history_timeline', [])) + len(encyclopedia_data.get('geography_economy', [])),
+        'regional': len(encyclopedia_data.get('regional_equivalents', [])),
+        'medical': len(encyclopedia_data.get('medical_darja', [])),
         'stopdesks': len(services_data.get('delivery_stopdesks', [])),
         'anem': len(services_data.get('anem_agencies', [])),
         'uni_geo': len(services_data.get('higher_education', [])),
@@ -697,6 +703,74 @@ def main() -> None:
       gap: 12px;
     }
 
+    /* Offline Chat Assistant Drawer */
+    .chat-fab {
+      position: fixed;
+      bottom: 22px;
+      left: 22px;
+      z-index: 95;
+      background: var(--emerald);
+      color: #FFFDF8;
+      border: 2px solid var(--ink);
+      box-shadow: var(--shadow-hard);
+      border-radius: 999px;
+      padding: 11px 18px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .chat-fab:hover { background: var(--emerald-dark); transform: translate(-1px, -1px); }
+    .chat-drawer {
+      position: fixed;
+      bottom: 78px;
+      left: 22px;
+      width: min(410px, calc(100vw - 28px));
+      max-height: 72vh;
+      background: var(--surface);
+      border: 2px solid var(--ink);
+      box-shadow: 6px 6px 0 var(--ink);
+      border-radius: 12px;
+      display: none;
+      flex-direction: column;
+      z-index: 96;
+      overflow: hidden;
+    }
+    .chat-drawer.open { display: flex; }
+    .chat-head {
+      background: var(--ink);
+      color: var(--surface);
+      padding: 11px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .chat-msgs {
+      padding: 12px;
+      overflow-y: auto;
+      display: grid;
+      gap: 9px;
+      background: var(--paper);
+      min-height: 220px;
+      max-height: 46vh;
+    }
+    .msg-bot, .msg-user {
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      line-height: 1.55;
+      max-width: 92%;
+    }
+    .msg-bot { background: var(--surface); border: 1.5px solid var(--ink); justify-self: start; }
+    .msg-user { background: var(--emerald); color: #FFFDF8; border: 1.5px solid var(--ink); justify-self: end; }
+    .chat-foot {
+      padding: 10px;
+      border-top: 1.5px solid var(--ink);
+      background: var(--surface);
+      display: flex;
+      gap: 7px;
+    }
+
     @media (max-width: 960px) {
       .hero-grid, .arcade-layout, .grid-2 { grid-template-columns: 1fr; }
       .grid-3 { grid-template-columns: 1fr 1fr; }
@@ -1034,9 +1108,13 @@ def main() -> None:
           </label>
         </div>
         <div class="subtabs" id="enc-tabs">
-          <button type="button" class="subtab active" data-enc="verbs" onclick="switchEncTab(this)">⚡ الأفعال (__COUNT_VERBS__)</button>
+          <button type="button" class="subtab active" data-enc="verbs" onclick="switchEncTab(this)">⚡ الأفعال والمصرّف (__COUNT_VERBS__)</button>
+          <button type="button" class="subtab" data-enc="law" onclick="switchEncTab(this)">⚖️ القانون والحقوق (__COUNT_LAW__)</button>
+          <button type="button" class="subtab" data-enc="hist_geo" onclick="switchEncTab(this)">🏛️ التاريخ والجغرافيا (__COUNT_HIST_GEO__)</button>
+          <button type="button" class="subtab" data-enc="regional" onclick="switchEncTab(this)">🗣️ اللهجات المقارنة (__COUNT_REGIONAL__)</button>
+          <button type="button" class="subtab" data-enc="medical" onclick="switchEncTab(this)">🏥 الدارجة الطبية (__COUNT_MEDICAL__)</button>
           <button type="button" class="subtab" data-enc="traditions" onclick="switchEncTab(this)">🪡 العادات والتراث (__COUNT_TRADITIONS__)</button>
-          <button type="button" class="subtab" data-enc="landmarks" onclick="switchEncTab(this)">🏛️ المعالم (__COUNT_LANDMARKS__)</button>
+          <button type="button" class="subtab" data-enc="landmarks" onclick="switchEncTab(this)">🗺️ المعالم (__COUNT_LANDMARKS__)</button>
           <button type="button" class="subtab" data-enc="gastronomy" onclick="switchEncTab(this)">🍲 المطبخ (__COUNT_GASTRONOMY__)</button>
           <button type="button" class="subtab" data-enc="proverbs" onclick="switchEncTab(this)">📜 الأمثال (__COUNT_PROVERBS__)</button>
           <button type="button" class="subtab" data-enc="tamazight" onclick="switchEncTab(this)">♓ الأمازيغية (__COUNT_TAMAZIGHT__)</button>
@@ -1044,6 +1122,14 @@ def main() -> None:
           <button type="button" class="subtab" data-enc="slang" onclick="switchEncTab(this)">💬 العامية (__COUNT_SLANG__)</button>
           <button type="button" class="subtab" data-enc="memes" onclick="switchEncTab(this)">😂 الميمز (__COUNT_MEMES__)</button>
           <button type="button" class="subtab" data-enc="guides" onclick="switchEncTab(this)">📋 دليل المواطن (__COUNT_GUIDES__)</button>
+        </div>
+        <div id="live-conj-box" style="background:var(--paper);border:1.5px solid var(--ink);border-radius:9px;padding:12px;margin-bottom:10px;">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <strong style="font-size:13px;">⚡ مصرّف الأفعال الجزائري الفوري (جرّب أي فعل):</strong>
+            <input type="text" id="live-conj-input" value="قارع" placeholder="اكتب أي فعل (راح، قارع، كتب، شرا، بارطاجا)..." style="max-width:240px;padding:6px 10px;" onkeydown="if(event.key==='Enter')runLiveConjugator()" />
+            <button type="button" class="btn btn-primary btn-sm" onclick="runLiveConjugator()">صرّف مع الـ 8 ضمائر ↵</button>
+          </div>
+          <div id="live-conj-out" style="margin-top:8px;"></div>
         </div>
         <div id="enc-count-bar" style="font-size:12.5px;color:var(--muted);"></div>
       </div>
@@ -1134,6 +1220,33 @@ $ darja-nlp mcp</pre>
     </div>
   </footer>
 
+  <!-- Offline Sovereign Algerian AI Assistant Drawer -->
+  <button type="button" class="chat-fab" onclick="toggleOfflineChat()">💬 اسأل دار الدارجة (محلي مجاني)</button>
+  <aside class="chat-drawer" id="offline-chat-drawer" aria-label="مساعد دار الدارجة">
+    <div class="chat-head">
+      <div>
+        <strong class="serif" style="font-size:18px;">🇩🇿 مساعد دار الدارجة (Offline Super-RAG)</strong>
+        <div style="font-size:10.5px;color:#D5CBB8;">يجاوبك فوراً من 26 قاعدة معرفية جزائرية بلا API Key</div>
+      </div>
+      <button type="button" style="background:none;border:none;color:#FFFDF8;font-size:18px;cursor:pointer;" onclick="toggleOfflineChat()">✕</button>
+    </div>
+    <div class="chat-msgs" id="offline-chat-msgs">
+      <div class="msg-bot">
+        سلام! أنا مساعد <strong>دار الدارجة</strong> المحلي 🇩🇿. سقسيني بالدارجة على أي وثيقة إدارية، قانون جزائري، ولاية (01–69)، مكتب توصيل Stop-Desk، كود USSD، ولا تصريف فعل!
+        <div class="preset-row" style="margin:6px 0 0;">
+          <button type="button" class="preset-chip" onclick="askOfflineChat('وش نحتاج باش نخرج باسبور قاصر؟')">باسبور قاصر</button>
+          <button type="button" class="preset-chip" onclick="askOfflineChat('حق العطلة السنوية في قانون العمل')">قانون العمل</button>
+          <button type="button" class="preset-chip" onclick="askOfflineChat('مكاتب التوصيل في وهران')">ستوب ديسك وهران</button>
+          <button type="button" class="preset-chip" onclick="askOfflineChat('كود عروض موبيليس')">كود موبيليس</button>
+        </div>
+      </div>
+    </div>
+    <div class="chat-foot">
+      <input type="text" id="offline-chat-input" placeholder="سقسيني أي حاجة بالدارجة..." style="padding:8px 10px;font-size:13px;" onkeydown="if(event.key==='Enter')askOfflineChat()" />
+      <button type="button" class="btn btn-primary btn-sm" onclick="askOfflineChat()">إرسال</button>
+    </div>
+  </aside>
+
   <div class="toast" id="toast"></div>
 
   <script>
@@ -1154,6 +1267,8 @@ $ darja-nlp mcp</pre>
       guides: __GUIDES_JSON__,
       procedures: __PROCEDURES_JSON__,
       services: __SERVICES_JSON__,
+      law: __LAW_JSON__,
+      encyclopedia: __ENCYCLOPEDIA_JSON__,
     };
 
     const REPO_URL = 'https://github.com/test-bit-sys/darja-nlp-kit';
@@ -1853,7 +1968,53 @@ $ darja-nlp mcp</pre>
       btn.classList.add('active');
       currentEncTab = btn.dataset.enc;
       document.getElementById('unesco-filter-wrap').style.display = currentEncTab === 'traditions' ? 'inline-flex' : 'none';
+      const conjBox = document.getElementById('live-conj-box');
+      if (conjBox) conjBox.style.display = currentEncTab === 'verbs' ? 'block' : 'none';
       renderEncyclopedia();
+    }
+
+    function runLiveConjugator() {
+      const raw = (document.getElementById('live-conj-input')?.value || '').trim();
+      const out = document.getElementById('live-conj-out');
+      if (!out || !raw) return;
+      const nRaw = normalizeDarja(raw).toLowerCase();
+      const exact = (DATA.verbs.verbs || []).find(v =>
+        [v.verb_ar, v.arabizi, v.present_ana, v.msa_ar].some(x => x && normalizeDarja(x).toLowerCase() === nRaw)
+      );
+      let base = exact ? exact.verb_ar : normalizeDarja(arabiziToArabic(raw));
+      const isDef = base.endsWith('ا') || base.endsWith('ى');
+      const isHol = base.length === 3 && base[1] === 'ا';
+      let pastStem = exact ? (exact.past_ana.endsWith('ت') ? exact.past_ana.slice(0, -1) : base) : (isDef ? base.slice(0, -1) + 'ي' : (isHol ? base[0] + base[2] : base));
+      let presStem = exact ? (exact.present_ana.startsWith('ن') ? exact.present_ana.slice(1) : exact.present_ana) : (isDef ? base.slice(0, -1) + 'ي' : (isHol ? base[0] + 'و' + base[2] : base));
+      const pres = [
+        ['أنا', exact ? exact.present_ana : 'ن' + presStem],
+        ['نتا', exact ? exact.present_nta : 'ت' + presStem],
+        ['نتي', presStem.endsWith('ي') ? 'ت' + presStem : 'ت' + presStem + 'ي'],
+        ['هو', 'ي' + presStem],
+        ['هي', 'ت' + presStem],
+        ['حنا', exact ? exact.present_hna : (isDef ? 'ن' + presStem.slice(0, -1) + 'و' : 'ن' + presStem + 'و')],
+        ['نتوما', isDef ? 'ت' + presStem.slice(0, -1) + 'و' : 'ت' + presStem + 'و'],
+        ['هوما', isDef ? 'ي' + presStem.slice(0, -1) + 'و' : 'ي' + presStem + 'و'],
+      ];
+      const past = [
+        ['أنا', pastStem + 'ت'],
+        ['نتا', pastStem + 'ت'],
+        ['نتي', pastStem + 'تي'],
+        ['هو', base],
+        ['هي', isDef ? base.slice(0, -1) + 'ات' : base + 'ت'],
+        ['حنا', pastStem + 'نا'],
+        ['نتوما', pastStem + 'تو'],
+        ['هوما', isDef ? base.slice(0, -1) + 'او' : base + 'و'],
+      ];
+      out.innerHTML = `
+        <div style="font-size:12px;margin-bottom:6px;">
+          <span class="tag tag-emerald">${exact ? 'من المعجم الموثّق' : 'تصريف قياسي آلي'}</span>
+          ${exact ? `<span style="margin-right:6px;">الفصحى: <strong>${esc(exact.msa_ar)}</strong> • 🇫🇷 ${esc(exact.fr)}</span>` : ''}
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:6px;">
+          ${pres.map((p, i) => `<div class="conj-cell"><span>${p[0]}</span><strong>${esc(p[1])}</strong><div style="font-size:10.5px;color:var(--muted);">ماضي: ${esc(past[i][1])}</div><div style="font-size:10.5px;color:var(--terracotta);">ما ${esc(p[1])}ش</div></div>`).join('')}
+        </div>
+      `;
     }
 
     function renderEncyclopedia() {
@@ -1864,6 +2025,7 @@ $ darja-nlp mcp</pre>
       const matchStr = (obj) => !q || normalizeDarja(JSON.stringify(obj)).toLowerCase().includes(q);
 
       if (currentEncTab === 'verbs') {
+        runLiveConjugator();
         const items = (DATA.verbs.verbs || []).filter(matchStr);
         countBar.textContent = `عرض ${items.length} فعل دارجي مصرّف (من أصل ${(DATA.verbs.verbs || []).length})`;
         out.innerHTML = `<div class="verb-grid">${items.map(v => `
@@ -1986,6 +2148,70 @@ $ darja-nlp mcp</pre>
             <strong class="serif" style="font-size:21px;color:var(--terracotta);">«${esc(m.phrase)}»</strong>
             <div style="font-size:12px;color:var(--muted);">الأصل: ${esc(m.origin || '')}</div>
             <div style="font-size:13.5px;">${esc(m.meaning)}</div>
+          </article>
+        `).join('')}</div>`;
+      } else if (currentEncTab === 'law') {
+        const items = (DATA.law.entries || []).filter(matchStr);
+        countBar.textContent = `عرض ${items.length} مادة ودليلاً قانونياً جزائرياً (عمل، أسرة، مرور، تجارة 18-05، معطيات 18-07، سكن وضرائب)`;
+        out.innerHTML = `<div class="grid-2">${items.map(lw => `
+          <article class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+              <span class="tag tag-cobalt">${esc(lw.domain_ar)}</span>
+              <span class="mono" style="font-size:10.5px;color:var(--muted);">${esc(lw.legal_reference)}</span>
+            </div>
+            <h3 class="serif" style="font-size:21px;margin-bottom:6px;">${esc(lw.title_ar)}</h3>
+            <div style="background:var(--paper);border-right:3px solid var(--emerald);padding:8px 10px;border-radius:6px;font-size:13px;margin-bottom:8px;">${esc(lw.darja_explanation)}</div>
+            <p style="font-size:12.5px;color:var(--ink-soft);margin-bottom:6px;">${esc(lw.summary_ar)}</p>
+            <ul style="font-size:12px;color:var(--muted);padding-right:16px;">${(lw.key_points || []).map(pt => `<li>${esc(pt)}</li>`).join('')}</ul>
+          </article>
+        `).join('')}</div>`;
+      } else if (currentEncTab === 'hist_geo') {
+        const hist = (DATA.encyclopedia.history_timeline || []).filter(matchStr);
+        const geo = (DATA.encyclopedia.geography_economy || []).filter(matchStr);
+        countBar.textContent = `عرض ${hist.length} محطة تاريخية + ${geo.length} معلومة جغرافية واقتصادية عن الجزائر`;
+        out.innerHTML = `<div class="enc-grid">${hist.map(h => `
+          <article class="enc-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="tag tag-ochre mono">${esc(h.year)}</span>
+              <span class="tag tag-neutral">${esc(h.period)}</span>
+            </div>
+            <strong class="serif" style="font-size:20px;">${esc(h.title_ar)}</strong>
+            <p style="font-size:13px;color:var(--ink-soft);">${esc(h.summary_ar)}</p>
+          </article>
+        `).join('')}${geo.map(g => `
+          <article class="enc-card">
+            <span class="tag tag-emerald" style="width:fit-content;">🌍 ${esc(g.topic)}</span>
+            <strong class="serif" style="font-size:20px;">${esc(g.title_ar)}</strong>
+            <p style="font-size:13px;color:var(--ink-soft);">${esc(g.summary_ar)}</p>
+          </article>
+        `).join('')}</div>`;
+      } else if (currentEncTab === 'regional') {
+        const items = (DATA.encyclopedia.regional_equivalents || []).filter(matchStr);
+        countBar.textContent = `عرض ${items.length} مفهوماً مقارناً عبر اللهجات الجزائرية الست (العاصمة، الغرب، الشرق، الهضاب، القبائل، الجنوب)`;
+        out.innerHTML = `<div class="enc-grid">${items.map(r => `
+          <article class="enc-card">
+            <strong class="serif" style="font-size:21px;color:var(--emerald);">${esc(r.concept_ar)}</strong>
+            <div class="conj-table" style="grid-template-columns:1fr 1fr;">
+              <div class="conj-cell"><span>الوسط (العاصمة)</span><strong>${esc(r.center)}</strong></div>
+              <div class="conj-cell"><span>الغرب (وهران/تلمسان)</span><strong>${esc(r.west)}</strong></div>
+              <div class="conj-cell"><span>الشرق (قسنطينة/عنابة)</span><strong>${esc(r.east)}</strong></div>
+              <div class="conj-cell"><span>الهضاب (سطيف/باتنة)</span><strong>${esc(r.highlands)}</strong></div>
+              <div class="conj-cell"><span>الأمازيغية/القبائلية</span><strong style="color:var(--cobalt);">${esc(r.kabyle)}</strong></div>
+              <div class="conj-cell"><span>الجنوب والصحراء</span><strong style="color:var(--ochre);">${esc(r.south)}</strong></div>
+            </div>
+          </article>
+        `).join('')}</div>`;
+      } else if (currentEncTab === 'medical') {
+        const items = (DATA.encyclopedia.medical_darja || []).filter(matchStr);
+        countBar.textContent = `عرض ${items.length} مصطلحاً طبياً بالدارجة الجزائرية (للتوعية ولا يغني عن استشارة الطبيب)`;
+        out.innerHTML = `<div class="enc-grid">${items.map(m => `
+          <article class="enc-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <strong class="serif" style="font-size:20px;color:var(--terracotta);">${esc(m.term_darja)}</strong>
+              <span class="tag tag-cobalt">${esc(m.specialty)}</span>
+            </div>
+            <div style="font-size:13.5px;font-weight:700;">${esc(m.medical_ar)} <span class="mono" style="font-size:11.5px;color:var(--muted);">(${esc(m.medical_fr)})</span></div>
+            <p style="font-size:12.5px;color:var(--ink-soft);">${esc(m.note)}</p>
           </article>
         `).join('')}</div>`;
       } else if (currentEncTab === 'guides') {
@@ -2243,6 +2469,82 @@ $ darja-nlp mcp</pre>
       }
     }
 
+    // ===================== OFFLINE SOVEREIGN ALGERIAN ASSISTANT =====================
+    function toggleOfflineChat() {
+      document.getElementById('offline-chat-drawer').classList.toggle('open');
+    }
+
+    function askOfflineChat(preset) {
+      const inp = document.getElementById('offline-chat-input');
+      const q = (preset || inp.value || '').trim();
+      if (!q) return;
+      if (!preset) inp.value = '';
+      const box = document.getElementById('offline-chat-msgs');
+      box.innerHTML += `<div class="msg-user">${esc(q)}</div>`;
+
+      const nq = normalizeDarja(q).toLowerCase();
+      const nqAr = normalizeDarja(arabiziToArabic(q)).toLowerCase();
+      const toks = (nq + ' ' + nqAr).split(/[^\w\u0600-\u06FF]+/).filter(t => t.length >= 2);
+      const ents = extractEntitiesClient(q);
+      const hits = [];
+
+      // 1) Procedures
+      for (const p of (DATA.procedures.procedures || [])) {
+        let sc = 0;
+        for (const k of (p.keywords || [])) { const nk = normalizeDarja(k).toLowerCase(); if (nq.includes(nk) || nqAr.includes(nk)) sc += 12; }
+        for (const t of toks) { if (normalizeDarja(p.title_ar + ' ' + p.darja_guide).toLowerCase().includes(t)) sc += 3; }
+        if (sc >= 6) hits.push({ sc: sc + 2, html: `<strong>📋 ${esc(p.title_ar)}</strong><br/>${esc(p.darja_guide)}<br/><small style="color:var(--emerald);"><strong>الوثائق:</strong> ${esc((p.documents_required || []).slice(0, 4).join(' • '))}</small>${p.online_portal ? `<br/><a href="${esc(p.online_portal)}" target="_blank" rel="noopener" style="color:var(--cobalt);font-size:11.5px;">🌐 ${esc(p.online_portal)} ↗</a>` : ''}` });
+      }
+      // 2) Law
+      for (const lw of (DATA.law.entries || [])) {
+        let sc = 0;
+        for (const k of (lw.keywords || [])) { const nk = normalizeDarja(k).toLowerCase(); if (nq.includes(nk)) sc += 12; }
+        for (const t of toks) { if (normalizeDarja(lw.title_ar + ' ' + lw.darja_explanation).toLowerCase().includes(t)) sc += 3; }
+        if (sc >= 6) hits.push({ sc, html: `<strong>⚖️ ${esc(lw.title_ar)}</strong> <small>(${esc(lw.legal_reference)})</small><br/>${esc(lw.darja_explanation)}` });
+      }
+      // 3) USSD & Emergency
+      for (const u of (DATA.services.emergency_and_ussd || [])) {
+        const b = normalizeDarja(u.code + ' ' + u.name_ar + ' ' + u.provider + ' ' + u.notes).toLowerCase();
+        if (toks.some(t => t.length >= 3 && b.includes(t)) || nq.includes(u.code.toLowerCase())) {
+          hits.push({ sc: 14, html: `<strong>🚨 ${esc(u.code)} — ${esc(u.name_ar)}</strong><br/>${esc(u.provider)}: ${esc(u.notes)} (${esc(u.cost)})` });
+        }
+      }
+      // 4) Stop-desks if wilaya + delivery mentioned
+      if (ents.wilayas.length && /(توصيل|ستوب|ديسك|مكتب|ياليدين|stop|desk|livraison)/.test(nq)) {
+        const w = ents.wilayas[0];
+        const desks = (DATA.services.delivery_stopdesks || []).filter(d => d.wilaya_code === w.code).slice(0, 5);
+        if (desks.length) {
+          hits.push({ sc: 25, html: `<strong>🚚 مكاتب التوصيل COD في ${esc(w.name_ar)} (${w.code_str}):</strong><br/>${desks.map(d => `• <strong>${esc(d.name)}</strong> (${esc(d.carrier)})${d.commune ? ' — ' + esc(d.commune) : ''}`).join('<br/>')}` });
+        }
+      }
+      // 5) Encyclopedia (History/Geo/Regional/Medical)
+      for (const m of (DATA.encyclopedia.medical_darja || [])) {
+        if (toks.some(t => normalizeDarja(m.term_darja + ' ' + m.medical_ar).toLowerCase().includes(t))) {
+          hits.push({ sc: 9, html: `<strong>🏥 ${esc(m.term_darja)}</strong> → ${esc(m.medical_ar)} (${esc(m.medical_fr)})<br/>التخصص: ${esc(m.specialty)}. ${esc(m.note)}` });
+        }
+      }
+      for (const h of (DATA.encyclopedia.history_timeline || [])) {
+        if (toks.filter(t => normalizeDarja(h.title_ar + ' ' + h.summary_ar).toLowerCase().includes(t)).length >= 2) {
+          hits.push({ sc: 8, html: `<strong>🏛️ ${esc(h.title_ar)} (${esc(h.year)})</strong><br/>${esc(h.summary_ar)}` });
+        }
+      }
+
+      hits.sort((a, b) => b.sc - a.sc);
+      let reply = '';
+      if (hits.length) {
+        reply = hits.slice(0, 2).map(x => x.html).join('<hr style="border:none;border-top:1px dashed var(--line);margin:7px 0;"/>');
+      } else if (ents.wilayas.length) {
+        const w = ents.wilayas[0];
+        const desks = (DATA.services.delivery_stopdesks || []).filter(d => d.wilaya_code === w.code).length;
+        const unis = (DATA.services.higher_education || []).filter(u => u.wilaya_code === w.code).length;
+        reply = `<strong>🗺️ بطاقة ولاية ${esc(w.name_ar)} (${w.code_str} — ${esc(w.name_fr)})</strong><br/>• مكاتب التوصيل COD المسجلة: <strong>${desks}</strong><br/>• مؤسسات التعليم العالي: <strong>${unis}</strong><br/>• بلديات بارزة: ${esc((w.communes_sample || []).slice(0, 5).join('، '))}`;
+      } else {
+        reply = 'جرب تسقسيني على: وثيقة إدارية (مثل «باسبور قاصر» أو «بطاقة رمادية»)، قانون (مثل «العطلة السنوية» أو «18-05»)، ولاية ومكاتب التوصيل (مثل «ستوب ديسك وهران»)، أو كود (مثل «كود موبيليس»)!';
+      }
+      box.innerHTML += `<div class="msg-bot">${reply}</div>`;
+      box.scrollTop = box.scrollHeight;
+    }
+
     // ===================== BOOTSTRAP =====================
     async function probeCrowdBackend() {
       try {
@@ -2276,6 +2578,10 @@ $ darja-nlp mcp</pre>
         '__COUNT_MEMES__': str(stats_counts['memes']),
         '__COUNT_GUIDES__': str(stats_counts['guides']),
         '__COUNT_PROCS__': str(stats_counts['procedures']),
+        '__COUNT_LAW__': str(stats_counts['law']),
+        '__COUNT_HIST_GEO__': str(stats_counts['hist_geo']),
+        '__COUNT_REGIONAL__': str(stats_counts['regional']),
+        '__COUNT_MEDICAL__': str(stats_counts['medical']),
         '__COUNT_STOPDESKS__': str(stats_counts['stopdesks']),
         '__COUNT_ANEM__': str(stats_counts['anem']),
         '__COUNT_UNI_GEO__': str(stats_counts['uni_geo']),
@@ -2298,6 +2604,8 @@ $ darja-nlp mcp</pre>
         '__GUIDES_JSON__': _compact_json(knowledge_kb_data),
         '__PROCEDURES_JSON__': _compact_json(procedures_data),
         '__SERVICES_JSON__': _compact_json(services_data),
+        '__LAW_JSON__': _compact_json(law_data),
+        '__ENCYCLOPEDIA_JSON__': _compact_json(encyclopedia_data),
     }
 
     html = template

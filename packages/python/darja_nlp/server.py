@@ -66,6 +66,15 @@ from .procedures import (
     get_services_data,
     lookup_procedure,
 )
+from .knowledge_graph import (
+    conjugate_darja_verb,
+    get_encyclopedia_data,
+    get_law_data,
+    get_wilaya_profile,
+    lookup_algerian_law,
+    search_algerian_encyclopedia,
+    unified_algerian_query,
+)
 from .chat import DarjaChat
 from .orders import extract_order_payload
 
@@ -280,6 +289,30 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
             else:
                 res = find_algerian_services(kind, wilaya_code=w_code, query=q, limit=lim)
                 self._send_json({"kind": kind, "count": len(res), "results": res})
+        elif path == "/api/law":
+            qs = parse_qs(parsed.query)
+            q = (qs.get("q") or qs.get("query") or [""])[0].strip()
+            dom = (qs.get("domain") or [None])[0]
+            if q:
+                items = lookup_algerian_law(q, top_k=10, domain=dom)
+                self._send_json({"query": q, "count": len(items), "entries": items})
+            else:
+                d = get_law_data()
+                entries = [e for e in d.get("entries", []) if not dom or e.get("domain") == dom]
+                self._send_json({"count": len(entries), "domains": d.get("domains", {}), "entries": entries})
+        elif path == "/api/encyclopedia":
+            qs = parse_qs(parsed.query)
+            q = (qs.get("q") or qs.get("query") or [""])[0].strip()
+            sec = (qs.get("section") or [None])[0]
+            if q:
+                items = search_algerian_encyclopedia(q, section=sec, top_k=10)
+                self._send_json({"query": q, "count": len(items), "results": items})
+            else:
+                self._send_json(get_encyclopedia_data())
+        elif path.startswith("/api/wilaya-profile/"):
+            param = path.split("/")[-1]
+            prof = get_wilaya_profile(int(param) if param.isdigit() else param)
+            self._send_json(prof, status=200 if prof.get("found") else 404)
         elif path == "/crowd":
             self._set_cors_headers(200, "text/html; charset=utf-8")
             self.wfile.write(CROWD_HTML.encode("utf-8"))
@@ -484,6 +517,22 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
             else:
                 res = find_algerian_services(kind, wilaya_code=w_code, query=q, limit=lim)
             self._send_json({"kind": kind, "count": len(res), "results": res})
+            return
+
+        if path == "/api/law":
+            q = str(body.get("query") or body.get("text") or "").strip()
+            items = lookup_algerian_law(q, top_k=int(body.get("top_k", 5)), domain=body.get("domain"))
+            self._send_json({"query": q, "count": len(items), "entries": items})
+            return
+
+        if path == "/api/conjugate":
+            v = str(body.get("verb") or body.get("text") or "").strip()
+            self._send_json(conjugate_darja_verb(v))
+            return
+
+        if path == "/api/ask":
+            q = str(body.get("query") or body.get("text") or "").strip()
+            self._send_json(unified_algerian_query(q, top_k=int(body.get("top_k", 5))))
             return
 
         if path == "/api/society":

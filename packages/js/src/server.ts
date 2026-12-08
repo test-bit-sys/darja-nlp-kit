@@ -38,6 +38,15 @@ import {
   lookupProcedure,
   ServiceKind,
 } from './procedures';
+import {
+  conjugateDarjaVerb,
+  getEncyclopediaData,
+  getLawData,
+  getWilayaProfile,
+  lookupAlgerianLaw,
+  searchAlgerianEncyclopedia,
+  unifiedAlgerianQuery,
+} from './knowledge_graph';
 import { detectProfanity, censorProfanity } from './profanity';
 import { buildAgentContext, formatAgentSystemPrompt } from './agent';
 import { analyze as runPipelineAnalyze } from './pipeline';
@@ -299,6 +308,39 @@ export function startServer(options: ServerOptions = {}): http.Server {
         return;
       }
 
+      if (pathname === '/api/law') {
+        const q = (urlObj.searchParams.get('q') || urlObj.searchParams.get('query') || '').trim();
+        const domain = urlObj.searchParams.get('domain') || undefined;
+        if (q) {
+          const entries = lookupAlgerianLaw(q, { topK: 10, domain });
+          sendJson({ query: q, count: entries.length, entries });
+        } else {
+          const d = getLawData();
+          const entries = (d.entries || []).filter((e: any) => !domain || e.domain === domain);
+          sendJson({ count: entries.length, domains: d.domains || {}, entries });
+        }
+        return;
+      }
+
+      if (pathname === '/api/encyclopedia') {
+        const q = (urlObj.searchParams.get('q') || urlObj.searchParams.get('query') || '').trim();
+        const section = urlObj.searchParams.get('section') || undefined;
+        if (q) {
+          const results = searchAlgerianEncyclopedia(q, { section, topK: 10 });
+          sendJson({ query: q, count: results.length, results });
+        } else {
+          sendJson(getEncyclopediaData());
+        }
+        return;
+      }
+
+      if (pathname.startsWith('/api/wilaya-profile/')) {
+        const param = pathname.split('/').pop() || '';
+        const prof = getWilayaProfile(/^\d+$/.test(param) ? parseInt(param, 10) : decodeURIComponent(param));
+        sendJson(prof, prof.found ? 200 : 404);
+        return;
+      }
+
       sendError('Endpoint not found', 404);
       return;
     }
@@ -455,6 +497,28 @@ export function startServer(options: ServerOptions = {}): http.Server {
               ? findDeliveryStopdesks({ wilayaCode, carrier: String(body.carrier), query, limit })
               : findAlgerianServices(kind, { wilayaCode, query, limit });
           sendJson({ kind, count: results.length, results });
+          return;
+        }
+
+        if (pathname === '/api/law') {
+          const q = String(body.query || body.text || '').trim();
+          const entries = lookupAlgerianLaw(q, {
+            topK: body.top_k !== undefined ? Number(body.top_k) : 5,
+            domain: body.domain ? String(body.domain) : undefined,
+          });
+          sendJson({ query: q, count: entries.length, entries });
+          return;
+        }
+
+        if (pathname === '/api/conjugate') {
+          const v = String(body.verb || body.text || '').trim();
+          sendJson(conjugateDarjaVerb(v));
+          return;
+        }
+
+        if (pathname === '/api/ask') {
+          const q = String(body.query || body.text || '').trim();
+          sendJson(unifiedAlgerianQuery(q, body.top_k !== undefined ? Number(body.top_k) : 5));
           return;
         }
 

@@ -28,6 +28,12 @@ from .procedures import (
     get_required_documents,
     lookup_procedure,
 )
+from .knowledge_graph import (
+    conjugate_darja_verb,
+    get_wilaya_profile,
+    lookup_algerian_law,
+    unified_algerian_query,
+)
 from .phonetic import darja_phonetic_key, darja_similarity
 from .dialect import detect_dialect
 from .intent import identify_intent, IntentType
@@ -733,6 +739,65 @@ def get_openai_tool_definitions() -> List[Dict[str, Any]]:
                     "required": ["kind"]
                 }
             }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "lookup_algerian_law",
+                "description": "Search Algerian legal & citizen-rights guides (labor law, family law, traffic fines, e-commerce 18-05, personal data 18-07, housing leases, taxes).",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "query": {"type": "string", "description": "Legal question in Arabic, Darja, Arabizi, or French."},
+                        "domain": {"type": "string", "description": "Optional domain filter."},
+                        "top_k": {"type": "integer", "description": "Max entries to return (default 3)."}
+                    },
+                    "required": ["query"]
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "get_wilaya_profile",
+                "description": "Return a unified Knowledge Graph profile for any of the 69 Algerian wilayas (communes, landmarks, COD stop-desks, universities, ANEM agencies, airports, bus stations).",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "wilaya": {"type": "string", "description": "Wilaya code (1..69) or name in Arabic/French/Darja."}
+                    },
+                    "required": ["wilaya"]
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "conjugate_darja_verb",
+                "description": "Conjugate any Algerian Darja verb across all 8 pronouns (past, present, imperative, and ما...ش negation).",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "verb": {"type": "string", "description": "Algerian Darja verb in Arabic or Arabizi (e.g. راح, قارع, كتب, nroh)."}
+                    },
+                    "required": ["verb"]
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "unified_algerian_query",
+                "description": "Unified Super-RAG query across ALL Algerian knowledge layers (procedures, law, history, geography, regional dialects, medical Darja, wilaya profiles, USSD codes, verbs) for grounded zero-hallucination answers.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "query": {"type": "string", "description": "Any citizen question in Darja, Arabic, Arabizi, or French."},
+                        "top_k": {"type": "integer", "description": "Max grounded sources (default 5)."}
+                    },
+                    "required": ["query"]
+                }
+            }
         }
     ]
 
@@ -967,6 +1032,22 @@ def execute_agent_tool(name: str, arguments: Optional[Dict[str, Any]] = None) ->
         else:
             items = find_algerian_services(kind, wilaya_code=w, query=q, limit=lim)
         return {"kind": kind, "count": len(items), "results": items}
+
+    if name == "lookup_algerian_law":
+        q = str(args.get("query") or args.get("text") or "")
+        dom = args.get("domain")
+        top_k = int(args.get("top_k", 3))
+        items = lookup_algerian_law(q, top_k=top_k, domain=dom)
+        return {"query": q, "count": len(items), "entries": items}
+
+    if name == "get_wilaya_profile":
+        return get_wilaya_profile(args.get("wilaya") or args.get("code") or "")
+
+    if name == "conjugate_darja_verb":
+        return conjugate_darja_verb(str(args.get("verb") or args.get("text") or ""))
+
+    if name == "unified_algerian_query":
+        return unified_algerian_query(str(args.get("query") or args.get("text") or ""), top_k=int(args.get("top_k", 5)))
 
     return {"error": f"Unknown darja-nlp tool: {name}"}
 

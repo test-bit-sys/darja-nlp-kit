@@ -672,11 +672,15 @@ class TestCulturalKnowledge:
 
     def test_openai_tool_definitions(self) -> None:
         tools = get_openai_tool_definitions()
-        assert len(tools) == 21
+        assert len(tools) == 25
         names = [t["function"]["name"] for t in tools]
         assert "extract_order_payload" in names
         assert "lookup_algerian_procedure" in names
         assert "find_algerian_services" in names
+        assert "lookup_algerian_law" in names
+        assert "get_wilaya_profile" in names
+        assert "conjugate_darja_verb" in names
+        assert "unified_algerian_query" in names
         assert "parse_algerian_message" in names
         assert "get_wilaya_details" in names
         assert "check_human_escalation" in names
@@ -1834,6 +1838,58 @@ class TestHardeningAndRegressionFixes:
         assert t_proc["found"] is True and t_proc["id"] == "proc_auto_entrepreneur"
         t_srv = execute_agent_tool("find_algerian_services", {"kind": "airports", "wilaya_code": 16})
         assert t_srv["count"] >= 1
+
+    def test_sovereign_knowledge_graph_law_encyclopedia_conjugator_and_super_rag(self) -> None:
+        from darja_nlp import (
+            conjugate_darja_verb,
+            get_encyclopedia_data,
+            get_law_data,
+            get_wilaya_profile,
+            lookup_algerian_law,
+            search_algerian_encyclopedia,
+            translate_regional_darja,
+            unified_algerian_query,
+        )
+
+        # Law (42 entries across 7 domains)
+        ldata = get_law_data()
+        assert len(ldata.get("entries", [])) >= 40
+        l_ecom = lookup_algerian_law("قانون التجارة الالكترونية 18-05", top_k=2)
+        assert l_ecom and l_ecom[0]["id"] == "law_ecom_18_05"
+        l_priv = lookup_algerian_law("حماية المعطيات 18-07", top_k=2)
+        assert l_priv and l_priv[0]["id"] == "law_digital_18_07"
+
+        # Encyclopedia (history, geography, regional equivalents, medical Darja)
+        edata = get_encyclopedia_data()
+        assert len(edata.get("history_timeline", [])) >= 20
+        assert len(edata.get("regional_equivalents", [])) >= 35
+        assert len(edata.get("medical_darja", [])) >= 25
+        reg = translate_regional_darja("ياسر")
+        assert reg and "بزاف" in reg[0].get("center", "")
+        med = search_algerian_encyclopedia("الشقيقة", section="medical_darja")
+        assert med and "Migraine" in med[0].get("medical_fr", "")
+
+        # 8-pronoun verb conjugator (curated + morphological fallback)
+        c1 = conjugate_darja_verb("راح")
+        assert c1["source"] == "curated_dictionary"
+        assert c1["present"]["أنا"] == "نروح" and c1["negation_present"]["حنا"] == "ما نروحوش"
+        assert len(c1["present"]) == 8 and len(c1["past"]) == 8
+        c2 = conjugate_darja_verb("بارطاجا")
+        assert c2["source"] == "morphological_rules"
+        assert c2["present"]["أنا"].startswith("ن") and len(c2["present"]) == 8
+
+        # Unified Wilaya Knowledge Graph
+        w16 = get_wilaya_profile(16)
+        assert w16["found"] is True and w16["counts"]["communes"] >= 50
+        assert w16["counts"]["delivery_stopdesks"] >= 1 and w16["counts"]["universities"] >= 1
+
+        # Unified Super-RAG query + Agent tools
+        uq = unified_algerian_query("وش نحتاج باش نخرج باسبور قاصر في وهران؟", top_k=4)
+        assert uq["wilaya_profile"] and uq["wilaya_profile"]["code"] == 31
+        assert uq["sources"] and uq["top_answer"]
+        assert execute_agent_tool("conjugate_darja_verb", {"verb": "راح"})["present"]["أنا"] == "نروح"
+        assert execute_agent_tool("get_wilaya_profile", {"wilaya": "31"})["code"] == 31
+
 
 
 

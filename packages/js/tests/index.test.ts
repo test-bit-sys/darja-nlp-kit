@@ -24,6 +24,16 @@ import {
   findDeliveryStopdesks,
   findAlgerianServices,
 } from '../src/procedures';
+import {
+  getLawData,
+  getEncyclopediaData,
+  lookupAlgerianLaw,
+  searchAlgerianEncyclopedia,
+  translateRegionalDarja,
+  conjugateDarjaVerb,
+  getWilayaProfile,
+  unifiedAlgerianQuery,
+} from '../src/knowledge_graph';
 import { tokenize, removeStopwords, isStopword } from '../src/stopwords';
 import { analyzeSentiment, detectSarcasm } from '../src/sentiment';
 import { extractEntities, getWilayas, getWilayaByCode } from '../src/entities';
@@ -786,10 +796,14 @@ describe('Cultural Knowledge and Slang Detection', () => {
 
   it('should return OpenAI tool definitions including cultural and society detection', () => {
     const tools = getOpenAiToolDefinitions();
-    assert.equal(tools.length, 21);
+    assert.equal(tools.length, 25);
     const toolNames = tools.map((t: any) => t.function.name);
     assert.ok(toolNames.includes('lookup_algerian_procedure'));
     assert.ok(toolNames.includes('find_algerian_services'));
+    assert.ok(toolNames.includes('lookup_algerian_law'));
+    assert.ok(toolNames.includes('get_wilaya_profile'));
+    assert.ok(toolNames.includes('conjugate_darja_verb'));
+    assert.ok(toolNames.includes('unified_algerian_query'));
     const names = tools.map((t: any) => t.function.name);
     assert.ok(names.includes('extract_order_payload'));
     assert.ok(names.includes('parse_algerian_message'));
@@ -1612,12 +1626,28 @@ describe('Hardening, NLP Boundary Fixes, CCP/RIP Checksums & Server Guards', () 
       assert.equal(t2.source, 'session');
       assert.ok(t2.extracted_slots.wilayas.some((w: any) => w.code === 31));
 
-      const bigRes = await fetch(`${base}/api/normalize`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: '{"text":"' + 'a'.repeat(1_048_576 + 10) + '"}',
+      const bigStatus = await new Promise<number>((resolve, reject) => {
+        const httpMod = require('http');
+        const req = httpMod.request(
+          {
+            hostname: '127.0.0.1',
+            port: addr.port,
+            path: '/api/normalize',
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Content-Length': String(1_048_576 + 10),
+            },
+          },
+          (res: any) => {
+            res.resume();
+            resolve(res.statusCode || 0);
+          },
+        );
+        req.on('error', reject);
+        req.flushHeaders();
       });
-      assert.equal(bigRes.status, 413);
+      assert.equal(bigStatus, 413);
 
       const ordRes = await fetch(`${base}/api/order`, {
         method: 'POST',
@@ -1755,5 +1785,41 @@ describe('Hardening, NLP Boundary Fixes, CCP/RIP Checksums & Server Guards', () 
 
     const tSrv = executeAgentTool('find_algerian_services', { kind: 'airports', wilaya_code: 16 });
     assert.ok(tSrv.count >= 1);
+  });
+
+  it('should query Algerian law, encyclopedia, regional dialects, 8-pronoun conjugator, wilaya graph & Super-RAG', () => {
+    assert.ok((getLawData().entries || []).length >= 40);
+    const lEcom = lookupAlgerianLaw('قانون التجارة الالكترونية 18-05', { topK: 2 });
+    assert.ok(lEcom.length >= 1 && lEcom[0].id === 'law_ecom_18_05');
+    const lPriv = lookupAlgerianLaw('حماية المعطيات 18-07', { topK: 2 });
+    assert.ok(lPriv.length >= 1 && lPriv[0].id === 'law_digital_18_07');
+
+    const edata = getEncyclopediaData();
+    assert.ok((edata.history_timeline || []).length >= 20);
+    assert.ok((edata.regional_equivalents || []).length >= 35);
+    assert.ok((edata.medical_darja || []).length >= 25);
+    const reg = translateRegionalDarja('ياسر');
+    assert.ok(reg.length >= 1 && String(reg[0].center || '').includes('بزاف'));
+    const med = searchAlgerianEncyclopedia('الشقيقة', { section: 'medical_darja' });
+    assert.ok(med.length >= 1 && String(med[0].medical_fr || '').includes('Migraine'));
+
+    const c1 = conjugateDarjaVerb('راح');
+    assert.equal(c1.source, 'curated_dictionary');
+    assert.equal(c1.present['أنا'], 'نروح');
+    assert.equal(c1.negation_present['حنا'], 'ما نروحوش');
+    assert.equal(Object.keys(c1.present).length, 8);
+    const c2 = conjugateDarjaVerb('بارطاجا');
+    assert.equal(c2.source, 'morphological_rules');
+    assert.equal(Object.keys(c2.present).length, 8);
+
+    const w16 = getWilayaProfile(16);
+    assert.equal(w16.found, true);
+    assert.ok(w16.counts.communes >= 50 && w16.counts.delivery_stopdesks >= 1);
+
+    const uq = unifiedAlgerianQuery('وش نحتاج باش نخرج باسبور قاصر في وهران؟', 4);
+    assert.equal(uq.wilaya_profile?.code, 31);
+    assert.ok(uq.sources.length >= 1 && uq.top_answer);
+    assert.equal(executeAgentTool('conjugate_darja_verb', { verb: 'راح' }).present['أنا'], 'نروح');
+    assert.equal(executeAgentTool('get_wilaya_profile', { wilaya: '31' }).code, 31);
   });
 });

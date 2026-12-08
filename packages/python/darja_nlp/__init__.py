@@ -179,6 +179,16 @@ from .procedures import (
     find_delivery_stopdesks,
     find_algerian_services,
 )
+from .knowledge_graph import (
+    get_law_data,
+    get_encyclopedia_data,
+    lookup_algerian_law,
+    search_algerian_encyclopedia,
+    translate_regional_darja,
+    conjugate_darja_verb,
+    get_wilaya_profile,
+    unified_algerian_query,
+)
 from .server import start_server
 
 __version__ = '1.0.0'
@@ -330,5 +340,13 @@ __all__ = [
     'get_required_documents',
     'find_delivery_stopdesks',
     'find_algerian_services',
+    'get_law_data',
+    'get_encyclopedia_data',
+    'lookup_algerian_law',
+    'search_algerian_encyclopedia',
+    'translate_regional_darja',
+    'conjugate_darja_verb',
+    'get_wilaya_profile',
+    'unified_algerian_query',
     'start_server',
 ]
