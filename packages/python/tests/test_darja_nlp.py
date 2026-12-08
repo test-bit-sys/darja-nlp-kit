@@ -1658,19 +1658,18 @@ class TestHardeningAndRegressionFixes:
             assert t2["source"] == "session"
             assert any(w["code"] == 31 for w in t2["extracted_slots"]["wilayas"])
 
-            # 413 Payload Too Large guard
-            oversized = b"{" + b"a" * (MAX_BODY_BYTES + 10) + b"}"
-            req_big = urllib.request.Request(
-                f"http://127.0.0.1:{port}/api/normalize",
-                data=oversized,
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            )
+            # 413 Payload Too Large guard (use HTTPConnection to avoid Linux TCP EPIPE race on early 413)
+            import http.client
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
             try:
-                urllib.request.urlopen(req_big, timeout=5)
-                assert False, "Expected HTTP 413 for oversized payload"
-            except urllib.error.HTTPError as err:
-                assert err.code == 413
+                conn.putrequest("POST", "/api/normalize")
+                conn.putheader("Content-Type", "application/json")
+                conn.putheader("Content-Length", str(MAX_BODY_BYTES + 10))
+                conn.endheaders()
+                resp_big = conn.getresponse()
+                assert resp_big.status == 413
+            finally:
+                conn.close()
         finally:
             httpd.shutdown()
             httpd.server_close()
