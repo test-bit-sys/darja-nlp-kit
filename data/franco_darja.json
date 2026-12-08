@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "description": "Massive lexicon of French loanwords, hybrid verbs, and expressions heavily used in Algerian Darja.",
-  "count": 100,
+  "count": 141,
   "words": [
     {
       "darja_ar": "نكوموندي",
@@ -483,45 +483,653 @@
       "meaning_ar": "أجمع الكود أو أنسق الملفات",
       "example": "راني نكومبيلي فالمشروع"
     },
-    {"darja_ar": "نديبلاسي", "arabizi": "ndeplaci", "fr_origin": "déplacer", "category": "verbs_service", "meaning_ar": "أتنقل إلى مكان آخر", "example": "ما نقدرش نديبلاسي اليوم للبيرو"},
-    {"darja_ar": "نبريزونتي", "arabizi": "npresenti", "fr_origin": "présenter", "category": "verbs_edu", "meaning_ar": "أقدّم أو أعرض ملفاً أو مشروعاً", "example": "غدوا نبريزونتي الميموار تاعي"},
-    {"darja_ar": "نسوبريمي", "arabizi": "nsupprimi", "fr_origin": "supprimer", "category": "verbs_tech", "meaning_ar": "أحذف رسالة أو ملفاً", "example": "سوبريمي النميرو من الكومونتير"},
-    {"darja_ar": "نبرونشي", "arabizi": "nbranchi", "fr_origin": "brancher", "category": "verbs_tech", "meaning_ar": "أوصل الجهاز بالكهرباء أو الشبكة", "example": "برونشي الشارجور وشوف"},
-    {"darja_ar": "نفيريفي", "arabizi": "nverifi", "fr_origin": "vérifier", "category": "verbs_service", "meaning_ar": "أتأكد وأفحص بدقة", "example": "فيريفي السطوك قبل ما تبعثلي"},
-    {"darja_ar": "نتيليشارجي", "arabizi": "ntelechargi", "fr_origin": "télécharger", "category": "verbs_tech", "meaning_ar": "أحمّل ملفاً أو تطبيقاً", "example": "تيليشارجي بريدي موب فالطيليفون"},
-    {"darja_ar": "نكونطاكتي", "arabizi": "ncontacti", "fr_origin": "contacter", "category": "verbs_commerce", "meaning_ar": "أتواصل هاتفياً أو بالرسائل", "example": "الليفرور يكونطاكتيك كي يوصل"},
-    {"darja_ar": "نروكلامي", "arabizi": "nreclami", "fr_origin": "réclamer", "category": "verbs_commerce", "meaning_ar": "أشتكي أو أطالب بحق/استبدال", "example": "لازم نروكلامي على الطرد المتأخر"},
-    {"darja_ar": "ناجوطي", "arabizi": "najouti", "fr_origin": "ajouter", "category": "verbs_tech", "meaning_ar": "أضيف عنصراً أو جهة اتصال", "example": "أجوطيلي زوج حبات مع الطلبية"},
-    {"darja_ar": "نانستالي", "arabizi": "ninstalli", "fr_origin": "installer", "category": "verbs_tech", "meaning_ar": "أثبّت تطبيقاً أو برنامجاً", "example": "كيفاش نانستالي المكتبة بالبايثون؟"},
-    {"darja_ar": "نافيشي", "arabizi": "naffichi", "fr_origin": "afficher", "category": "verbs_tech", "meaning_ar": "أعرض النتيجة أو السعر", "example": "البري ما راهوش أفيشي فالبوسط"},
-    {"darja_ar": "نبريني", "arabizi": "nimprimi", "fr_origin": "imprimer", "category": "verbs_admin", "meaning_ar": "أطبع وثيقة أو استمارة", "example": "إمبريمي الروسو تاع التسجيل"},
-    {"darja_ar": "نسكاني", "arabizi": "nscanni", "fr_origin": "scanner", "category": "verbs_admin", "meaning_ar": "أمسح الوثيقة ضوئياً", "example": "سكانيلي الشهادة وبعثها PDF"},
-    {"darja_ar": "نليغاليزي", "arabizi": "nlegalisi", "fr_origin": "légaliser", "category": "verbs_admin", "meaning_ar": "أصادق على الوثيقة في البلدية", "example": "لازم تليغاليزي عقد البيع في لاميغي"},
-    {"darja_ar": "دوسي", "arabizi": "dossier", "fr_origin": "dossier", "category": "nouns_admin", "meaning_ar": "ملف الأوراق الإدارية", "example": "الدوسي تاع الباسبور ناقص صورة"},
-    {"darja_ar": "روسو", "arabizi": "recu", "fr_origin": "reçu", "category": "nouns_finance", "meaning_ar": "وصل الدفع أو الإيداع", "example": "حافظ على الروسو تاع بريدي موب"},
-    {"darja_ar": "رونديفو", "arabizi": "rendez-vous", "fr_origin": "rendez-vous", "category": "nouns_everyday", "meaning_ar": "موعد مسبق في الإدارة أو الطبيب", "example": "خذيت رونديفو في ANEM غدوا"},
-    {"darja_ar": "كونجي", "arabizi": "conge", "fr_origin": "congé", "category": "nouns_work", "meaning_ar": "إجازة أو عطلة عمل", "example": "الخدمة مغلوقة رانا فكونجي"},
-    {"darja_ar": "ستاج", "arabizi": "stage", "fr_origin": "stage", "category": "nouns_edu", "meaning_ar": "تربّص ميداني في شركة أو مستشفى", "example": "راهو يدير ستاج فسوناطراك"},
-    {"darja_ar": "ميموار", "arabizi": "memoire", "fr_origin": "mémoire", "category": "nouns_edu", "meaning_ar": "مذكرة التخرج الجامعية", "example": "كملت الميموار تاع الماستر 2"},
-    {"darja_ar": "سوتنونس", "arabizi": "soutenance", "fr_origin": "soutenance", "category": "nouns_edu", "meaning_ar": "مناقشة مذكرة التخرج", "example": "السوتنونس تاعي السمانة الجاية"},
-    {"darja_ar": "راترباج", "arabizi": "rattrapage", "fr_origin": "rattrapage", "category": "nouns_edu", "meaning_ar": "امتحان الاستدراك الجامعي", "example": "ربي ينجح كل واحد عندو راترباج"},
-    {"darja_ar": "روليفي", "arabizi": "releve", "fr_origin": "relevé de notes", "category": "nouns_edu", "meaning_ar": "كشف النقاط", "example": "لازم تجيب روليفي دو نوط تاع الباك"},
-    {"darja_ar": "مونسيون", "arabizi": "mention", "fr_origin": "mention", "category": "nouns_edu", "meaning_ar": "تقدير التفوق في الشهادة", "example": "دا الباك بمونسيون بيان"},
-    {"darja_ar": "بورس", "arabizi": "bourse", "fr_origin": "bourse", "category": "nouns_edu", "meaning_ar": "المنحة الجامعية", "example": "وقتاش تصب البورس تاع ONOU؟"},
-    {"darja_ar": "ريزيدونس", "arabizi": "residence", "fr_origin": "résidence", "category": "nouns_admin", "meaning_ar": "الإقامة الجامعية أو شهادة الإقامة", "example": "درت تجديد الإقامة في الريزيدونس"},
-    {"darja_ar": "كارتي", "arabizi": "quartier", "fr_origin": "quartier", "category": "nouns_everyday", "meaning_ar": "الحي السكني", "example": "كاين توصيل لهاد الكارتي؟"},
-    {"darja_ar": "باتيما", "arabizi": "batiment", "fr_origin": "bâtiment", "category": "nouns_everyday", "meaning_ar": "عمارة سكنية", "example": "راني ساكن في باتيما C في عدل"},
-    {"darja_ar": "طوموبيل", "arabizi": "tomobil", "fr_origin": "automobile", "category": "nouns_everyday", "meaning_ar": "السيارة", "example": "الطوموبيل راهي مڨارية تحت العمارة"},
-    {"darja_ar": "سبيطار", "arabizi": "spitar", "fr_origin": "hôpital", "category": "nouns_everyday", "meaning_ar": "المستشفى", "example": "راح يشوف الطبيب فالسبيطار"},
-    {"darja_ar": "فارماسي", "arabizi": "pharmacie", "fr_origin": "pharmacie", "category": "nouns_everyday", "meaning_ar": "الصيدلية", "example": "بطاقة الشفاء تمشي في الفارماسي"},
-    {"darja_ar": "كوزينة", "arabizi": "couzina", "fr_origin": "cuisine", "category": "nouns_everyday", "meaning_ar": "المطبخ", "example": "أواني الكوزينة وصلت في وقتها"},
-    {"darja_ar": "تريسييتي", "arabizi": "trisiti", "fr_origin": "électricité", "category": "nouns_utilities", "meaning_ar": "الكهرباء", "example": "لا فاكتور تاع التريسييتي والغاز"},
-    {"darja_ar": "ريزو", "arabizi": "reseau", "fr_origin": "réseau", "category": "nouns_tech", "meaning_ar": "تغطية الشبكة أو الإنترنت", "example": "الريزو راهو ثقيل بزاف اليوم"},
-    {"darja_ar": "شومبر", "arabizi": "chambre", "fr_origin": "chambre", "category": "nouns_everyday", "meaning_ar": "الغرفة", "example": "شومبر بالكون مطلة على البحر"},
-    {"darja_ar": "باركينغ", "arabizi": "parking", "fr_origin": "parking", "category": "nouns_everyday", "meaning_ar": "موقف السيارات", "example": "الباركينغ أمام مكتب البريد"},
-    {"darja_ar": "فاكتير", "arabizi": "facture", "fr_origin": "facture", "category": "nouns_finance", "meaning_ar": "الفاتورة", "example": "تخرج السلعة بالفاكتير والضمان"},
-    {"darja_ar": "غارونتي", "arabizi": "garantie", "fr_origin": "garantie", "category": "nouns_commerce", "meaning_ar": "الضمان الرسمي", "example": "كاين غارونتي عام كامل على الجهاز"},
-    {"darja_ar": "أوكازيون", "arabizi": "occasion", "fr_origin": "occasion", "category": "nouns_commerce", "meaning_ar": "مستعمل بحالة جيدة / فرصة", "example": "هادا لابتوب أوكازيون كابا نظيف"},
-    {"darja_ar": "باكاج", "arabizi": "packaging", "fr_origin": "packaging", "category": "nouns_commerce", "meaning_ar": "التغليف", "example": "الباكاج مخدوم بروفيسيونال ما يتكسرش"}
+    {
+      "darja_ar": "نديبلاسي",
+      "arabizi": "ndeplaci",
+      "fr_origin": "déplacer",
+      "category": "verbs_service",
+      "meaning_ar": "أتنقل إلى مكان آخر",
+      "example": "ما نقدرش نديبلاسي اليوم للبيرو"
+    },
+    {
+      "darja_ar": "نبريزونتي",
+      "arabizi": "npresenti",
+      "fr_origin": "présenter",
+      "category": "verbs_edu",
+      "meaning_ar": "أقدّم أو أعرض ملفاً أو مشروعاً",
+      "example": "غدوا نبريزونتي الميموار تاعي"
+    },
+    {
+      "darja_ar": "نسوبريمي",
+      "arabizi": "nsupprimi",
+      "fr_origin": "supprimer",
+      "category": "verbs_tech",
+      "meaning_ar": "أحذف رسالة أو ملفاً",
+      "example": "سوبريمي النميرو من الكومونتير"
+    },
+    {
+      "darja_ar": "نبرونشي",
+      "arabizi": "nbranchi",
+      "fr_origin": "brancher",
+      "category": "verbs_tech",
+      "meaning_ar": "أوصل الجهاز بالكهرباء أو الشبكة",
+      "example": "برونشي الشارجور وشوف"
+    },
+    {
+      "darja_ar": "نفيريفي",
+      "arabizi": "nverifi",
+      "fr_origin": "vérifier",
+      "category": "verbs_service",
+      "meaning_ar": "أتأكد وأفحص بدقة",
+      "example": "فيريفي السطوك قبل ما تبعثلي"
+    },
+    {
+      "darja_ar": "نتيليشارجي",
+      "arabizi": "ntelechargi",
+      "fr_origin": "télécharger",
+      "category": "verbs_tech",
+      "meaning_ar": "أحمّل ملفاً أو تطبيقاً",
+      "example": "تيليشارجي بريدي موب فالطيليفون"
+    },
+    {
+      "darja_ar": "نكونطاكتي",
+      "arabizi": "ncontacti",
+      "fr_origin": "contacter",
+      "category": "verbs_commerce",
+      "meaning_ar": "أتواصل هاتفياً أو بالرسائل",
+      "example": "الليفرور يكونطاكتيك كي يوصل"
+    },
+    {
+      "darja_ar": "نروكلامي",
+      "arabizi": "nreclami",
+      "fr_origin": "réclamer",
+      "category": "verbs_commerce",
+      "meaning_ar": "أشتكي أو أطالب بحق/استبدال",
+      "example": "لازم نروكلامي على الطرد المتأخر"
+    },
+    {
+      "darja_ar": "ناجوطي",
+      "arabizi": "najouti",
+      "fr_origin": "ajouter",
+      "category": "verbs_tech",
+      "meaning_ar": "أضيف عنصراً أو جهة اتصال",
+      "example": "أجوطيلي زوج حبات مع الطلبية"
+    },
+    {
+      "darja_ar": "نانستالي",
+      "arabizi": "ninstalli",
+      "fr_origin": "installer",
+      "category": "verbs_tech",
+      "meaning_ar": "أثبّت تطبيقاً أو برنامجاً",
+      "example": "كيفاش نانستالي المكتبة بالبايثون؟"
+    },
+    {
+      "darja_ar": "نافيشي",
+      "arabizi": "naffichi",
+      "fr_origin": "afficher",
+      "category": "verbs_tech",
+      "meaning_ar": "أعرض النتيجة أو السعر",
+      "example": "البري ما راهوش أفيشي فالبوسط"
+    },
+    {
+      "darja_ar": "نبريني",
+      "arabizi": "nimprimi",
+      "fr_origin": "imprimer",
+      "category": "verbs_admin",
+      "meaning_ar": "أطبع وثيقة أو استمارة",
+      "example": "إمبريمي الروسو تاع التسجيل"
+    },
+    {
+      "darja_ar": "نسكاني",
+      "arabizi": "nscanni",
+      "fr_origin": "scanner",
+      "category": "verbs_admin",
+      "meaning_ar": "أمسح الوثيقة ضوئياً",
+      "example": "سكانيلي الشهادة وبعثها PDF"
+    },
+    {
+      "darja_ar": "نليغاليزي",
+      "arabizi": "nlegalisi",
+      "fr_origin": "légaliser",
+      "category": "verbs_admin",
+      "meaning_ar": "أصادق على الوثيقة في البلدية",
+      "example": "لازم تليغاليزي عقد البيع في لاميغي"
+    },
+    {
+      "darja_ar": "دوسي",
+      "arabizi": "dossier",
+      "fr_origin": "dossier",
+      "category": "nouns_admin",
+      "meaning_ar": "ملف الأوراق الإدارية",
+      "example": "الدوسي تاع الباسبور ناقص صورة"
+    },
+    {
+      "darja_ar": "روسو",
+      "arabizi": "recu",
+      "fr_origin": "reçu",
+      "category": "nouns_finance",
+      "meaning_ar": "وصل الدفع أو الإيداع",
+      "example": "حافظ على الروسو تاع بريدي موب"
+    },
+    {
+      "darja_ar": "رونديفو",
+      "arabizi": "rendez-vous",
+      "fr_origin": "rendez-vous",
+      "category": "nouns_everyday",
+      "meaning_ar": "موعد مسبق في الإدارة أو الطبيب",
+      "example": "خذيت رونديفو في ANEM غدوا"
+    },
+    {
+      "darja_ar": "كونجي",
+      "arabizi": "conge",
+      "fr_origin": "congé",
+      "category": "nouns_work",
+      "meaning_ar": "إجازة أو عطلة عمل",
+      "example": "الخدمة مغلوقة رانا فكونجي"
+    },
+    {
+      "darja_ar": "ستاج",
+      "arabizi": "stage",
+      "fr_origin": "stage",
+      "category": "nouns_edu",
+      "meaning_ar": "تربّص ميداني في شركة أو مستشفى",
+      "example": "راهو يدير ستاج فسوناطراك"
+    },
+    {
+      "darja_ar": "ميموار",
+      "arabizi": "memoire",
+      "fr_origin": "mémoire",
+      "category": "nouns_edu",
+      "meaning_ar": "مذكرة التخرج الجامعية",
+      "example": "كملت الميموار تاع الماستر 2"
+    },
+    {
+      "darja_ar": "سوتنونس",
+      "arabizi": "soutenance",
+      "fr_origin": "soutenance",
+      "category": "nouns_edu",
+      "meaning_ar": "مناقشة مذكرة التخرج",
+      "example": "السوتنونس تاعي السمانة الجاية"
+    },
+    {
+      "darja_ar": "راترباج",
+      "arabizi": "rattrapage",
+      "fr_origin": "rattrapage",
+      "category": "nouns_edu",
+      "meaning_ar": "امتحان الاستدراك الجامعي",
+      "example": "ربي ينجح كل واحد عندو راترباج"
+    },
+    {
+      "darja_ar": "روليفي",
+      "arabizi": "releve",
+      "fr_origin": "relevé de notes",
+      "category": "nouns_edu",
+      "meaning_ar": "كشف النقاط",
+      "example": "لازم تجيب روليفي دو نوط تاع الباك"
+    },
+    {
+      "darja_ar": "مونسيون",
+      "arabizi": "mention",
+      "fr_origin": "mention",
+      "category": "nouns_edu",
+      "meaning_ar": "تقدير التفوق في الشهادة",
+      "example": "دا الباك بمونسيون بيان"
+    },
+    {
+      "darja_ar": "بورس",
+      "arabizi": "bourse",
+      "fr_origin": "bourse",
+      "category": "nouns_edu",
+      "meaning_ar": "المنحة الجامعية",
+      "example": "وقتاش تصب البورس تاع ONOU؟"
+    },
+    {
+      "darja_ar": "ريزيدونس",
+      "arabizi": "residence",
+      "fr_origin": "résidence",
+      "category": "nouns_admin",
+      "meaning_ar": "الإقامة الجامعية أو شهادة الإقامة",
+      "example": "درت تجديد الإقامة في الريزيدونس"
+    },
+    {
+      "darja_ar": "كارتي",
+      "arabizi": "quartier",
+      "fr_origin": "quartier",
+      "category": "nouns_everyday",
+      "meaning_ar": "الحي السكني",
+      "example": "كاين توصيل لهاد الكارتي؟"
+    },
+    {
+      "darja_ar": "باتيما",
+      "arabizi": "batiment",
+      "fr_origin": "bâtiment",
+      "category": "nouns_everyday",
+      "meaning_ar": "عمارة سكنية",
+      "example": "راني ساكن في باتيما C في عدل"
+    },
+    {
+      "darja_ar": "طوموبيل",
+      "arabizi": "tomobil",
+      "fr_origin": "automobile",
+      "category": "nouns_everyday",
+      "meaning_ar": "السيارة",
+      "example": "الطوموبيل راهي مڨارية تحت العمارة"
+    },
+    {
+      "darja_ar": "سبيطار",
+      "arabizi": "spitar",
+      "fr_origin": "hôpital",
+      "category": "nouns_everyday",
+      "meaning_ar": "المستشفى",
+      "example": "راح يشوف الطبيب فالسبيطار"
+    },
+    {
+      "darja_ar": "فارماسي",
+      "arabizi": "pharmacie",
+      "fr_origin": "pharmacie",
+      "category": "nouns_everyday",
+      "meaning_ar": "الصيدلية",
+      "example": "بطاقة الشفاء تمشي في الفارماسي"
+    },
+    {
+      "darja_ar": "كوزينة",
+      "arabizi": "couzina",
+      "fr_origin": "cuisine",
+      "category": "nouns_everyday",
+      "meaning_ar": "المطبخ",
+      "example": "أواني الكوزينة وصلت في وقتها"
+    },
+    {
+      "darja_ar": "تريسييتي",
+      "arabizi": "trisiti",
+      "fr_origin": "électricité",
+      "category": "nouns_utilities",
+      "meaning_ar": "الكهرباء",
+      "example": "لا فاكتور تاع التريسييتي والغاز"
+    },
+    {
+      "darja_ar": "ريزو",
+      "arabizi": "reseau",
+      "fr_origin": "réseau",
+      "category": "nouns_tech",
+      "meaning_ar": "تغطية الشبكة أو الإنترنت",
+      "example": "الريزو راهو ثقيل بزاف اليوم"
+    },
+    {
+      "darja_ar": "شومبر",
+      "arabizi": "chambre",
+      "fr_origin": "chambre",
+      "category": "nouns_everyday",
+      "meaning_ar": "الغرفة",
+      "example": "شومبر بالكون مطلة على البحر"
+    },
+    {
+      "darja_ar": "باركينغ",
+      "arabizi": "parking",
+      "fr_origin": "parking",
+      "category": "nouns_everyday",
+      "meaning_ar": "موقف السيارات",
+      "example": "الباركينغ أمام مكتب البريد"
+    },
+    {
+      "darja_ar": "فاكتير",
+      "arabizi": "facture",
+      "fr_origin": "facture",
+      "category": "nouns_finance",
+      "meaning_ar": "الفاتورة",
+      "example": "تخرج السلعة بالفاكتير والضمان"
+    },
+    {
+      "darja_ar": "غارونتي",
+      "arabizi": "garantie",
+      "fr_origin": "garantie",
+      "category": "nouns_commerce",
+      "meaning_ar": "الضمان الرسمي",
+      "example": "كاين غارونتي عام كامل على الجهاز"
+    },
+    {
+      "darja_ar": "أوكازيون",
+      "arabizi": "occasion",
+      "fr_origin": "occasion",
+      "category": "nouns_commerce",
+      "meaning_ar": "مستعمل بحالة جيدة / فرصة",
+      "example": "هادا لابتوب أوكازيون كابا نظيف"
+    },
+    {
+      "darja_ar": "باكاج",
+      "arabizi": "packaging",
+      "fr_origin": "packaging",
+      "category": "nouns_commerce",
+      "meaning_ar": "التغليف",
+      "example": "الباكاج مخدوم بروفيسيونال ما يتكسرش"
+    },
+    {
+      "darja_ar": "فورماسيون",
+      "arabizi": "formation",
+      "fr_origin": "formation",
+      "category": "education",
+      "meaning_ar": "دورة تكوينية أو تدريب",
+      "example": "درت فورماسيون في البرمجة"
+    },
+    {
+      "darja_ar": "ليغاليزاسيون",
+      "arabizi": "legalisation",
+      "fr_origin": "légalisation",
+      "category": "admin",
+      "meaning_ar": "المصادقة على الوثائق",
+      "example": "رحت ندير ليغاليزاسيون للديبلوم"
+    },
+    {
+      "darja_ar": "كاشي",
+      "arabizi": "cachet",
+      "fr_origin": "cachet",
+      "category": "admin",
+      "meaning_ar": "ختم رسمي",
+      "example": "الورقة لازم يكون فيها كاشي"
+    },
+    {
+      "darja_ar": "فيرسمون",
+      "arabizi": "versement",
+      "fr_origin": "versement",
+      "category": "finance",
+      "meaning_ar": "دفع أو تحويل مالي",
+      "example": "درتلك فيرسمون في بريدي موب"
+    },
+    {
+      "darja_ar": "فاكتور",
+      "arabizi": "facture",
+      "fr_origin": "facture",
+      "category": "commerce",
+      "meaning_ar": "فاتورة شراء أو خدمات",
+      "example": "ابعثلي الفاكتور مع السلعة"
+    },
+    {
+      "darja_ar": "تشارجي",
+      "arabizi": "chargi",
+      "fr_origin": "charger",
+      "category": "tech",
+      "meaning_ar": "شحن البطارية أو تحميل ملف",
+      "example": "تشارجي التيليفون قبل ما تخرج"
+    },
+    {
+      "darja_ar": "تيليشارجي",
+      "arabizi": "telechargi",
+      "fr_origin": "télécharger",
+      "category": "tech",
+      "meaning_ar": "تنزيل تطبيق أو ملف",
+      "example": "تيليشارجي تطبيق بريدي موب"
+    },
+    {
+      "darja_ar": "نامبريمي",
+      "arabizi": "nimprimi",
+      "fr_origin": "imprimer",
+      "category": "tech",
+      "meaning_ar": "طباعة وثيقة",
+      "example": "رحت للسيبار نامبريمي الدوسي"
+    },
+    {
+      "darja_ar": "لاريت",
+      "arabizi": "l'arret",
+      "fr_origin": "arrêt de bus",
+      "category": "transport",
+      "meaning_ar": "موقف الحافلة",
+      "example": "راني نستناك في لاريت"
+    },
+    {
+      "darja_ar": "ترامواي",
+      "arabizi": "tramway",
+      "fr_origin": "tramway",
+      "category": "transport",
+      "meaning_ar": "قطار الترامواي الحضري",
+      "example": "نركب الترامواي من باب الزوار"
+    },
+    {
+      "darja_ar": "كارط غريز",
+      "arabizi": "carte grise",
+      "fr_origin": "carte grise",
+      "category": "admin",
+      "meaning_ar": "البطاقة الرمادية للسيارة",
+      "example": "بدلت الكارط غريز في الدائرة"
+    },
+    {
+      "darja_ar": "بيرمي",
+      "arabizi": "permis",
+      "fr_origin": "permis de conduire",
+      "category": "admin",
+      "meaning_ar": "رخصة السياقة",
+      "example": "عندي الكرينو تاع البيرمي غدوة"
+    },
+    {
+      "darja_ar": "كونترول تيكنيك",
+      "arabizi": "controle technique",
+      "fr_origin": "contrôle technique",
+      "category": "transport",
+      "meaning_ar": "المراقبة التقنية للسيارات",
+      "example": "لازم ندير كونترول تيكنيك هاد الشهر"
+    },
+    {
+      "darja_ar": "ميكانيسيان",
+      "arabizi": "mecanicien",
+      "fr_origin": "mécanicien",
+      "category": "work",
+      "meaning_ar": "ميكانيكي سيارات",
+      "example": "ديت الطوموبيل للميكانيسيان"
+    },
+    {
+      "darja_ar": "فاك",
+      "arabizi": "fac",
+      "fr_origin": "faculté",
+      "category": "education",
+      "meaning_ar": "الكلية / الجامعة",
+      "example": "راني رايح للفاك عندي كور"
+    },
+    {
+      "darja_ar": "كور",
+      "arabizi": "cours",
+      "fr_origin": "cours",
+      "category": "education",
+      "meaning_ar": "محاضرة أو درس",
+      "example": "الكور تاع اليوم كان ساهل"
+    },
+    {
+      "darja_ar": "تي دي",
+      "arabizi": "td",
+      "fr_origin": "travaux dirigés",
+      "category": "education",
+      "meaning_ar": "أعمال موجهة بالجامعة",
+      "example": "عندي حصة تي دي غدوة الصباح"
+    },
+    {
+      "darja_ar": "سيتي",
+      "arabizi": "cite",
+      "fr_origin": "cité universitaire / quartier",
+      "category": "everyday",
+      "meaning_ar": "إقامة جامعية أو حي سكني",
+      "example": "راني ساكن في سيتي 500 مسكن"
+    },
+    {
+      "darja_ar": "باطيما",
+      "arabizi": "batima",
+      "fr_origin": "bâtiment",
+      "category": "everyday",
+      "meaning_ar": "عمارة سكنية",
+      "example": "باطيما ب الطابق الثالث"
+    },
+    {
+      "darja_ar": "كوارتيي",
+      "arabizi": "quartier",
+      "fr_origin": "quartier",
+      "category": "everyday",
+      "meaning_ar": "حي أو حومة",
+      "example": "الكوارتيي تاعنا هادئ بزاف"
+    },
+    {
+      "darja_ar": "بالكون",
+      "arabizi": "balcon",
+      "fr_origin": "balcon",
+      "category": "home",
+      "meaning_ar": "شرفة المنزل",
+      "example": "قعدنا فالبالكون نشربو أتاي"
+    },
+    {
+      "darja_ar": "طابلة",
+      "arabizi": "tabla",
+      "fr_origin": "table",
+      "category": "home",
+      "meaning_ar": "طاولة",
+      "example": "حط الفطور فوق الطابلة"
+    },
+    {
+      "darja_ar": "فريجيدار",
+      "arabizi": "frigidaire",
+      "fr_origin": "frigidaire",
+      "category": "home",
+      "meaning_ar": "ثلاجة",
+      "example": "جبد الماء البارد من الفريجيدار"
+    },
+    {
+      "darja_ar": "كليماتيزور",
+      "arabizi": "climatiseur",
+      "fr_origin": "climatiseur",
+      "category": "home",
+      "meaning_ar": "مكيف هواء",
+      "example": "شعل الكليماتيزور راهو الصهد"
+    },
+    {
+      "darja_ar": "شوفاج",
+      "arabizi": "chauffage",
+      "fr_origin": "chauffage",
+      "category": "home",
+      "meaning_ar": "مدفأة",
+      "example": "الشتا دخلت لازم نشعلو الشوفاج"
+    },
+    {
+      "darja_ar": "تريسيان",
+      "arabizi": "tricien",
+      "fr_origin": "électricien",
+      "category": "work",
+      "meaning_ar": "كهربائي",
+      "example": "عيطنا للتريسيان يصلح البريزة"
+    },
+    {
+      "darja_ar": "بلومبيي",
+      "arabizi": "plombier",
+      "fr_origin": "plombier",
+      "category": "work",
+      "meaning_ar": "رصاص / سباك",
+      "example": "البلومبيي سقم العين"
+    },
+    {
+      "darja_ar": "بريكولاج",
+      "arabizi": "bricolage",
+      "fr_origin": "bricolage",
+      "category": "work",
+      "meaning_ar": "أشغال يدوية وإصلاحات منزلية",
+      "example": "نهار الجمعة ندير شوية بريكولاج فالدار"
+    },
+    {
+      "darja_ar": "كادو",
+      "arabizi": "cadeau",
+      "fr_origin": "cadeau",
+      "category": "social",
+      "meaning_ar": "هدية",
+      "example": "شريت كادو ليما في عيد الأم"
+    },
+    {
+      "darja_ar": "سوربريز",
+      "arabizi": "surprise",
+      "fr_origin": "surprise",
+      "category": "social",
+      "meaning_ar": "مفاجأة",
+      "example": "دارولي سوربريز هايلة"
+    },
+    {
+      "darja_ar": "بروبلام",
+      "arabizi": "probleme",
+      "fr_origin": "problème",
+      "category": "everyday",
+      "meaning_ar": "مشكلة",
+      "example": "ماكان حتى بروبلام خويا"
+    },
+    {
+      "darja_ar": "سوليسيون",
+      "arabizi": "solution",
+      "fr_origin": "solution",
+      "category": "everyday",
+      "meaning_ar": "حل",
+      "example": "لازم نلقاو سوليسيون سريعة"
+    },
+    {
+      "darja_ar": "ديسيزيون",
+      "arabizi": "decision",
+      "fr_origin": "décision",
+      "category": "everyday",
+      "meaning_ar": "قرار",
+      "example": "خذيت ديسيزيون نبدا مشروعي"
+    },
+    {
+      "darja_ar": "بروجي",
+      "arabizi": "projet",
+      "fr_origin": "projet",
+      "category": "work",
+      "meaning_ar": "مشروع",
+      "example": "راني نخدم على بروجي تاع ذكاء اصطناعي"
+    },
+    {
+      "darja_ar": "كوليس",
+      "arabizi": "colis",
+      "fr_origin": "colis",
+      "category": "commerce",
+      "meaning_ar": "طرد بريدي أو شحنة",
+      "example": "الكوليس راهو في مكتب ياليدين"
+    },
+    {
+      "darja_ar": "ستوك",
+      "arabizi": "stock",
+      "fr_origin": "stock",
+      "category": "commerce",
+      "meaning_ar": "مخزون البضاعة",
+      "example": "مازال كاين ستوك في اللون الأسود"
+    },
+    {
+      "darja_ar": "برومو",
+      "arabizi": "promo",
+      "fr_origin": "promotion",
+      "category": "commerce",
+      "meaning_ar": "تخفيض وعرض خاص",
+      "example": "درنا برومو كبيرة بمناسبة العيد"
+    },
+    {
+      "darja_ar": "فري",
+      "arabizi": "frais",
+      "fr_origin": "frais",
+      "category": "commerce",
+      "meaning_ar": "مصاريف أو طازج",
+      "example": "شحال لي فري تاع التوصيل؟"
+    },
+    {
+      "darja_ar": "كاليتي",
+      "arabizi": "qualite",
+      "fr_origin": "qualité",
+      "category": "commerce",
+      "meaning_ar": "الجودة والنوعية",
+      "example": "الكاليتي تاع هاد السلعة توب"
+    },
+    {
+      "darja_ar": "مودال",
+      "arabizi": "modele",
+      "fr_origin": "modèle",
+      "category": "commerce",
+      "meaning_ar": "طراز أو تصميم",
+      "example": "ورّيلي المودال الجديد"
+    },
+    {
+      "darja_ar": "ماركة",
+      "arabizi": "marque",
+      "fr_origin": "marque",
+      "category": "commerce",
+      "meaning_ar": "علامة تجارية",
+      "example": "واش من ماركة هاد السبردينة؟"
+    }
   ]
 }

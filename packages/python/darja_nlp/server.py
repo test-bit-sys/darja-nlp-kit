@@ -7,8 +7,11 @@ from __future__ import annotations
 
 import json
 import sys
+import threading
+import time
+from collections import OrderedDict
 from dataclasses import asdict
-from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.server import HTTPServer, ThreadingHTTPServer, BaseHTTPRequestHandler
 from typing import Any, Dict
 from urllib.parse import parse_qs, urlparse
 
@@ -55,6 +58,85 @@ from .crowd import (
     submission_to_dict,
 )
 from .crowd_ui import CROWD_HTML
+from .chat import DarjaChat
+from .orders import extract_order_payload
+
+MAX_BODY_BYTES = 1_048_576  # 1 MiB request body cap
+MAX_CHAT_SESSIONS = 500
+CHAT_SESSION_TTL_SECONDS = 3600
+
+_chat_sessions: "OrderedDict[str, tuple[float, DarjaChat]]" = OrderedDict()
+_chat_lock = threading.Lock()
+
+
+class _BodyTooLarge(Exception):
+    pass
+
+
+class _BadBody(Exception):
+    pass
+
+
+def _get_chat_session(session_id: str, persona: str) -> DarjaChat:
+    """Return (or create) a bounded, TTL-expiring DarjaChat session."""
+    now = time.time()
+    with _chat_lock:
+        for sid in [k for k, (ts, _) in _chat_sessions.items() if now - ts > CHAT_SESSION_TTL_SECONDS]:
+            _chat_sessions.pop(sid, None)
+        entry = _chat_sessions.pop(session_id, None)
+        chat = entry[1] if entry else DarjaChat(persona=persona)  # type: ignore[arg-type]
+        _chat_sessions[session_id] = (now, chat)
+        while len(_chat_sessions) > MAX_CHAT_SESSIONS:
+            _chat_sessions.popitem(last=False)
+        return chat
+
+
+HEALTH_ENDPOINTS = [
+    "POST /api/analyze",
+    "POST /api/order",
+    "POST /api/batch",
+    "POST /api/parse",
+    "POST /api/intent",
+    "POST /api/sentiment",
+    "POST /api/dialect",
+    "POST /api/escalation",
+    "POST /api/quantities",
+    "POST /api/culture",
+    "POST /api/chat",
+    "POST /api/moderate",
+    "POST /api/memes",
+    "POST /api/franco",
+    "POST /api/normalize",
+    "POST /api/arabizi",
+    "POST /api/to-arabizi",
+    "POST /api/ner",
+    "POST /api/emotion",
+    "POST /api/codeswitch",
+    "POST /api/phonetic",
+    "POST /api/agent-context",
+    "POST /api/rag",
+    "POST /api/society",
+    "POST /api/tools/shipping",
+    "POST /api/tools/currency",
+    "POST /api/tools/admin",
+    "POST /api/tools/rip",
+    "POST /api/tools/commune",
+    "GET  /api/wilayas",
+    "GET  /api/wilayas/<code_1_to_69>",
+    "GET  /api/culture",
+    "GET  /api/holidays",
+    "GET  /api/memes",
+    "GET  /api/franco",
+    "GET  /crowd",
+    "GET  /api/crowd/stats",
+    "GET  /api/crowd/prompts",
+    "GET  /api/crowd/next",
+    "GET  /api/crowd/game-deck",
+    "GET  /api/crowd/export",
+    "POST /api/crowd/submit",
+    "POST /api/crowd/vote",
+    "POST /api/crowd/battle-vote",
+]
 
 
 class DarjaRequestHandler(BaseHTTPRequestHandler):
@@ -72,14 +154,23 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
         self._set_cors_headers(204)
 
     def _read_json_body(self) -> Dict[str, Any]:
-        content_length = int(self.headers.get("Content-Length", 0))
+        raw_len = self.headers.get("Content-Length", "0") or "0"
+        try:
+            content_length = int(raw_len)
+        except (TypeError, ValueError):
+            raise _BadBody("Invalid Content-Length header")
+        if content_length < 0:
+            raise _BadBody("Invalid Content-Length header")
+        if content_length > MAX_BODY_BYTES:
+            raise _BodyTooLarge()
         if content_length == 0:
             return {}
-        body = self.rfile.read(content_length).decode("utf-8")
+        body = self.rfile.read(content_length).decode("utf-8", errors="replace")
         try:
-            return json.loads(body)
+            data = json.loads(body)
         except Exception:
             return {}
+        return data if isinstance(data, dict) else {}
 
     def _send_json(self, data: Any, status: int = 200):
         self._set_cors_headers(status)
@@ -97,46 +188,8 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
                 "service": "darja-nlp-kit",
                 "status": "online",
                 "version": "1.0.0",
-                "endpoints": [
-                    "POST /api/analyze",
-                    "POST /api/batch",
-                    "POST /api/parse",
-                    "POST /api/intent",
-                    "POST /api/sentiment",
-                    "POST /api/dialect",
-                    "POST /api/escalation",
-                    "POST /api/quantities",
-                    "POST /api/culture",
-                    "POST /api/chat",
-                    "POST /api/moderate",
-                    "POST /api/memes",
-                    "POST /api/franco",
-                    "POST /api/normalize",
-                    "POST /api/arabizi",
-                    "POST /api/agent-context",
-                    "POST /api/rag",
-                    "POST /api/society",
-                    "POST /api/tools/shipping",
-                    "POST /api/tools/currency",
-                    "POST /api/tools/admin",
-                    "POST /api/tools/rip",
-                    "POST /api/tools/commune",
-                    "GET  /api/wilayas",
-                    "GET  /api/wilayas/<code_1_to_69>",
-                    "GET  /api/culture",
-                    "GET  /api/holidays",
-                    "GET  /api/memes",
-                    "GET  /api/franco",
-                    "GET  /crowd",
-                    "GET  /api/crowd/stats",
-                    "GET  /api/crowd/prompts",
-                    "GET  /api/crowd/next",
-                    "GET  /api/crowd/game-deck",
-                    "GET  /api/crowd/export",
-                    "POST /api/crowd/submit",
-                    "POST /api/crowd/vote",
-                    "POST /api/crowd/battle-vote",
-                ],
+                "max_body_bytes": MAX_BODY_BYTES,
+                "endpoints": HEALTH_ENDPOINTS,
             })
         elif path == "/api/culture":
             c_data = get_cultural_data()
@@ -243,7 +296,15 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         parsed = urlparse(self.path)
         path = parsed.path.rstrip("/")
-        body = self._read_json_body()
+        try:
+            body = self._read_json_body()
+        except _BodyTooLarge:
+            self.close_connection = True
+            self._send_error(f"Request body exceeds {MAX_BODY_BYTES} bytes", 413)
+            return
+        except _BadBody as exc:
+            self._send_error(str(exc), 400)
+            return
 
         if path == "/api/batch":
             texts = body.get("texts")
@@ -555,6 +616,24 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
             script = body.get("script", "auto")
             strategy = body.get("strategy", "auto")
             vary = bool(body.get("vary", False))
+            session_id = body.get("session_id")
+            if session_id:
+                chat = _get_chat_session(str(session_id)[:128], persona if persona in ("casual", "merchant", "assistant") else "merchant")
+                turn = chat.send(text, vary=vary)
+                self._send_json({
+                    "input": text,
+                    "session_id": str(session_id)[:128],
+                    "reply": turn.reply,
+                    "intent": turn.intent,
+                    "script": turn.script,
+                    "dialect": turn.dialect,
+                    "extracted_slots": turn.extracted_slots,
+                    "missing_slots": turn.missing_slots,
+                    "ready_to_confirm": turn.ready_to_confirm,
+                    "needs_escalation": turn.escalation.needs_escalation,
+                    "source": "session",
+                })
+                return
             res = respond_to_darja(text, persona=persona, script=script, strategy=strategy, vary=vary)
             self._send_json({
                 "input": text,
@@ -622,6 +701,15 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
             self._send_json(out)
         elif path == "/api/to-arabizi":
             self._send_json({"input": text, "arabizi": arabic_to_arabizi(text)})
+        elif path == "/api/order":
+            order = extract_order_payload(
+                text,
+                from_wilaya=body.get("from_wilaya", 16),
+                default_carrier=str(body.get("default_carrier", "yalidine")),
+                product_price_dzd=float(body["product_price_dzd"]) if body.get("product_price_dzd") is not None else None,
+                product_name=str(body.get("product_name", "")),
+            )
+            self._send_json(order.to_dict())
         else:
             self._send_error(f"Endpoint '{path}' not found", 404)
 
@@ -631,9 +719,10 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
 
 
 def start_server(host: str = "0.0.0.0", port: int = 8080) -> HTTPServer:
-    """Start the zero-dependency Algerian NLP microservice."""
+    """Start the zero-dependency Algerian NLP microservice (multi-threaded)."""
     server_address = (host, port)
-    httpd = HTTPServer(server_address, DarjaRequestHandler)
+    httpd = ThreadingHTTPServer(server_address, DarjaRequestHandler)
+    httpd.daemon_threads = True
     print(f"darja-nlp-kit Microservice running on http://{host}:{port}")
     print("Ready for n8n, Make.com, webhooks, and local AI automations.")
     print("Endpoints:")

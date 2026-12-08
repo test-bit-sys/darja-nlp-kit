@@ -15,6 +15,7 @@ _culture_cache: Optional[Dict[str, Any]] = None
 _slang_cache: Optional[Dict[str, Any]] = None
 _memes_cache: Optional[Dict[str, Any]] = None
 _franco_cache: Optional[Dict[str, Any]] = None
+_verbs_cache: Optional[Dict[str, Any]] = None
 
 _GENERIC_STOP = {'سلعة', 'سوق', 'حي', 'شارع', 'باب', 'واد', 'ساحة', 'جبل', 'جبال', 'طاجين', 'طبق', 'أكلة'}
 
@@ -111,6 +112,44 @@ def get_franco_darja_data() -> Dict[str, Any]:
     return _franco_cache
 
 
+def get_darja_verbs_data() -> Dict[str, Any]:
+    """Load darja_verbs.json containing 100+ conjugated Algerian Darja verbs."""
+    global _verbs_cache
+    if _verbs_cache is not None:
+        return _verbs_cache
+    path = _DATA_DIR / 'darja_verbs.json'
+    if path.exists():
+        try:
+            with open(path, 'r', encoding='utf-8') as f:
+                _verbs_cache = json.load(f)
+                return _verbs_cache
+        except Exception:
+            pass
+    _verbs_cache = {'verbs': []}
+    return _verbs_cache
+
+
+def lookup_darja_verb(query: str) -> List[Dict[str, Any]]:
+    """Search Algerian Darja verbs by Arabic root, conjugated form, Arabizi, MSA, French, or English."""
+    if not query or not query.strip():
+        return []
+    q = query.strip().lower()
+    verbs = get_darja_verbs_data().get('verbs', [])
+    hits: List[Dict[str, Any]] = []
+    for v in verbs:
+        hay = " ".join(
+            str(v.get(k, "")).lower()
+            for k in (
+                "verb_ar", "arabizi", "msa_ar", "fr", "en",
+                "past_ana", "present_ana", "present_nta", "present_hna",
+                "imperative", "negation_present",
+            )
+        )
+        if q in hay:
+            hits.append(v)
+    return hits
+
+
 @dataclass
 class CulturalMatch:
     matched_text: str
@@ -128,6 +167,7 @@ class CulturalAnalysisResult:
     landmarks: List[CulturalMatch] = field(default_factory=list)
     gastronomy: List[CulturalMatch] = field(default_factory=list)
     slang_expressions: List[CulturalMatch] = field(default_factory=list)
+    traditions: List[CulturalMatch] = field(default_factory=list)
     all_matches: List[CulturalMatch] = field(default_factory=list)
     cultural_summary: str = ""
 
@@ -277,6 +317,39 @@ def detect_cultural_references(text: str) -> CulturalAnalysisResult:
         matched_slang
     )
 
+    # 6. Check Traditions (Dress, Customs, Music, Crafts, UNESCO Heritage)
+    matched_traditions: List[CulturalMatch] = []
+    for trd in culture_db.get('traditions', []):
+        t_name = trd.get('name', '')
+        t_az = trd.get('arabizi', '').lower()
+        found_trd = None
+        for kw in _extract_keywords(t_name):
+            if kw in text:
+                found_trd = kw
+                break
+        if not found_trd and t_az:
+            for part in [p.strip() for p in t_az.split('/') if p.strip()]:
+                if len(part) >= 4 and _has_term_boundary(lower_text, part, is_latin=True):
+                    found_trd = part
+                    break
+        if found_trd:
+            matched_traditions.append(CulturalMatch(
+                matched_text=found_trd,
+                category='tradition',
+                canonical_name=t_name,
+                meaning=trd.get('description', ''),
+                metadata={
+                    'id': trd.get('id'),
+                    'region': trd.get('region'),
+                    'unesco': bool(trd.get('unesco', False)),
+                    'subcategory': trd.get('category'),
+                },
+            ))
+
+    all_matches = (
+        matched_proverbs + matched_memes + matched_landmarks
+        + matched_gastronomy + matched_slang + matched_traditions
+    )
     has_ref = len(all_matches) > 0
 
     # Build human-readable cultural summary
@@ -293,6 +366,9 @@ def detect_cultural_references(text: str) -> CulturalAnalysisResult:
     if matched_gastronomy:
         food_names = "، ".join([f'"{f.canonical_name}"' for f in matched_gastronomy])
         summary_parts.append(f"مأكولات جزائرية: {food_names}")
+    if matched_traditions:
+        trd_names = "، ".join([f'"{t.canonical_name}"' for t in matched_traditions])
+        summary_parts.append(f"تقاليد وتراث: {trd_names}")
     if matched_slang:
         slang_names = "، ".join([f'"{s.canonical_name}"' for s in matched_slang])
         summary_parts.append(f"مصطلحات شارع: {slang_names}")
@@ -306,6 +382,7 @@ def detect_cultural_references(text: str) -> CulturalAnalysisResult:
         landmarks=matched_landmarks,
         gastronomy=matched_gastronomy,
         slang_expressions=matched_slang,
+        traditions=matched_traditions,
         all_matches=all_matches,
         cultural_summary=cultural_summary,
     )
@@ -315,6 +392,15 @@ def detect_memes(text: str) -> List[CulturalMatch]:
     """Extract specifically Algerian memes and viral pop-culture quotes from text."""
     res = detect_cultural_references(text)
     return res.memes_and_trends
+
+
+def _has_term_boundary(haystack: str, term: str, is_latin: bool = False) -> bool:
+    if not term or term not in haystack:
+        return False
+    esc = re.escape(term)
+    if is_latin:
+        return bool(re.search(rf'(?<![a-zA-Z0-9]){esc}(?![a-zA-Z0-9])', haystack))
+    return bool(re.search(rf'(?<![\u0600-\u06FFa-zA-Z0-9])(?:وال|بال|ال|لل|و|ف|ب|ل)?{esc}(?![\u0600-\u06FFa-zA-Z0-9])', haystack))
 
 
 def detect_franco_darja(text: str) -> List[Dict[str, Any]]:
@@ -332,11 +418,11 @@ def detect_franco_darja(text: str) -> List[Dict[str, Any]]:
         fr_origin = item.get("fr_origin", "")
 
         matched_key = None
-        if ar_term and ar_term in text:
+        if ar_term and (ar_term in text and (_has_term_boundary(text, ar_term) or len(ar_term) >= 4)):
             matched_key = ar_term
-        elif arabizi_term and arabizi_term.lower() in lower_text:
+        elif arabizi_term and _has_term_boundary(lower_text, arabizi_term.lower(), is_latin=True):
             matched_key = arabizi_term
-        elif fr_origin and fr_origin.lower() in lower_text:
+        elif fr_origin and _has_term_boundary(lower_text, fr_origin.lower(), is_latin=True):
             matched_key = fr_origin
 
         if matched_key:

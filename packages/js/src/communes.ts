@@ -41,8 +41,14 @@ const ACCENT_MAP: Record<string, string> = {
   ç: 'c', ý: 'y', ÿ: 'y', ñ: 'n',
 };
 
-const AR_ELONG = /(.)\1{2,}/g;
+const AR_ELONG = /([\u0621-\u065F\u0670-\u06D3\u06FA-\u06FF])\1{2,}/g;
 const LAT_ELONG = /([a-zA-Z])\1{2,}/g;
+const AR_PUNCT_STRIP = /^[^\w\u0600-\u06FF]+|[^\w\u0600-\u06FF]+$/g;
+const ADJECTIVE_COMMUNES = new Set(['جميله', 'سعيده', 'البيضاء', 'العاليه', 'العزيزيه']);
+const GEO_CONTEXT_PREPS = new Set([
+  'ولايه', 'بلديه', 'دائره', 'مدينه', 'في', 'من', 'الي', 'نحو',
+  'توصيل', 'لتوصيل', 'التوصيل', 'ليفريزون', 'طريق', 'حي', 'سكان', 'ل', 'ف',
+]);
 
 export function normAr(text: string): string {
   return (text || '')
@@ -58,16 +64,28 @@ export function normLatin(text: string): string {
   return folded.replace(/'/g, ' ').replace(/-/g, ' ').trim().toLowerCase();
 }
 
-/** Strip a leading directional ل/لل clitic ('لباب' -> 'باب'). */
-function arToken(tok: string): string {
-  if (tok.length >= 4 && tok.startsWith('لل') && tok.length - 2 >= 3) return tok.slice(2);
-  if (tok.length >= 4 && tok.startsWith('ل') && tok.length - 1 >= 3) return tok.slice(1);
-  return tok;
+/** Strip a leading directional ل/لل clitic ('لباب' -> 'باب') unless native. */
+function arToken(tok: string, nativeLam?: Set<string>): [string, boolean] {
+  const clean = tok.replace(AR_PUNCT_STRIP, '');
+  if (nativeLam && nativeLam.has(clean)) return [clean, false];
+  if (clean.length >= 5 && clean.startsWith('لل')) return ['ال' + clean.slice(2), true];
+  if (clean.length >= 4 && clean.startsWith('ل') && clean.length - 1 >= 3) return [clean.slice(1), true];
+  return [clean, false];
 }
 
-function arabicTokens(text: string): string[] {
+function arabicTokens(text: string, nativeLam?: Set<string>): { tokens: string[]; lamFlags: boolean[] } {
   const folded = normAr(text).replace(AR_ELONG, '$1');
-  return folded.split(' ').filter(Boolean).map(arToken);
+  const tokens: string[] = [];
+  const lamFlags: boolean[] = [];
+  for (const raw of folded.split(' ')) {
+    if (!raw) continue;
+    const [t, hadLam] = arToken(raw, nativeLam);
+    if (t) {
+      tokens.push(t);
+      lamFlags.push(hadLam);
+    }
+  }
+  return { tokens, lamFlags };
 }
 
 function latinTokens(text: string): string[] {
@@ -83,6 +101,7 @@ class CommuneIndex {
   public namesByWilaya = new Map<number, string[]>();
   public arKeys: Array<{ tokens: string[]; key: string; rec: CommuneMatch }> = [];
   public latKeys: Array<{ tokens: string[]; key: string; rec: CommuneMatch }> = [];
+  public nativeLamTokens = new Set<string>();
   private loaded = false;
 
   private record(raw: RawCommune): CommuneMatch {
@@ -111,6 +130,8 @@ class CommuneIndex {
       const arKey = normAr(rec.nameAr);
       if (arKey) {
         (this.byAr.get(arKey) || this.byAr.set(arKey, []).get(arKey)!).push(rec);
+        const firstW = arKey.split(' ')[0];
+        if (firstW && firstW.startsWith('ل')) this.nativeLamTokens.add(firstW);
       }
       if (rec.postalCode && !this.byPostal.has(rec.postalCode)) {
         this.byPostal.set(rec.postalCode, rec);
@@ -222,9 +243,11 @@ function scan(
   tokens: string[],
   keys: Array<{ tokens: string[]; key: string; rec: CommuneMatch }>,
   on: 'name_ar' | 'name_fr',
+  lamFlags?: boolean[],
 ): CommuneMatch[] {
   const used = new Set<number>();
   const found: Array<{ pos: number; match: CommuneMatch }> = [];
+  const singleTokInput = tokens.length === 1;
   for (const { tokens: keyTokens, key, rec } of keys) {
     const L = keyTokens.length;
     if (L === 0 || L > tokens.length) continue;
@@ -239,6 +262,11 @@ function scan(
         if (tokens[i + j] !== keyTokens[j]) { match = false; break; }
       }
       if (match) {
+        if (on === 'name_ar' && L === 1 && ADJECTIVE_COMMUNES.has(key) && !singleTokInput) {
+          const hasLam = Boolean(lamFlags && lamFlags[i]);
+          const hasGeoPrev = i > 0 && GEO_CONTEXT_PREPS.has(tokens[i - 1]);
+          if (!hasLam && !hasGeoPrev) continue;
+        }
         for (let j = 0; j < L; j++) used.add(i + j);
         found.push({ pos: i, match: withMatched(rec, key, on) });
         break;
@@ -257,7 +285,8 @@ export function extractCommunes(text: string): CommuneMatch[] {
   const results: CommuneMatch[] = [];
   const seen = new Set<number>();
 
-  for (const m of scan(arabicTokens(text), index.arKeys, 'name_ar')) {
+  const { tokens: arToks, lamFlags } = arabicTokens(text, index.nativeLamTokens);
+  for (const m of scan(arToks, index.arKeys, 'name_ar', lamFlags)) {
     if (!seen.has(m.wilayaCode)) {
       seen.add(m.wilayaCode);
       results.push(m);

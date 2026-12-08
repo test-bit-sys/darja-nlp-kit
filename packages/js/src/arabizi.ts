@@ -3,11 +3,13 @@ import * as path from 'path';
 import * as fs from 'fs';
 
 let _rules: ArabiziRules | null = null;
+let _frenchWhitelistSet: Set<string> | null = null;
 let _reverseOverrides: Record<string, string> | null = null;
 
 const PUNCT_WRAP = /^([^\w\u0600-\u06FF]*)(.*?)([^\w\u0600-\u06FF]*)$/;
 const RE_TASHKEEL = /[\u064B-\u065F\u0670\u0640]/g;
 const RE_ARABIC_START = /^[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+const RE_LETTER = /[a-zA-Z\u0600-\u06FF]/;
 
 const CANONICAL_AR_TO_AZ: Record<string, string> = {
   سلام: 'salam', السلام: 'salam', عليكم: 'alikoum', صباح: 'sbah', مساء: 'msa', الخير: 'lkhir',
@@ -51,6 +53,7 @@ function loadRules(): ArabiziRules {
   const dataPath = path.join(__dirname, '..', 'data', 'arabizi_rules.json');
   const raw = fs.readFileSync(dataPath, 'utf-8');
   _rules = JSON.parse(raw) as ArabiziRules;
+  _frenchWhitelistSet = new Set(_rules.french_whitelist || []);
   return _rules;
 }
 
@@ -70,7 +73,7 @@ function loadReverseOverrides(): Record<string, string> {
 
 function isFrenchWord(word: string, rules: ArabiziRules): boolean {
   const lower = word.toLowerCase();
-  if (rules.french_whitelist.includes(lower)) {
+  if (_frenchWhitelistSet ? _frenchWhitelistSet.has(lower) : rules.french_whitelist.includes(lower)) {
     return true;
   }
   for (const suffix of rules.french_suffixes) {
@@ -88,8 +91,7 @@ function isStandaloneNumber(token: string): boolean {
 function hasAdjacentLetter(text: string, index: number): boolean {
   const before = index > 0 ? text[index - 1] : '';
   const after = index < text.length - 1 ? text[index + 1] : '';
-  const letterPattern = /[a-zA-Z\u0600-\u06FF]/;
-  return letterPattern.test(before) || letterPattern.test(after);
+  return RE_LETTER.test(before) || RE_LETTER.test(after);
 }
 
 function transliterateToken(token: string, rules: ArabiziRules): string {

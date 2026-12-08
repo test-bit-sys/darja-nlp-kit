@@ -721,8 +721,8 @@ from darja_nlp import DarjaChat
 chat = DarjaChat(store_name="DzShop", persona="merchant")
 t1 = chat.send("salam hab nchri 2 hbat noir")
 t2 = chat.send("l wahran 0661234567 b yalidine")
-print(t2.slots["wilaya"])     # "وهران"
-print(t2.missing_slots)       # [] when all required slots are filled
+print(t2.extracted_slots["wilayas"])  # [{"code": 31, "name_ar": "وهران", ...}]
+print(t2.missing_slots)               # [] when all required slots are filled
 ```
 
 **TypeScript:**
@@ -732,12 +732,12 @@ import { DarjaChat } from '@dz-open-suite/darja-nlp-kit';
 const chat = new DarjaChat({ storeName: 'DzShop', persona: 'merchant' });
 chat.send('salam hab nchri 2 hbat noir');
 const t2 = chat.send('l wahran 0661234567 b yalidine');
-console.log(t2.slots.wilaya); // 'وهران'
+console.log(t2.extractedSlots.wilayas); // [{ code: 31, nameAr: 'وهران', ... }]
 ```
 
 ### `DarjaAIAgent` & Built-In MCP Server — Plug-and-Play LLM & Offline Agent
 
-Combine multi-turn slot-filling (`DarjaChat`), grounded fact extraction (`buildAgentContext`), OpenAI tool execution (`executeAgentTool`), and optional LLM calls (OpenAI, Gemini, Groq, DeepSeek, Ollama — zero external dependencies) or expose all 8 tools natively over **Model Context Protocol (MCP)**:
+Combine multi-turn slot-filling (`DarjaChat`), grounded fact extraction (`buildAgentContext`), OpenAI tool execution (`executeAgentTool`), and optional LLM calls (OpenAI, Gemini, Groq, DeepSeek, Ollama — zero external dependencies) or expose all built-in Algerian NLP & commerce tools natively over **Model Context Protocol (MCP)**:
 
 **Python:**
 ```python

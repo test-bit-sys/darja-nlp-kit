@@ -281,6 +281,286 @@
       "variant": "Kabyle/Chaoui",
       "meaning_ar": "المسجد / الجامع",
       "category": "society"
+    },
+    {
+      "term": "أزول فلاون",
+      "latin": "azul fellawen",
+      "variant": "Kabyle/Pan-Amazigh",
+      "meaning_ar": "السلام عليكم / مرحباً بكم جميعاً",
+      "category": "greeting"
+    },
+    {
+      "term": "أمازيغية",
+      "latin": "tamazight",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "اللغة الأمازيغية (لغة وطنية ورسمية في الجزائر)",
+      "category": "identity"
+    },
+    {
+      "term": "ثانميرث أتاس",
+      "latin": "tanemmirt atas",
+      "variant": "Kabyle",
+      "meaning_ar": "شكراً جزيلاً جداً",
+      "category": "gratitude"
+    },
+    {
+      "term": "أولي",
+      "latin": "ul",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "القلب",
+      "category": "body_emotion"
+    },
+    {
+      "term": "ثايري",
+      "latin": "tayri",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "المحبة / العشق",
+      "category": "emotion"
+    },
+    {
+      "term": "ثومرث",
+      "latin": "tumert",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الفرح / السعادة",
+      "category": "emotion"
+    },
+    {
+      "term": "ثالمست",
+      "latin": "talwit",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "السلام / السكينة",
+      "category": "values"
+    },
+    {
+      "term": "ثيدت",
+      "latin": "tidet",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الحقيقة / الصدق",
+      "category": "values"
+    },
+    {
+      "term": "أوال",
+      "latin": "awal",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الكلمة / القول / الحديث",
+      "category": "language"
+    },
+    {
+      "term": "أذليس",
+      "latin": "adlis",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الكتاب",
+      "category": "education"
+    },
+    {
+      "term": "أغارباز",
+      "latin": "agherbaz",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "المدرسة",
+      "category": "education"
+    },
+    {
+      "term": "ثاسداويث",
+      "latin": "tasdawit",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الجامعة",
+      "category": "education"
+    },
+    {
+      "term": "أسلماد",
+      "latin": "aselmad",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الأستاذ / المعلم",
+      "category": "education"
+    },
+    {
+      "term": "أبريد",
+      "latin": "abrid",
+      "variant": "Kabyle/Chaoui",
+      "meaning_ar": "الطريق / السبيل",
+      "category": "geography"
+    },
+    {
+      "term": "ثاغزوث",
+      "latin": "taghzut",
+      "variant": "Kabyle/Chaoui",
+      "meaning_ar": "السهل / البستان",
+      "category": "geography"
+    },
+    {
+      "term": "أقني",
+      "latin": "agni",
+      "variant": "Kabyle",
+      "meaning_ar": "الهضبة / الساحة المرتفعة",
+      "category": "geography"
+    },
+    {
+      "term": "ثيزيري",
+      "latin": "tiziri",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "البدر / ضوء القمر",
+      "category": "nature"
+    },
+    {
+      "term": "أدفيل",
+      "latin": "adfel",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الثلج",
+      "category": "weather"
+    },
+    {
+      "term": "أكفور / أنزار",
+      "latin": "anzar",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "المطر / الغيث",
+      "category": "weather"
+    },
+    {
+      "term": "أضو",
+      "latin": "adu",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الريح / الهواء",
+      "category": "weather"
+    },
+    {
+      "term": "ثاكسوث / ثاجرا",
+      "latin": "tasekla",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الأدب",
+      "category": "culture"
+    },
+    {
+      "term": "إيزلان",
+      "latin": "izlan",
+      "variant": "Chaoui/Kabyle",
+      "meaning_ar": "الأشعار والأغاني التراثية",
+      "category": "culture"
+    },
+    {
+      "term": "أقزون",
+      "latin": "aqjun",
+      "variant": "Kabyle",
+      "meaning_ar": "الكلب",
+      "category": "animals"
+    },
+    {
+      "term": "أمشيش",
+      "latin": "amchich",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "القط",
+      "category": "animals"
+    },
+    {
+      "term": "إيزم",
+      "latin": "izem",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الأسد (يرمز للشجاعة)",
+      "category": "animals"
+    },
+    {
+      "term": "أقيدور",
+      "latin": "aguedour",
+      "variant": "Kabyle/Chaoui",
+      "meaning_ar": "القدر / الوعاء",
+      "category": "home"
+    },
+    {
+      "term": "أخام",
+      "latin": "axxam",
+      "variant": "Kabyle",
+      "meaning_ar": "البيت / المنزل / العائلة",
+      "category": "home"
+    },
+    {
+      "term": "أذرار ن جرجرة",
+      "latin": "adrar n djurdjura",
+      "variant": "Kabyle",
+      "meaning_ar": "جبل جرجرة الشامخ",
+      "category": "geography"
+    },
+    {
+      "term": "أوراس",
+      "latin": "awras",
+      "variant": "Chaoui",
+      "meaning_ar": "جبال الأوراس الأبية",
+      "category": "geography"
+    },
+    {
+      "term": "تينهنان",
+      "latin": "tinhinan",
+      "variant": "Tuareg",
+      "meaning_ar": "الملكة التاريخية للطوارق في الهقار",
+      "category": "history"
+    },
+    {
+      "term": "إيموهاغ",
+      "latin": "imuhagh",
+      "variant": "Tuareg",
+      "meaning_ar": "الطوارق (الأحرار النبلاء في الهقار)",
+      "category": "identity"
+    },
+    {
+      "term": "تيفيناغ",
+      "latin": "tifinagh",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الأبجدية الأمازيغية العريقة",
+      "category": "language"
+    },
+    {
+      "term": "ثاقمات",
+      "latin": "tagmat",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الأخوّة والتآخي",
+      "category": "values"
+    },
+    {
+      "term": "ثازمرث",
+      "latin": "tazmert",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "القوة / الصحة والعافية",
+      "category": "health"
+    },
+    {
+      "term": "أسغون",
+      "latin": "asghun",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الرابط / الصلة",
+      "category": "everyday"
+    },
+    {
+      "term": "ثامسيرث",
+      "latin": "tamsirt",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الدرس / العبرة",
+      "category": "education"
+    },
+    {
+      "term": "أمسلاي",
+      "latin": "ameslay",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "اللغة / الكلام",
+      "category": "language"
+    },
+    {
+      "term": "إيمكلي",
+      "latin": "imekli",
+      "variant": "Kabyle/Chaoui",
+      "meaning_ar": "وجبة الغداء",
+      "category": "gastronomy"
+    },
+    {
+      "term": "إيمنسي",
+      "latin": "imensi",
+      "variant": "Kabyle/Chaoui",
+      "meaning_ar": "وجبة العشاء",
+      "category": "gastronomy"
+    },
+    {
+      "term": "أزكا",
+      "latin": "azekka",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "غداً / المستقبل",
+      "category": "time"
     }
   ],
   "institutions": [
@@ -604,6 +884,167 @@
       ],
       "sector": "security",
       "description": "المديرية العامة للأمن الوطني (1548 / 17)"
+    },
+    {
+      "code": "SETRAM",
+      "name_ar": "سيترام (ترامواي الجزائر)",
+      "aliases": [
+        "setram",
+        "سيترام",
+        "الترامواي"
+      ],
+      "sector": "transport",
+      "description": "شركة استغلال شبكات الترامواي في الجزائر العاصمة، وهران، قسنطينة، سطيف، سيدي بلعباس، ورقلة ومستغانم"
+    },
+    {
+      "code": "ETUSA",
+      "name_ar": "إيتوزا (النقل الحضري للعاصمة)",
+      "aliases": [
+        "etusa",
+        "ايتوزا"
+      ],
+      "sector": "transport",
+      "description": "المؤسسة العمومية للنقل الحضري وشبه الحضري لمدينة الجزائر"
+    },
+    {
+      "code": "SEAAL",
+      "name_ar": "سيال (المياه والتطهير للجزائر وتيبازة)",
+      "aliases": [
+        "seaal",
+        "سيال"
+      ],
+      "sector": "utilities",
+      "description": "شركة المياه والتطهير للجزائر العاصمة وتيبازة (1594)"
+    },
+    {
+      "code": "ADE",
+      "name_ar": "الجزائرية للمياه",
+      "aliases": [
+        "ade",
+        "الجزائرية للمياه"
+      ],
+      "sector": "utilities",
+      "description": "المؤسسة الوطنية لتوزيع المياه الصالحة للشرب عبر الولايات"
+    },
+    {
+      "code": "OPGI",
+      "name_ar": "ديوان الترقية والتسيير العقاري",
+      "aliases": [
+        "opgi",
+        "او بي جي اي",
+        "السكن الاجتماعي"
+      ],
+      "sector": "housing",
+      "description": "الهيئة العمومية لإنجاز وتسيير السكنات العمومية الإيجارية والترقوية"
+    },
+    {
+      "code": "ENPI",
+      "name_ar": "المؤسسة الوطنية للترقية العقارية (LPP)",
+      "aliases": [
+        "enpi",
+        "lpp",
+        "الترقية العقارية"
+      ],
+      "sector": "housing",
+      "description": "الهيئة المكلفة ببرنامج السكن الترقوي العمومي LPP"
+    },
+    {
+      "code": "BDL",
+      "name_ar": "بنك التنمية المحلية",
+      "aliases": [
+        "bdl",
+        "بنك التنمية المحلية"
+      ],
+      "sector": "banking_payments",
+      "description": "مصرف عمومي جزائري للأفراد والمؤسسات الصغيرة والمتوسطة"
+    },
+    {
+      "code": "BANK_OF_ALGERIA",
+      "name_ar": "بنك الجزائر (البنك المركزي)",
+      "aliases": [
+        "بنك الجزائر",
+        "banque d'algerie"
+      ],
+      "sector": "banking_payments",
+      "description": "البنك المركزي للجمهورية الجزائرية الديمقراطية الشعبية"
+    },
+    {
+      "code": "AL_SALAM_BANK",
+      "name_ar": "مصرف السلام الجزائر",
+      "aliases": [
+        "مصرف السلام",
+        "al salam bank"
+      ],
+      "sector": "banking_payments",
+      "description": "مصرف يقدم خدمات الصيرفة الإسلامية في الجزائر"
+    },
+    {
+      "code": "GENDARMERIE",
+      "name_ar": "الدرك الوطني الجزائري",
+      "aliases": [
+        "الدرك الوطني",
+        "gendarmerie",
+        "1055",
+        "tariki"
+      ],
+      "sector": "security",
+      "description": "سلك الدرك الوطني ومنصة طريقي لحالة الطرقات (الرقم الأخضر 1055)"
+    },
+    {
+      "code": "ONEC",
+      "name_ar": "الديوان الوطني للامتحانات والمسابقات",
+      "aliases": [
+        "onec",
+        "الباك",
+        "البيام",
+        "bac.onec.dz"
+      ],
+      "sector": "education",
+      "description": "الهيئة المشرفة على امتحانات البكالوريا وشهادة التعليم المتوسط"
+    },
+    {
+      "code": "ONDA",
+      "name_ar": "الديوان الوطني لحقوق المؤلف والحقوق المجاورة",
+      "aliases": [
+        "onda",
+        "حقوق المؤلف"
+      ],
+      "sector": "culture",
+      "description": "حماية الملكية الأدبية والفنية للمبدعين الجزائريين"
+    },
+    {
+      "code": "INAPI",
+      "name_ar": "المعهد الوطني الجزائري للملكية الصناعية",
+      "aliases": [
+        "inapi",
+        "براءة اختراع",
+        "تسجيل علامة"
+      ],
+      "sector": "commerce",
+      "description": "هيئة تسجيل العلامات التجارية وبراءات الاختراع في الجزائر"
+    },
+    {
+      "code": "AAPI",
+      "name_ar": "الوكالة الجزائرية لترقية الاستثمار",
+      "aliases": [
+        "aapi",
+        "andi",
+        "ترقية الاستثمار"
+      ],
+      "sector": "investment",
+      "description": "الشباك الوحيد لمرافقة المشاريع الاستثمارية في الجزائر"
+    },
+    {
+      "code": "STARTUP_DZ",
+      "name_ar": "اللجنة الوطنية لمنح علامة مؤسسة ناشئة (Startup.dz)",
+      "aliases": [
+        "startup.dz",
+        "مؤسسة ناشئة",
+        "لابال ستارتاب",
+        "asf"
+      ],
+      "sector": "entrepreneurship",
+      "description": "منح علامة مشروع مبتكر ومؤسسة ناشئة وتمويل صندوق ASF"
     }
   ],
   "universities": [
@@ -911,6 +1352,59 @@
         "جامعة تمنراست"
       ],
       "wilaya_code": 11
+    },
+    {
+      "code": "UNIV_MASCARA",
+      "name_ar": "جامعة مصطفى اسطمبولي معسكر",
+      "aliases": [
+        "جامعة معسكر"
+      ],
+      "wilaya_code": 29
+    },
+    {
+      "code": "UNIV_GHARDAIA",
+      "name_ar": "جامعة غرداية",
+      "aliases": [
+        "جامعة غرداية"
+      ],
+      "wilaya_code": 47
+    },
+    {
+      "code": "ENSIA_ALGER",
+      "name_ar": "المدرسة الوطنية العليا للذكاء الاصطناعي (ENSIA سيدي عبد الله)",
+      "aliases": [
+        "ensia",
+        "مدرسة الذكاء الاصطناعي",
+        "سيدي عبد الله"
+      ],
+      "wilaya_code": 16
+    },
+    {
+      "code": "NHSM_ALGER",
+      "name_ar": "المدرسة الوطنية العليا للرياضيات (سيدي عبد الله)",
+      "aliases": [
+        "nhsm",
+        "مدرسة الرياضيات"
+      ],
+      "wilaya_code": 16
+    },
+    {
+      "code": "ENSA_ALGER",
+      "name_ar": "المدرسة الوطنية العليا للفلاحة (الحراش)",
+      "aliases": [
+        "ensa",
+        "مدرسة الفلاحة"
+      ],
+      "wilaya_code": 16
+    },
+    {
+      "code": "ENSSEA_KOLEA",
+      "name_ar": "المدرسة الوطنية العليا للإحصاء والاقتصاد التطبيقي (القليعة)",
+      "aliases": [
+        "enssea",
+        "القليعة"
+      ],
+      "wilaya_code": 42
     }
   ],
   "football_clubs": [
@@ -1084,6 +1578,80 @@
         "الكواسر"
       ],
       "wilaya_code": 16
+    },
+    {
+      "code": "ASO_CHLEF",
+      "name_ar": "أولمبي الشلف",
+      "aliases": [
+        "aso",
+        "الشلف",
+        "الجوارح"
+      ],
+      "wilaya_code": 2
+    },
+    {
+      "code": "USB_BISKRA",
+      "name_ar": "اتحاد بسكرة",
+      "aliases": [
+        "اتحاد بسكرة",
+        "خضراء الزيبان"
+      ],
+      "wilaya_code": 7
+    },
+    {
+      "code": "USMK_KHENCHELA",
+      "name_ar": "اتحاد خنشلة",
+      "aliases": [
+        "اتحاد خنشلة",
+        "usmk"
+      ],
+      "wilaya_code": 40
+    },
+    {
+      "code": "OA_AKBOU",
+      "name_ar": "أولمبيك أقبو",
+      "aliases": [
+        "اولمبيك اقبو",
+        "اقبو"
+      ],
+      "wilaya_code": 6
+    },
+    {
+      "code": "ESM_MOSTAGANEM",
+      "name_ar": "ترجي مستغانم",
+      "aliases": [
+        "ترجي مستغانم",
+        "الترجي"
+      ],
+      "wilaya_code": 27
+    },
+    {
+      "code": "NCM_MAGRA",
+      "name_ar": "نجم مقرة",
+      "aliases": [
+        "نجم مقرة",
+        "مقرة"
+      ],
+      "wilaya_code": 28
+    },
+    {
+      "code": "RCK",
+      "name_ar": "رائد القبة",
+      "aliases": [
+        "rck",
+        "رائد القبة",
+        "القبة"
+      ],
+      "wilaya_code": 16
+    },
+    {
+      "code": "MCEB",
+      "name_ar": "مولودية البيض",
+      "aliases": [
+        "مولودية البيض",
+        "البيض"
+      ],
+      "wilaya_code": 32
     }
   ],
   "fixed_holidays": [

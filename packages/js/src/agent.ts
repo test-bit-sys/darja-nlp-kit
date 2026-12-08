@@ -5,6 +5,7 @@ import { analyzeEmotion } from './emotion';
 import { profileCodeSwitching } from './codeswitch';
 import { extractEntities, getWilayaByCode } from './entities';
 import { extractNer, redactPii } from './ner';
+import { extractOrderPayload } from './orders';
 import { detectDialect } from './dialect';
 import { identifyIntent } from './intent';
 import { detectEscalation } from './escalation';
@@ -680,6 +681,25 @@ export function getOpenAiToolDefinitions(): Array<Record<string, unknown>> {
         },
       },
     },
+    {
+      type: 'function',
+      function: {
+        name: 'extract_order_payload',
+        description:
+          'Extract a validated, carrier-ready Algerian COD e-commerce order payload (Yalidine, ZR Express, Maystro, Guepex) with completeness & fake-order retour risk scoring.',
+        parameters: {
+          type: 'object',
+          properties: {
+            text: { type: 'string', description: 'Raw Algerian Darja/Arabizi/French customer order message.' },
+            from_wilaya: { type: 'string', description: "Origin wilaya code or name (default: '16')." },
+            default_carrier: { type: 'string', description: "Fallback carrier if not mentioned (default: 'yalidine')." },
+            product_price_dzd: { type: 'number', description: 'Optional unit product price in DZD to compute COD total.' },
+            product_name: { type: 'string', description: 'Optional product title for carrier parcel labels.' },
+          },
+          required: ['text'],
+        },
+      },
+    },
   ];
 }
 
@@ -887,6 +907,49 @@ export function executeAgentTool(name: string, args: Record<string, any> = {}): 
         ? arabicToArabizi(txt)
         : arabiziToArabic(txt);
     return { input: txt, direction, output };
+  }
+
+  if (name === 'extract_order_payload') {
+    const ord = extractOrderPayload(String(args.text || ''), {
+      fromWilaya: args.from_wilaya ?? 16,
+      defaultCarrier: String(args.default_carrier || 'yalidine'),
+      productPriceDzd: args.product_price_dzd !== undefined && args.product_price_dzd !== null ? Number(args.product_price_dzd) : undefined,
+      productName: String(args.product_name || ''),
+    });
+    return {
+      raw_text: ord.rawText,
+      intent: ord.intent,
+      customer_name: ord.customerName,
+      phone: ord.phone,
+      phone_operator: ord.phoneOperator,
+      whatsapp_url: ord.whatsappUrl,
+      is_valid_mobile: ord.isValidMobile,
+      wilaya: ord.wilaya
+        ? { code: ord.wilaya.code, code_str: ord.wilaya.codeStr, name_ar: ord.wilaya.nameAr, name_fr: ord.wilaya.nameFr }
+        : null,
+      commune: ord.commune
+        ? { name_ar: ord.commune.nameAr, name_fr: ord.commune.nameFr, postal_code: ord.commune.postalCode, daira: ord.commune.daira }
+        : null,
+      street_address: ord.streetAddress,
+      delivery_mode: ord.deliveryMode,
+      delivery_mode_explicit: ord.deliveryModeExplicit,
+      carrier: ord.carrier,
+      payment_method: ord.paymentMethod,
+      quantities: ord.quantities,
+      total_units: ord.totalUnits,
+      colors: ord.colors,
+      sizes: ord.sizes,
+      mentioned_price_dzd: ord.mentionedPriceDzd,
+      shipping_estimate_dzd: ord.shippingEstimateDzd,
+      cod_total_dzd: ord.codTotalDzd,
+      completeness_score: ord.completenessScore,
+      missing_fields: ord.missingFields,
+      ready_for_dispatch: ord.readyForDispatch,
+      risk_level: ord.riskLevel,
+      risk_score: ord.riskScore,
+      risk_flags: ord.riskFlags,
+      carrier_payloads: ord.carrierPayloads,
+    };
   }
 
   return { error: `Unknown darja-nlp tool: ${name}` };

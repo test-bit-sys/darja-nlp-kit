@@ -27,6 +27,8 @@ import {
   detectFrancoDarja,
 } from './cultural';
 import { respondToDarja, DialoguePersona, DialogueScript, DialogueStrategy } from './dialogue';
+import { DarjaChat } from './chat';
+import { extractOrderPayload } from './orders';
 import { detectProfanity, censorProfanity } from './profanity';
 import { buildAgentContext, formatAgentSystemPrompt } from './agent';
 import { analyze as runPipelineAnalyze } from './pipeline';
@@ -81,6 +83,71 @@ function formatPostalAccount(a: {
   };
 }
 
+export const MAX_BODY_BYTES = 1_048_576; // 1 MiB request body cap
+const MAX_CHAT_SESSIONS = 500;
+const CHAT_SESSION_TTL_MS = 3_600_000;
+
+const _chatSessions = new Map<string, { ts: number; chat: DarjaChat }>();
+
+function getChatSession(sessionId: string, persona: DialoguePersona): DarjaChat {
+  const now = Date.now();
+  for (const [sid, entry] of _chatSessions.entries()) {
+    if (now - entry.ts > CHAT_SESSION_TTL_MS) _chatSessions.delete(sid);
+  }
+  const existing = _chatSessions.get(sessionId);
+  if (existing) {
+    _chatSessions.delete(sessionId);
+    _chatSessions.set(sessionId, { ts: now, chat: existing.chat });
+    return existing.chat;
+  }
+  const chat = new DarjaChat({ persona });
+  _chatSessions.set(sessionId, { ts: now, chat });
+  while (_chatSessions.size > MAX_CHAT_SESSIONS) {
+    const oldestKey = _chatSessions.keys().next().value;
+    if (oldestKey !== undefined) _chatSessions.delete(oldestKey);
+    else break;
+  }
+  return chat;
+}
+
+const HEALTH_ENDPOINTS = [
+  'POST /api/analyze',
+  'POST /api/order',
+  'POST /api/batch',
+  'POST /api/parse',
+  'POST /api/intent',
+  'POST /api/sentiment',
+  'POST /api/dialect',
+  'POST /api/escalation',
+  'POST /api/quantities',
+  'POST /api/culture',
+  'POST /api/chat',
+  'POST /api/moderate',
+  'POST /api/memes',
+  'POST /api/franco',
+  'POST /api/normalize',
+  'POST /api/arabizi',
+  'POST /api/to-arabizi',
+  'POST /api/ner',
+  'POST /api/emotion',
+  'POST /api/codeswitch',
+  'POST /api/phonetic',
+  'POST /api/agent-context',
+  'POST /api/rag',
+  'POST /api/society',
+  'POST /api/tools/shipping',
+  'POST /api/tools/currency',
+  'POST /api/tools/admin',
+  'POST /api/tools/rip',
+  'POST /api/tools/commune',
+  'GET  /api/wilayas',
+  'GET  /api/wilayas/:code',
+  'GET  /api/culture',
+  'GET  /api/holidays',
+  'GET  /api/memes',
+  'GET  /api/franco',
+];
+
 export function startServer(options: ServerOptions = {}): http.Server {
   const host = options.host || '0.0.0.0';
   const port = options.port ?? 8080;
@@ -115,37 +182,8 @@ export function startServer(options: ServerOptions = {}): http.Server {
           service: 'darja-nlp-kit',
           status: 'online',
           version: '1.0.0',
-          endpoints: [
-            'POST /api/analyze',
-            'POST /api/batch',
-            'POST /api/parse',
-            'POST /api/intent',
-            'POST /api/sentiment',
-            'POST /api/dialect',
-            'POST /api/escalation',
-            'POST /api/quantities',
-            'POST /api/culture',
-            'POST /api/chat',
-            'POST /api/moderate',
-            'POST /api/memes',
-            'POST /api/franco',
-            'POST /api/normalize',
-            'POST /api/arabizi',
-            'POST /api/agent-context',
-            'POST /api/rag',
-            'POST /api/society',
-            'POST /api/tools/shipping',
-            'POST /api/tools/currency',
-            'POST /api/tools/admin',
-            'POST /api/tools/rip',
-            'POST /api/tools/commune',
-            'GET  /api/wilayas',
-            'GET  /api/wilayas/:code',
-            'GET  /api/culture',
-            'GET  /api/holidays',
-            'GET  /api/memes',
-            'GET  /api/franco',
-          ],
+          max_body_bytes: MAX_BODY_BYTES,
+          endpoints: HEALTH_ENDPOINTS,
         });
         return;
       }
@@ -226,16 +264,44 @@ export function startServer(options: ServerOptions = {}): http.Server {
     }
 
     if (req.method === 'POST') {
-      let bodyStr = '';
-      req.on('data', (chunk) => {
-        bodyStr += chunk;
+      const rawContentLen = req.headers['content-length'];
+      if (rawContentLen !== undefined) {
+        const declaredLen = Number(rawContentLen);
+        if (!Number.isFinite(declaredLen) || declaredLen < 0) {
+          sendError('Invalid Content-Length header', 400);
+          return;
+        }
+        if (declaredLen > MAX_BODY_BYTES) {
+          sendError(`Request body exceeds ${MAX_BODY_BYTES} bytes`, 413);
+          return;
+        }
+      }
+
+      const chunks: Buffer[] = [];
+      let totalBytes = 0;
+      let tooLarge = false;
+
+      req.on('data', (chunk: Buffer | string) => {
+        if (tooLarge) return;
+        const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, 'utf-8');
+        totalBytes += buf.length;
+        if (totalBytes > MAX_BODY_BYTES) {
+          tooLarge = true;
+          sendError(`Request body exceeds ${MAX_BODY_BYTES} bytes`, 413);
+          req.resume();
+          return;
+        }
+        chunks.push(buf);
       });
 
       req.on('end', () => {
+        if (tooLarge) return;
+        const bodyStr = Buffer.concat(chunks).toString('utf-8');
         let body: Record<string, any> = {};
         if (bodyStr) {
           try {
-            body = JSON.parse(bodyStr);
+            const parsed = JSON.parse(bodyStr);
+            body = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
           } catch {
             sendError('Invalid JSON body in request', 400);
             return;
@@ -567,6 +633,28 @@ export function startServer(options: ServerOptions = {}): http.Server {
           const script = (body.script || 'auto') as DialogueScript;
           const strategy = (body.strategy || 'auto') as DialogueStrategy;
           const vary = Boolean(body.vary);
+          const sessionIdRaw = body.session_id ?? body.sessionId;
+          if (sessionIdRaw) {
+            const sid = String(sessionIdRaw).slice(0, 128);
+            const chatPersona: DialoguePersona =
+              persona === 'casual' || persona === 'merchant' || persona === 'assistant' ? persona : 'merchant';
+            const chat = getChatSession(sid, chatPersona);
+            const turn = chat.send(text, { vary });
+            sendJson({
+              input: text,
+              session_id: sid,
+              reply: turn.reply,
+              intent: turn.intent,
+              script: turn.script,
+              dialect: turn.dialect,
+              extracted_slots: turn.extractedSlots,
+              missing_slots: turn.missingSlots,
+              ready_to_confirm: turn.readyToConfirm,
+              needs_escalation: turn.escalation.needsEscalation,
+              source: 'session',
+            });
+            return;
+          }
           const res = respondToDarja(text, { persona, script, strategy, vary });
           sendJson({
             input: text,
@@ -653,6 +741,55 @@ export function startServer(options: ServerOptions = {}): http.Server {
 
         if (pathname === '/api/to-arabizi') {
           sendJson({ input: text, arabizi: arabicToArabizi(text) });
+          return;
+        }
+
+        if (pathname === '/api/order') {
+          const ord = extractOrderPayload(text, {
+            fromWilaya: body.from_wilaya ?? body.fromWilaya ?? 16,
+            defaultCarrier: String(body.default_carrier || body.defaultCarrier || 'yalidine'),
+            productPriceDzd:
+              body.product_price_dzd !== undefined && body.product_price_dzd !== null
+                ? Number(body.product_price_dzd)
+                : body.productPriceDzd !== undefined && body.productPriceDzd !== null
+                  ? Number(body.productPriceDzd)
+                  : undefined,
+            productName: String(body.product_name || body.productName || ''),
+          });
+          sendJson({
+            raw_text: ord.rawText,
+            intent: ord.intent,
+            customer_name: ord.customerName,
+            phone: ord.phone,
+            phone_operator: ord.phoneOperator,
+            whatsapp_url: ord.whatsappUrl,
+            is_valid_mobile: ord.isValidMobile,
+            wilaya: ord.wilaya
+              ? { code: ord.wilaya.code, code_str: ord.wilaya.codeStr, name_ar: ord.wilaya.nameAr, name_fr: ord.wilaya.nameFr }
+              : null,
+            commune: ord.commune
+              ? { name_ar: ord.commune.nameAr, name_fr: ord.commune.nameFr, postal_code: ord.commune.postalCode, daira: ord.commune.daira }
+              : null,
+            street_address: ord.streetAddress,
+            delivery_mode: ord.deliveryMode,
+            delivery_mode_explicit: ord.deliveryModeExplicit,
+            carrier: ord.carrier,
+            payment_method: ord.paymentMethod,
+            quantities: ord.quantities,
+            total_units: ord.totalUnits,
+            colors: ord.colors,
+            sizes: ord.sizes,
+            mentioned_price_dzd: ord.mentionedPriceDzd,
+            shipping_estimate_dzd: ord.shippingEstimateDzd,
+            cod_total_dzd: ord.codTotalDzd,
+            completeness_score: ord.completenessScore,
+            missing_fields: ord.missingFields,
+            ready_for_dispatch: ord.readyForDispatch,
+            risk_level: ord.riskLevel,
+            risk_score: ord.riskScore,
+            risk_flags: ord.riskFlags,
+            carrier_payloads: ord.carrierPayloads,
+          });
           return;
         }
 

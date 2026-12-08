@@ -33,7 +33,11 @@ import { detectProfanity, censorProfanity } from './profanity';
 import { analyze as runAnalyze } from './pipeline';
 import { DarjaAIAgent, buildAgentContext, formatAgentSystemPrompt } from './agent';
 import { runMcpServer } from './mcp';
+import { searchAlgerianKnowledge } from './rag';
+import { analyzeAlgerianSociety, getAlgerianHolidays, parseAlgerianRipCcp } from './society';
 import { startServer } from './server';
+import { extractOrderPayload } from './orders';
+import { convertAlgerianCurrency, estimateAlgerianShipping, resolveAlgerianCommune } from './tools_dz';
 import { SentimentMode } from './types';
 
 function printHelp() {
@@ -63,6 +67,14 @@ Commands:
   moderate <text>      Detect profanities, toxic slurs, and censor Algerian text
   memes <text>         Detect Algerian viral memes and TV comedy quotes
   eval                 Evaluate sentiment accuracy on held-out real Algerian benchmark
+  rag <query>          Search Algerian administrative, financial & commerce RAG knowledge base
+  shipping <wilaya>    Estimate indicative Algerian shipping across 69 wilayas
+  currency <amount>    Convert Algerian DZD, Centimes, Millions, and Doro
+  society <text>       Analyze Tamazight terms, institutions, universities, clubs & RIP/CCP
+  rip <text>           Extract and validate Algérie Poste 20-digit RIP or CCP structure
+  holidays             List official Algerian holidays or match --month / --day
+  commune <query>      Resolve an Algerian commune name or 5-digit postal code
+  order <text>         Extract validated Algerian COD order payload & retour risk score
   agent [text]         Run plug-and-play AI Agent (interactive REPL if text omitted)
   mcp                  Start zero-dependency MCP stdio server (Claude/Cursor/Antigravity)
   agent-setup          Generate MCP client configuration & quick installation snippet
@@ -95,11 +107,23 @@ function parseArgs(args: string[]) {
     const arg = args[i];
     if (arg === '--json' || arg === '--vary' || arg === '--redact') {
       flags[arg.slice(2)] = true;
+    } else if (arg === '--mask') {
+      if (i + 1 < args.length && !args[i + 1].startsWith('--') && positional[0] === 'moderate') {
+        flags.mask = args[++i];
+      } else {
+        flags.mask = true;
+      }
     } else if (
-      ['--port', '--host', '--store', '--mode', '--persona', '--script', '--strategy', '--mask', '--provider', '--model', '--api-key', '--base-url', '--client', '--out', '--other'].includes(arg) &&
+      [
+        '--port', '--host', '--store', '--mode', '--persona', '--script', '--strategy',
+        '--provider', '--model', '--api-key', '--base-url', '--client', '--out',
+        '--other', '--compare', '--category', '--top-k', '--from-wilaya', '--carrier',
+        '--weight', '--month', '--day', '--price', '--product',
+      ].includes(arg) &&
       i + 1 < args.length
     ) {
-      flags[arg.slice(2)] = args[++i];
+      const key = arg === '--compare' ? 'other' : arg.slice(2);
+      flags[key] = args[++i];
     } else if (!arg.startsWith('--')) {
       positional.push(arg);
     }
@@ -702,6 +726,130 @@ async function main() {
         console.log(JSON.stringify(out, null, 2));
       } else {
         console.log(`DarjaPhonex: ${key}` + (typeof flags.other === 'string' ? ` | sim(${flags.other})=${out.similarity.toFixed(4)}` : ''));
+      }
+      break;
+    }
+
+    case 'rag': {
+      if (!text) { console.error('Error: Please provide a RAG query.'); process.exit(1); }
+      const topK = flags['top-k'] ? parseInt(String(flags['top-k']), 10) : 3;
+      const category = typeof flags.category === 'string' ? flags.category : undefined;
+      const hits = searchAlgerianKnowledge(text, topK, category);
+      const out = hits.map((h) => ({
+        id: h.docId,
+        title: h.title,
+        category: h.category,
+        score: h.score,
+        content: h.content,
+      }));
+      if (flags.json) {
+        console.log(JSON.stringify(out, null, 2));
+      } else {
+        hits.forEach((h, i) => {
+          console.log(`[${i + 1}] ${h.title} (${h.category}, score=${h.score})`);
+          console.log(`    ${h.metadata?.contentDarja || h.content}`);
+        });
+      }
+      break;
+    }
+
+    case 'shipping': {
+      if (!text) { console.error('Error: Please provide destination wilaya.'); process.exit(1); }
+      const fromWilaya = typeof flags['from-wilaya'] === 'string' ? flags['from-wilaya'] : '16';
+      const mode = flags.mode === 'stop_desk' ? 'stop_desk' : 'home';
+      const carrier = typeof flags.carrier === 'string' ? flags.carrier : 'yalidine';
+      const weight = flags.weight ? parseFloat(String(flags.weight)) : 1.0;
+      const res = estimateAlgerianShipping({ toWilaya: text, fromWilaya, mode, carrier, weightKg: weight });
+      if (flags.json) {
+        console.log(JSON.stringify(res, null, 2));
+      } else {
+        console.log(res.summary_ar || res.error);
+      }
+      break;
+    }
+
+    case 'currency': {
+      if (!text) { console.error('Error: Please provide an Algerian amount expression.'); process.exit(1); }
+      const res = convertAlgerianCurrency(text);
+      if (flags.json) {
+        console.log(JSON.stringify(res, null, 2));
+      } else {
+        console.log(res.summary_ar || res.error);
+      }
+      break;
+    }
+
+    case 'society': {
+      if (!text) { console.error('Error: Please provide text.'); process.exit(1); }
+      const soc = analyzeAlgerianSociety(text, Boolean(flags.mask));
+      if (flags.json) {
+        console.log(JSON.stringify(soc, null, 2));
+      } else {
+        console.log(soc.summary || 'لا توجد إشارات مجتمعية أو إدارية مرصودة.');
+      }
+      break;
+    }
+
+    case 'rip': {
+      if (!text) { console.error('Error: Please provide text containing RIP or CCP.'); process.exit(1); }
+      const rip = parseAlgerianRipCcp(text, Boolean(flags.mask));
+      console.log(JSON.stringify({ scam_warning: rip.scamWarning, accounts: rip.accounts }, null, 2));
+      break;
+    }
+
+    case 'holidays': {
+      const month = flags.month !== undefined ? parseInt(String(flags.month), 10) : undefined;
+      const day = flags.day !== undefined ? parseInt(String(flags.day), 10) : undefined;
+      const hol = getAlgerianHolidays(month, day);
+      if (flags.json) {
+        console.log(JSON.stringify(hol, null, 2));
+      } else if (hol.matched_fixed_holiday) {
+        const m = hol.matched_fixed_holiday;
+        console.log(`${String(m.day).padStart(2, '0')}/${String(m.month).padStart(2, '0')}: ${m.name_ar} (${m.type || ''})`);
+      } else {
+        for (const h of hol.fixed_holidays || []) {
+          console.log(`${String(h.day).padStart(2, '0')}/${String(h.month).padStart(2, '0')} — ${h.name_ar}`);
+        }
+      }
+      break;
+    }
+
+    case 'commune': {
+      if (!text) { console.error('Error: Please provide a commune name or postal code.'); process.exit(1); }
+      const res = resolveAlgerianCommune(text);
+      if (flags.json) {
+        console.log(JSON.stringify(res, null, 2));
+      } else if (res.error) {
+        console.log(`Not found: ${res.error}`);
+      } else {
+        console.log(
+          `${res.commune_name_fr} / ${res.commune_name_ar} (Wilaya ${res.wilaya_code_str}, Postal ${res.postal_code || 'N/A'})`
+        );
+      }
+      break;
+    }
+
+    case 'order': {
+      if (!text) { console.error('Error: Please provide an order message.'); process.exit(1); }
+      const ord = extractOrderPayload(text, {
+        fromWilaya: typeof flags['from-wilaya'] === 'string' ? flags['from-wilaya'] : '16',
+        defaultCarrier: typeof flags.carrier === 'string' ? flags.carrier : 'yalidine',
+        productPriceDzd: flags.price !== undefined ? parseFloat(String(flags.price)) : undefined,
+        productName: typeof flags.product === 'string' ? flags.product : '',
+      });
+      if (flags.json) {
+        console.log(JSON.stringify(ord, null, 2));
+      } else {
+        const wStr = ord.wilaya ? `${ord.wilaya.nameAr} (${ord.wilaya.code})` : 'N/A';
+        const cStr = ord.commune ? ord.commune.nameFr : 'N/A';
+        console.log('=== Algerian COD Order Payload ===');
+        console.log(`Ready      : ${ord.readyForDispatch} | Risk: ${ord.riskLevel} (${ord.riskScore}) | Completeness: ${Math.round(ord.completenessScore * 100)}%`);
+        console.log(`Customer   : ${ord.customerName || 'N/A'} | Phone: ${ord.phone || 'N/A'}`);
+        console.log(`Location   : ${wStr} / ${cStr} | Mode: ${ord.deliveryMode} | Carrier: ${ord.carrier}`);
+        if (ord.codTotalDzd !== null) {
+          console.log(`COD Total  : ${ord.codTotalDzd.toLocaleString()} DZD (Shipping est: ${ord.shippingEstimateDzd || 0} DZD)`);
+        }
+        if (ord.riskFlags.length > 0) console.log(`Risk Flags : ${ord.riskFlags.join(', ')}`);
       }
       break;
     }

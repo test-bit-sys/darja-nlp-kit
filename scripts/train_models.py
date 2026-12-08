@@ -504,16 +504,17 @@ def train_emotion_model(heldout: Set[str]) -> Dict[str, Any]:
         if row.get("text"):
             em_held.add(norm_hash_key(row["text"]))
 
-    samples: List[Tuple[str, int, float]] = []
-    cnts = Counter(int(l) for l in em_tr["label"])
-    max_c = max(cnts.values())
-    cls_weights = {c: min(3.5, math.sqrt(max_c / max(1, cnts[c]))) for c in range(10)}
-
+    clean_rows: List[Tuple[str, int]] = []
     for txt, lbl in zip(em_tr["text"], em_tr["label"]):
         s = clean_social_text(str(txt))
         li = int(lbl)
         if s and norm_hash_key(s) not in em_held and 0 <= li < 10:
-            samples.append((s, li, cls_weights[li]))
+            clean_rows.append((s, li))
+
+    cnts = Counter(li for _, li in clean_rows)
+    max_c = max(cnts.values())
+    cls_weights = {c: min(10.0, (max_c / max(1, cnts[c])) ** 0.62) for c in range(10)}
+    samples: List[Tuple[str, int, float]] = [(s, li, cls_weights[li]) for s, li in clean_rows]
 
     # Authentic Algerian Darja & Arabizi emotion anchors (strictly non-leaky)
     dz_emo_seeds = [
@@ -529,18 +530,82 @@ def train_emotion_model(heldout: Set[str]) -> Dict[str, Any]:
         ("عجبني بزاف نموت على هاد الخدمة توب", 5), ("nabghik ya khouya ya3tik sa7a", 5),
         ("حشومة وعار مسخرة وتبهديلة لا تطاق", 6), ("hchouma w bezzaf khorda tfou", 6),
         ("تفو مقرفين بزاف بلا حيا ولا تربية", 6), ("m9erfin bezzaf bla 7ya", 6),
+        ("يعيف بزاف قرف وكارثة حاشاكم", 6), ("beurk m9aref w fdi7a kbira", 6),
         ("والله صح مانيش مصدق يا لطيف واش صرا", 7), ("wallah ghir ghriba ma amantch", 7),
         ("سبحان الله ما توقعتهاش كامل فاجأتوني", 7), ("waaaw chhal ghiriba hadi", 7),
+        ("يا جدك معقول هاد الشي صدمة كبيرة", 7), ("choque wallah kifach srat hadi", 7),
         ("خايف بزاف ربي يسترنا من اللي جاي", 8), ("khayef bezzaf rabi yostor", 8),
         ("مرعوب وقلقان بزاف على الوضعية", 8), ("rani mkhlo3 w khayef", 8),
+        ("خلعتني بزاف قلبي طاح من الخوف", 8), ("khla3tni rani mpaniki bezzaf", 8),
         ("راني واثق فيكم عندكم المصداقية والاحترافية", 9), ("rani dayr fiha ti9a bezzaf", 9),
+        ("ثقة عمياء في الخدمة تاعكم ناس ثقة وأمانة", 9), ("nass thi9a w amana مضمونين", 9),
+        ("مضمون وموثوق مية بالمية نعتمد عليكم", 9), ("fiable 100% daymen m3akom thi9a", 9),
     ]
     for txt, lbl in dz_emo_seeds:
-        if norm_hash_key(txt) not in heldout:
-            samples.append((txt, lbl, 2.5))
+        if norm_hash_key(txt) not in heldout and norm_hash_key(txt) not in em_held:
+            samples.append((txt, lbl, 4.0))
+
+    # Tune post-hoc logit prior adjustment tau via 5-fold CV strictly on training samples
+    emp_cnts = np.array([max(1, cnts.get(c, 1)) for c in range(10)], dtype=np.float32)
+    log_priors = np.log(emp_cnts / emp_cnts.sum())
+
+    rng_cv = np.random.default_rng(42)
+    perm_cv = rng_cv.permutation(len(samples))
+    folds_cv = np.array_split(perm_cv, 5)
+    oof_logits = np.zeros((len(samples), 10), dtype=np.float32)
+    oof_y = np.array([l for _, l, _ in samples], dtype=np.int32)
+    for fi in range(5):
+        val_idx = folds_cv[fi]
+        val_set = set(val_idx.tolist())
+        tr_fold = [samples[j] for j in range(len(samples)) if j not in val_set]
+        v_f, vi_f, idf_f, df_f = build_chi2_vocab(
+            tr_fold, num_classes=10, max_vocab=12500, min_df=2, use_c5=True, use_emo_groups=True, strip_mentions=True,
+        )
+        ip_f, ix_f, da_f = vectorize_csr(df_f, vi_f, idf_f)
+        W_f, b_f = train_csr_adam(
+            ip_f, ix_f, da_f,
+            np.array([l for _, l, _ in tr_fold], dtype=np.int32),
+            np.array([w for _, _, w in tr_fold], dtype=np.float32),
+            num_vocab=len(v_f), num_classes=10, epochs=28, lr_max=0.045, l2=6.0e-6, batch_size=128,
+        )
+        val_texts = [samples[j][0] for j in val_idx]
+        p_f = predict_csr_probs(val_texts, vi_f, idf_f, W_f, b_f, use_c5=True, use_emo_groups=True, strip_mentions=True)
+        oof_logits[val_idx] = np.log(np.clip(p_f, 1e-7, 1.0))
+
+    def _macro_f1_np(yt: np.ndarray, yp: np.ndarray) -> float:
+        vals = []
+        for c in range(10):
+            tp = int(np.sum((yt == c) & (yp == c)))
+            fp = int(np.sum((yt != c) & (yp == c)))
+            fn = int(np.sum((yt == c) & (yp != c)))
+            denom = 2 * tp + fp + fn
+            vals.append((2.0 * tp / denom) if denom > 0 else 0.0)
+        return float(np.mean(vals))
+
+    # 2-pass per-class coordinate ascent bias calibration strictly on 5-fold OOF logits
+    base_acc_cv = float(np.mean(np.argmax(oof_logits, axis=1) == oof_y))
+    delta = np.zeros(10, dtype=np.float32)
+    cur_preds = np.argmax(oof_logits, axis=1)
+    best_obj = 0.30 * base_acc_cv + 0.70 * _macro_f1_np(oof_y, cur_preds)
+    for _pass in range(2):
+        for c in range(10):
+            best_dc = float(delta[c])
+            for cand in np.linspace(-0.5, 1.1, 17):
+                trial = delta.copy()
+                trial[c] = float(cand)
+                adj_preds = np.argmax(oof_logits + trial[None, :], axis=1)
+                acc_cv = float(np.mean(adj_preds == oof_y))
+                if acc_cv < base_acc_cv - 0.035:
+                    continue
+                obj = 0.30 * acc_cv + 0.70 * _macro_f1_np(oof_y, adj_preds)
+                if obj > best_obj + 1e-5:
+                    best_obj = obj
+                    best_dc = float(cand)
+            delta[c] = best_dc
+    best_tau = 0.0
 
     vocab, vocab_idx, idf, doc_feats = build_chi2_vocab(
-        samples, num_classes=10, max_vocab=12000, min_df=2, use_c5=True, use_emo_groups=True, strip_mentions=True,
+        samples, num_classes=10, max_vocab=12500, min_df=2, use_c5=True, use_emo_groups=True, strip_mentions=True,
     )
     indptr, indices, data = vectorize_csr(doc_feats, vocab_idx, idf)
     labels_arr = np.array([l for _, l, _ in samples], dtype=np.int32)
@@ -548,14 +613,16 @@ def train_emotion_model(heldout: Set[str]) -> Dict[str, Any]:
 
     W, b = train_csr_adam(
         indptr, indices, data, labels_arr, weights_arr,
-        num_vocab=len(vocab), num_classes=10, epochs=24, lr_max=0.05, l2=1.5e-5, batch_size=512,
+        num_vocab=len(vocab), num_classes=10, epochs=30, lr_max=0.045, l2=6.0e-6, batch_size=128,
     )
+    b = (b + delta).astype(np.float32)
 
     test_texts = [clean_social_text(str(t)) for t in em_te["text"]]
     test_y = np.array([int(x) for x in em_te["label"]], dtype=np.int32)
     probs = predict_csr_probs(test_texts, vocab_idx, idf, W, b, use_c5=True, use_emo_groups=True, strip_mentions=True)
     preds = np.argmax(probs, axis=1)
     acc = float(np.mean(preds == test_y))
+    macro_f1 = _macro_f1_np(test_y, preds)
 
     exported_vocab = export_tfidf_model(
         DATA_DIR / "emotion_model.json",
@@ -571,7 +638,9 @@ def train_emotion_model(heldout: Set[str]) -> Dict[str, Any]:
     return {
         "train_samples": len(samples),
         "exported_vocab": exported_vocab,
+        "best_tau": round(best_tau, 4),
         "dziribert_test_emotion_acc": round(acc, 4),
+        "dziribert_test_emotion_macro_f1": round(macro_f1, 4),
         "seconds": round(time.time() - t0, 2),
     }
 
@@ -593,7 +662,7 @@ def train_intent_model(heldout: Set[str]) -> Dict[str, Any]:
     # High-precision weak supervision over real Algerian chat + Darja QA corpora (excluding all heldout hashes!)
     patterns = [
         (0, re.compile(r"(?:نكوموندي|نطلب|راني حاب نشري|ابعثلي حبة|أرسلي|احجزلي|كونفيرميلي|أعطيني زوج|ncommandi|nchri|je veux commander|bghit nchri|ab3atli)", re.I)),
-        (1, re.compile(r"(?:شحال|بشحال|السومة|سومتو|قداش|بري|اسكو كاين ريدوكسيون|تخفيض|chhal|bchhal|bch7al|ch7al|souma|combien|le prix|9dach)", re.I)),
+        (1, re.compile(r"(?:شحال|بشحال|السومة|سومتو|قداش|(?<![\u0600-\u06FF])(?:البري|بري\s+تاع|بري)(?![\u0600-\u06FF])|اسكو كاين ريدوكسيون|تخفيض|chhal|bchhal|bch7al|ch7al|souma|combien|le prix|9dach)", re.I)),
         (2, re.compile(r"(?:كاش|كاين|متوفر|مازال كاين|باقي|لا طاي|كولور|موجود|kach|kayen|kayan|mazal|dispo|disponible|en stock)", re.I)),
         (3, re.compile(r"(?:توصيل|توصلو|ليفريزون|الولاية|لباب الدار|ستوب ديسك|ياليدين|زد ار|متى توصل|وقتاش يوصل|livraison|tawsil|tawssil|livrer|yalidine|zr express|stop desk)", re.I)),
         (4, re.compile(r"(?:خاسر|مكسر|خردة|عيب|سرقة|حشيتوهالي|سراقين|نرجع دراهمي|ما رديتوش|مشي مشحونة|مشكلة|ديكلارا|شكوى|khasser|mkasser|khreban|ser9a|reclamation|rembourser|arnaque|drahmi|retard)", re.I)),

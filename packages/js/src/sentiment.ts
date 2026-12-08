@@ -1,4 +1,4 @@
-import { SentimentResult, SentimentLabel, SentimentMode, SentimentOptions, LexiconData } from './types';
+import { SentimentResult, SentimentLabel, SentimentMode, SentimentOptions, LexiconData, SarcasmResult } from './types';
 import { tokenize } from './stopwords';
 import { arabiziToArabic } from './arabizi';
 import * as path from 'path';
@@ -67,7 +67,88 @@ const EMO_GROUPS: Record<string, string> = {
   '😡': 'emo:angry', '🤬': 'emo:angry', '👎': 'emo:neg', '😒': 'emo:neg', '🙄': 'emo:neg', '🤮': 'emo:neg',
   '😱': 'emo:fear', '😨': 'emo:fear', '😰': 'emo:fear', '😲': 'emo:surprise', '😮': 'emo:surprise',
 };
-const CONTRAST_MARKERS = new Set(['بصح', 'لكن', 'غير', 'bessah', 'bsah', 'mais', 'malgre']);
+const CONTRAST_MARKERS = new Set(['بصح', 'لكن', 'bessah', 'bsah', 'mais', 'malgre']);
+
+const SARCASM_PRAISE = [
+  'يعطيكم الصحه', 'يعطيك الصحه', 'ما شاء الله', 'ماشاء الله', 'تبارك الله', 'ربي يبارك',
+  'برافو', 'هايله', 'هايل', 'روعه', 'ممتازه', 'صحيتو', 'ميرسي', 'شكرا',
+  'bravo', 'merci', 'super', 'parfait', 'chapeau', 'hayla', 'hayel',
+];
+const SARCASM_FAILURE = [
+  'زيرو', 'صفر', '0/10', 'نستناو', 'نستني', 'سمانه', 'سمانتين', 'شهر',
+  'ما يرد', 'ما يردوش', 'ما رديتوش', 'ما وصلتش', 'ما لحقتش',
+  'مكسره', 'مكسر', 'خاسر', 'خاسره', 'خرده', 'كارثه', 'فضيحه', 'تبهديله', 'مسخره',
+  'سرقه', 'سراقين', 'نصاب', 'بلوكي', 'روطار',
+  'retard', 'zero', 'khorda', 'casse', 'arnaque', 'catastrophe', 'nul', 'bloque',
+  'ma wesletch', 'ma radditoch', 'service zero',
+];
+const SARCASM_IRONY = ['زعما', 'زعمة', 'za3ma', 'zaama', 'من نيتكم', 'من نيتك', 'يا حسراه'];
+const SARCASM_EMOJIS = ['😂', '🤣', '🙄', '😒', '🤡', '💀', '👏'];
+
+function sarcasmNorm(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(RE_TASH, '')
+    .replace(RE_ALEF, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function sarcasmHasTerm(normText: string, term: string): boolean {
+  if (!term) return false;
+  if (!RE_HAS_LETTER.test(term)) return normText.includes(term);
+  const esc = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (RE_LATIN_ANY.test(term)) {
+    return new RegExp(`(?<![a-zA-Z0-9])${esc}(?![a-zA-Z0-9])`, 'i').test(normText);
+  }
+  return new RegExp(`(?<![\\u0600-\\u06FFa-zA-Z0-9])(?:وال|بال|ال|و|ف|ب)?${esc}(?![\\u0600-\\u06FFa-zA-Z0-9])`, 'i').test(normText);
+}
+
+export function detectSarcasm(text: string): SarcasmResult {
+  if (!text || !text.trim()) {
+    return { isSarcastic: false, confidence: 0, reason: null, praiseMarkers: [], contrastMarkers: [] };
+  }
+  const norm = sarcasmNorm(text);
+  const praiseHits = SARCASM_PRAISE.filter((p) => sarcasmHasTerm(norm, p));
+  const failHits = SARCASM_FAILURE.filter((f) => sarcasmHasTerm(norm, f));
+  const ironyHits = SARCASM_IRONY.filter((ir) => sarcasmHasTerm(norm, ir));
+  const emojiHits = SARCASM_EMOJIS.filter((em) => text.includes(em));
+
+  if (praiseHits.length > 0 && failHits.length > 0) {
+    const conf = Math.min(0.96, Math.round((0.8 + 0.06 * (praiseHits.length + failHits.length) + (emojiHits.length > 0 ? 0.05 : 0)) * 100) / 100);
+    return {
+      isSarcastic: true,
+      confidence: conf,
+      reason: 'PRAISE_FAILURE_CONTRAST',
+      praiseMarkers: praiseHits.slice(0, 4),
+      contrastMarkers: [...failHits, ...emojiHits].slice(0, 5),
+    };
+  }
+
+  if (ironyHits.length > 0 && (praiseHits.length > 0 || failHits.length > 0) && (emojiHits.length > 0 || failHits.length > 0)) {
+    return {
+      isSarcastic: true,
+      confidence: 0.84,
+      reason: 'IRONY_MARKER_CONTRAST',
+      praiseMarkers: [...praiseHits, ...ironyHits].slice(0, 4),
+      contrastMarkers: [...failHits, ...emojiHits].slice(0, 4),
+    };
+  }
+
+  if (failHits.length > 0 && emojiHits.some((em) => ['😂', '🤣', '👏', '🙄', '🤡'].includes(em))) {
+    return {
+      isSarcastic: true,
+      confidence: 0.78,
+      reason: 'MOCKING_EMOJI_WITH_FAILURE',
+      praiseMarkers: emojiHits.slice(0, 3),
+      contrastMarkers: failHits.slice(0, 4),
+    };
+  }
+
+  return { isSarcastic: false, confidence: 0, reason: null, praiseMarkers: [], contrastMarkers: [] };
+}
 
 function stripArabicPrefix(token: string): string | null {
   for (const prefix of ARABIC_PREFIXES) {
@@ -533,12 +614,31 @@ export function analyzeSentiment(text: string, options?: SentimentOptions): Sent
   const textLow = customKeys.length > 0 ? text.toLowerCase() : '';
   const hasCustomHit = customKeys.length > 0 && customKeys.some((k) => textLow.includes(k.toLowerCase()));
 
+  const sarcasm = detectSarcasm(text);
   const mlRes = mode === 'hybrid' ? predictMlSentiment(text) : null;
+  if (sarcasm.isSarcastic && !hasCustomHit) {
+    const sarcScore = Math.round(-Math.max(0.65, Math.min(0.95, sarcasm.confidence)) * 100) / 100;
+    const negMerged = Array.from(new Set([...negativeTokens, ...sarcasm.contrastMarkers]));
+    return {
+      score: sarcScore,
+      label: 'NEGATIVE',
+      positiveTokens,
+      negativeTokens: negMerged,
+      negated: hasNegation,
+      method: 'sarcasm_guard',
+      probabilities: mlRes?.probabilities,
+      sarcastic: true,
+    };
+  }
   if (mode === 'hybrid' && mlRes && !hasCustomHit) {
     const probs = mlRes.probabilities;
     const hasContrast = tokens.some((t) => CONTRAST_MARKERS.has(t.toLowerCase()));
 
-    if (positiveTokens.length > 0 && negativeTokens.length > 0 && (tokens.length <= 8 || hasContrast)) {
+    if (
+      positiveTokens.length > 0 &&
+      negativeTokens.length > 0 &&
+      ((hasContrast && tokens.length <= 20) || (tokens.length <= 6 && Math.abs(mlRes.score) < 0.35))
+    ) {
       const mixScore = scoredCount > 0 ? Math.max(-1, Math.min(1, totalScore / scoredCount)) : 0;
       return {
         score: Math.round(mixScore * 100) / 100,
@@ -551,7 +651,7 @@ export function analyzeSentiment(text: string, options?: SentimentOptions): Sent
       };
     }
 
-    if (hasNegation && scoredCount > 0 && tokens.length <= 6) {
+    if (hasNegation && scoredCount > 0 && tokens.length <= 4) {
       const negScore = Math.max(-1, Math.min(1, totalScore / scoredCount));
       return {
         score: Math.round(negScore * 100) / 100,
@@ -588,7 +688,14 @@ export function analyzeSentiment(text: string, options?: SentimentOptions): Sent
     }
 
     const lexAvg = totalScore / scoredCount;
-    const lexW = tokens.length <= 3 ? 2.6 : (0.45 * Math.min(scoredCount, 3)) / 2;
+    let lexW: number;
+    if (tokens.length <= 3) {
+      lexW = 2.6;
+    } else if (mlRes.label === 'NEUTRAL' && Math.abs(lexAvg) < 0.65) {
+      lexW = 0;
+    } else {
+      lexW = (0.45 * Math.min(scoredCount, 3)) / 2;
+    }
     const sNeg = Math.log(Math.max(probs.NEGATIVE ?? 1e-6, 1e-6)) + (lexAvg < 0 ? -lexAvg * lexW : 0);
     const sNeu = Math.log(Math.max(probs.NEUTRAL ?? 1e-6, 1e-6));
     const sPos = Math.log(Math.max(probs.POSITIVE ?? 1e-6, 1e-6)) + (lexAvg > 0 ? lexAvg * lexW : 0);

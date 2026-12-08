@@ -58,11 +58,12 @@ def run_darja_tool(name: str, arguments: dict) -> str:
             w = get_wilaya_by_code(code)
             if w:
                 return json.dumps({
-                    "code": w.code,
-                    "name_ar": w.name_ar,
-                    "name_fr": w.name_fr,
-                    "region": w.region,
-                    "communes_sample": w.communes_sample,
+                    "code": w["code"],
+                    "code_str": w.get("code_str"),
+                    "name_ar": w["name_ar"],
+                    "name_fr": w["name_fr"],
+                    "era": w.get("era"),
+                    "communes_sample": w.get("communes_sample", []),
                 }, ensure_ascii=False)
         return json.dumps({"error": f"Wilaya {code} not found"}, ensure_ascii=False)
 

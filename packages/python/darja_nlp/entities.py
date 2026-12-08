@@ -269,6 +269,45 @@ def _mask_commune_span(text: str, phrase: str) -> str:
     return pat.sub(" ", text)
 
 
+_ADJECTIVE_GEO_HOMOGRAPHS = frozenset({'جميله', 'سعيده', 'البيضاء', 'العاليه', 'العزيزيه'})
+_WILAYA_CODE_REGEX = re.compile(
+    r'\b(?:'
+    r'(?:wilaya|ولاية|ولايه)\s*([0-6]?[0-9])'
+    r'|w([0-6]?[0-9])'
+    r'|l\s+([0-6]?[0-9])(?!\s*(?:alf|الف|ألف|da|dzd|دج|دينار|doro|doros|دورو|سنتيم|centimes?|mlyon|melyon|melyoun|mlayen|مليون|ملاين|مليار|hba|hbat|7ba|7bat|حبة|حبات|شكارة|شكاير|باكية|كرطونة|سنة|عام|يوم|ساعة|kg|كغ|%))'
+    r')\b',
+    re.IGNORECASE,
+)
+_GEO_CUE_BEFORE = re.compile(
+    r'(?:ولاية|ولايه|بلدية|بلديه|دائرة|دائره|مدينة|مدينه|في|من|إلى|الى|نحو|توصيل|لتوصيل|التوصيل|ليفريزون|طريق|حي|سكان)\s+$'
+)
+
+
+def _matches_geo_term(target_text: str, target_term: str) -> bool:
+    escaped = re.escape(target_term)
+    if re.search(r'[a-zA-Z]', target_term):
+        prefix = r"(?:l['']?)?" if len(target_term) >= 5 else ""
+        pat = re.compile(rf'(?<![a-zA-Z0-9]){prefix}{escaped}(?![a-zA-Z0-9])', re.IGNORECASE)
+        return bool(pat.search(target_text))
+
+    pat = re.compile(
+        rf'(?<![\u0600-\u06FFa-zA-Z0-9])(وال|بال|فال|لل|و|ف|ب|ل)?{escaped}(?![\u0600-\u06FFa-zA-Z0-9])',
+        re.IGNORECASE,
+    )
+    for m in pat.finditer(target_text):
+        clitic = m.group(1) or ''
+        norm_term = _norm_geo_text(target_term)
+        if norm_term in _ADJECTIVE_GEO_HOMOGRAPHS and _norm_geo_text(target_text).strip() != norm_term:
+            if clitic in ('ل', 'لل', 'ف', 'فال'):
+                return True
+            before = _norm_geo_text(target_text[:m.start()])
+            if _GEO_CUE_BEFORE.search(before):
+                return True
+            continue
+        return True
+    return False
+
+
 def _extract_wilayas(text: str, wilayas: List[Dict[str, Any]]) -> List[WilayaEntity]:
     results: List[WilayaEntity] = []
     added_codes: set[int] = set()
@@ -289,10 +328,12 @@ def _extract_wilayas(text: str, wilayas: List[Dict[str, Any]]) -> List[WilayaEnt
     lower_text = wilaya_scan_raw.lower()
     norm_text = _norm_geo_text(wilaya_scan_raw)
 
-    # 1. Direct code patterns like "wilaya 16", "w 31", "l 16"
-    code_regex = re.compile(r'\b(?:wilaya|w|ولاية|ولايه|l)\s*([0-6]?[0-9])\b', re.IGNORECASE)
-    for code_match in code_regex.finditer(text):
-        num = int(code_match.group(1))
+    # 1. Direct code patterns like "wilaya 16", "w16", "l 16" (never bare Arabizi conjunction "w 50 alf")
+    for code_match in _WILAYA_CODE_REGEX.finditer(text):
+        code_grp = code_match.group(1) or code_match.group(2) or code_match.group(3)
+        if not code_grp:
+            continue
+        num = int(code_grp)
         if 1 <= num <= 69 and num not in added_codes:
             w = next((item for item in wilayas if item['code'] == num), None)
             if w:
@@ -305,7 +346,7 @@ def _extract_wilayas(text: str, wilayas: List[Dict[str, Any]]) -> List[WilayaEnt
                     matched_text=code_match.group(0),
                 ))
 
-    # 2. Name & Aliases matching (on multi-word-commune-masked text)
+    # 2. Name & Aliases matching (on multi-word-commune-masked text with strict word/clitic boundaries)
     for w in wilayas:
         if w['code'] in added_codes:
             continue
@@ -318,13 +359,11 @@ def _extract_wilayas(text: str, wilayas: List[Dict[str, Any]]) -> List[WilayaEnt
             cand_norm = _norm_geo_text(cand)
             if cand_lower not in lower_text and cand_norm not in norm_text:
                 continue
-            target_text = lower_text if cand_lower in lower_text else norm_text
-            target_cand = cand_lower if cand_lower in lower_text else cand_norm
-            escaped = re.escape(target_cand)
-            reg = re.compile(rf'(^|\s|[.,!?;:()]){escaped}($|\s|[.,!?;:()])', re.IGNORECASE)
-
-            has_boundary = bool(reg.search(target_text))
-            if has_boundary or len(target_cand) > 3:
+            matched_cand = (
+                (cand_lower in lower_text and _matches_geo_term(lower_text, cand_lower))
+                or (cand_norm in norm_text and _matches_geo_term(norm_text, cand_norm))
+            )
+            if matched_cand:
                 added_codes.add(w['code'])
                 all_sample = w.get('communes_sample', []) + w.get('communes_fr_sample', [])
                 matched_com = next((c for c in all_sample if c.lower() == cand_lower), None)
@@ -377,14 +416,10 @@ def _extract_wilayas(text: str, wilayas: List[Dict[str, Any]]) -> List[WilayaEnt
                 continue
             if com_lower not in raw_lower and com_norm not in raw_norm:
                 continue
-            target_text = raw_lower if com_lower in raw_lower else raw_norm
-            target_com = com_lower if com_lower in raw_lower else com_norm
-            if len(target_com) >= 4 and not re.search(r'[a-zA-Z]', target_com):
-                matched = True
-            else:
-                escaped = re.escape(target_com)
-                reg = re.compile(rf'(^|\s|[.,!?;:()،؛؟]){escaped}($|\s|[.,!?;:()،؛؟])', re.IGNORECASE)
-                matched = bool(reg.search(target_text))
+            matched = (
+                (com_lower in raw_lower and _matches_geo_term(raw_lower, com_lower))
+                or (com_norm in raw_norm and _matches_geo_term(raw_norm, com_norm))
+            )
 
             if matched:
                 added_codes.add(w['code'])

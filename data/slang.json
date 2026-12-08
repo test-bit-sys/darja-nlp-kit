@@ -384,6 +384,475 @@
       "meaning": "احسم قرارك ولا تتردد كثيراً",
       "type": "everyday",
       "polarity": "NEUTRAL"
+    },
+    {
+      "term": "النية",
+      "arabizi": "en-niya",
+      "meaning": "الصفاء الداخلي وحسن الظن والثقة في الخير.",
+      "type": "cultural_value",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "قوة",
+      "arabizi": "9owa",
+      "meaning": "رائع جداً ومبهر يفوق التوقعات.",
+      "type": "youth_slang",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "شيكي",
+      "arabizi": "chiki",
+      "meaning": "التفاخر الزائد أو التصرف بتعالي (يدير الشيكي).",
+      "type": "youth_slang",
+      "polarity": "NEGATIVE"
+    },
+    {
+      "term": "طري بيان",
+      "arabizi": "tres bien",
+      "meaning": "ممتاز وجيد جداً.",
+      "type": "everyday",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "مقلب",
+      "arabizi": "m9alleb",
+      "meaning": "مزاج متعكر أو أمر مقلوب رأساً على عقب.",
+      "type": "everyday",
+      "polarity": "NEGATIVE"
+    },
+    {
+      "term": "قافز",
+      "arabizi": "9afez",
+      "meaning": "فطن، ذكي، سريع البديهة، لا ينخدع.",
+      "type": "everyday",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "فحل",
+      "arabizi": "f7al",
+      "meaning": "شهم، مجتهد، قدير في عمله ومسؤولياته.",
+      "type": "cultural_value",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "زوالي",
+      "arabizi": "zawali",
+      "meaning": "إنسان بسيط ومكافح على قد حاله.",
+      "type": "social",
+      "polarity": "NEUTRAL"
+    },
+    {
+      "term": "قليّل",
+      "arabizi": "9lil",
+      "meaning": "محدود الدخل أو متواضع الحال.",
+      "type": "social",
+      "polarity": "NEUTRAL"
+    },
+    {
+      "term": "شبعان",
+      "arabizi": "cheb3an",
+      "meaning": "مكتفٍ أو مترف (وقد تقال لمن لا يعير اهتماماً).",
+      "type": "social",
+      "polarity": "NEUTRAL"
+    },
+    {
+      "term": "مسخسخ",
+      "arabizi": "msakhsakh",
+      "meaning": "منهك تماماً من التعب أو غارق في الضحك.",
+      "type": "everyday",
+      "polarity": "NEUTRAL"
+    },
+    {
+      "term": "مفحط",
+      "arabizi": "mfahhet",
+      "meaning": "شخص متعب جداً أو بلا مال في نهاية الشهر.",
+      "type": "youth_slang",
+      "polarity": "NEGATIVE"
+    },
+    {
+      "term": "مديڤوتي",
+      "arabizi": "mdegouti",
+      "meaning": "محبط، متضايق نفسياً، سئم من الوضع.",
+      "type": "emotion_slang",
+      "polarity": "NEGATIVE"
+    },
+    {
+      "term": "مبونكي",
+      "arabizi": "mbonki",
+      "meaning": "عالق في مكانه أو متوقف بلا تقدم.",
+      "type": "youth_slang",
+      "polarity": "NEGATIVE"
+    },
+    {
+      "term": "كوليكتيف",
+      "arabizi": "collectif",
+      "meaning": "العمل الجماعي أو سيارة أجرة جماعية.",
+      "type": "everyday",
+      "polarity": "NEUTRAL"
+    },
+    {
+      "term": "كلاص",
+      "arabizi": "classe",
+      "meaning": "راقٍ وأنيق ومستوى عالٍ.",
+      "type": "youth_slang",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "بيان سيوغ",
+      "arabizi": "bien sur",
+      "meaning": "بالتأكيد وبطبيعة الحال.",
+      "type": "everyday",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "فالصو",
+      "arabizi": "falso",
+      "meaning": "مقلّد أو مزوّر أو غير أصلي.",
+      "type": "commerce_slang",
+      "polarity": "NEGATIVE"
+    },
+    {
+      "term": "أوريجينال",
+      "arabizi": "original",
+      "meaning": "أصلي وبجودة مضمونة.",
+      "type": "commerce_slang",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "دوزيام ما",
+      "arabizi": "deuxieme main",
+      "meaning": "مستعمل بحالة جيدة (كابا أو أوكازيون).",
+      "type": "commerce_slang",
+      "polarity": "NEUTRAL"
+    },
+    {
+      "term": "سومة تاع خاوة",
+      "arabizi": "souma ta3 khawa",
+      "meaning": "سعر مخفض وأخوي للزبائن المقربين.",
+      "type": "commerce_slang",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "بالطاي",
+      "arabizi": "bel taille",
+      "meaning": "بالمقاس المضبوط تماماً.",
+      "type": "commerce_slang",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "سبيسيال",
+      "arabizi": "special",
+      "meaning": "مميز وخاص عن المعتاد.",
+      "type": "everyday",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "طوب",
+      "arabizi": "top",
+      "meaning": "في القمة وممتاز للغاية.",
+      "type": "everyday",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "زيرو",
+      "arabizi": "zero",
+      "meaning": "سيئ جداً ودون المستوى.",
+      "type": "everyday",
+      "polarity": "NEGATIVE"
+    },
+    {
+      "term": "كارثة",
+      "arabizi": "karitha",
+      "meaning": "مشكلة كبيرة أو نتيجة سيئة جداً.",
+      "type": "everyday",
+      "polarity": "NEGATIVE"
+    },
+    {
+      "term": "صايي",
+      "arabizi": "sayi",
+      "meaning": "انتهى الأمر / خلاص / تمام.",
+      "type": "west_darja",
+      "polarity": "NEUTRAL"
+    },
+    {
+      "term": "بلا مزية",
+      "arabizi": "bla mziya",
+      "meaning": "عفواً ولا شكر على واجب.",
+      "type": "politeness",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "على راسي وعيني",
+      "arabizi": "3la rassi w 3ini",
+      "meaning": "بكل سرور وتقدير وترحاب.",
+      "type": "politeness",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "ماشي مشكل",
+      "arabizi": "machi mochkel",
+      "meaning": "لا مشكلة إطلاقاً.",
+      "type": "politeness",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "صحيت بزاف",
+      "arabizi": "sa7it bezzaf",
+      "meaning": "شكراً جزيلاً وبارك الله فيك.",
+      "type": "politeness",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "ربي يعيشك",
+      "arabizi": "rabi y3aychek",
+      "meaning": "دعاء لطيف بالشكر وطول العمر.",
+      "type": "politeness",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "ربي يقدرك",
+      "arabizi": "rabi y9adrek",
+      "meaning": "دعاء بالتوفيق والعون في العمل.",
+      "type": "politeness",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "بصحتك",
+      "arabizi": "bsa7tek",
+      "meaning": "هنيئاً لك (تقال للطعام أو الملابس الجديدة أو النجاح).",
+      "type": "politeness",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "العقوبة ليك",
+      "arabizi": "la39ouba lik",
+      "meaning": "أتمنى لك نفس الفرحة والنجاح قريباً.",
+      "type": "politeness",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "تعيش وتزيد",
+      "arabizi": "t3ich w tzid",
+      "meaning": "رد لطيف على الشكر أو الهدية.",
+      "type": "politeness",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "طريق السلامة",
+      "arabizi": "tri9 selama",
+      "meaning": "تمنّي سفر آمن ووصول بخير.",
+      "type": "politeness",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "صحا فطورك",
+      "arabizi": "sa7a ftourek",
+      "meaning": "تقال عند الإفطار في رمضان أو بعد وجبة الغداء.",
+      "type": "politeness",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "صحا سحورك",
+      "arabizi": "sa7a s7ourek",
+      "meaning": "تقال في ليالي رمضان عند وجبة السحور.",
+      "type": "politeness",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "صحا عيدك",
+      "arabizi": "sa7a 3idek",
+      "meaning": "تهنئة العيد في الجزائر.",
+      "type": "politeness",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "بالتوفيق والنجاح",
+      "arabizi": "b tawfi9",
+      "meaning": "تمني النجاح في الامتحان أو المشروع.",
+      "type": "politeness",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "ياسر",
+      "arabizi": "yasser",
+      "meaning": "كثيراً جداً (مشهورة في الشرق الجزائري).",
+      "type": "east_darja",
+      "polarity": "NEUTRAL"
+    },
+    {
+      "term": "باهي",
+      "arabizi": "bahi",
+      "meaning": "جميل، حسن، جيد (مشهورة في الشرق والجنوب).",
+      "type": "east_darja",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "غايا",
+      "arabizi": "ghaya",
+      "meaning": "بخير وممتاز ورائع (مشهورة في الغرب الجزائري).",
+      "type": "west_darja",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "شوالا",
+      "arabizi": "chwala",
+      "meaning": "ماذا / ما هذا؟ (مشهورة في الغرب الجزائري).",
+      "type": "west_darja",
+      "polarity": "NEUTRAL"
+    },
+    {
+      "term": "واشنو",
+      "arabizi": "wachnou",
+      "meaning": "ما هذا / ماذا؟ (الوسط الجزائري).",
+      "type": "center_darja",
+      "polarity": "NEUTRAL"
+    },
+    {
+      "term": "واشنهي",
+      "arabizi": "wachnhi",
+      "meaning": "ما هي / ما الأمر؟ (الشرق الجزائري).",
+      "type": "east_darja",
+      "polarity": "NEUTRAL"
+    },
+    {
+      "term": "دروك / ضرك",
+      "arabizi": "dork / drk",
+      "meaning": "الآن / في هذه اللحظة.",
+      "type": "everyday",
+      "polarity": "NEUTRAL"
+    },
+    {
+      "term": "بكري",
+      "arabizi": "bekri",
+      "meaning": "مبكراً أو في الزمن القديم.",
+      "type": "everyday",
+      "polarity": "NEUTRAL"
+    },
+    {
+      "term": "من بكري",
+      "arabizi": "men bekri",
+      "meaning": "منذ زمن طويل / منذ وقت باكر.",
+      "type": "everyday",
+      "polarity": "NEUTRAL"
+    },
+    {
+      "term": "على غفلة",
+      "arabizi": "3la ghafla",
+      "meaning": "فجأة ودون سابق إنذار.",
+      "type": "everyday",
+      "polarity": "NEUTRAL"
+    },
+    {
+      "term": "بالزربة",
+      "arabizi": "bezzarba",
+      "meaning": "بسرعة فائقة وعجلة.",
+      "type": "everyday",
+      "polarity": "NEUTRAL"
+    },
+    {
+      "term": "غير بالعقل",
+      "arabizi": "ghir bel 3a9el",
+      "meaning": "بهدوء وتروٍّ وعدم تسرع.",
+      "type": "everyday",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "شوية شوية",
+      "arabizi": "chwiya chwiya",
+      "meaning": "تدريجياً خطوة بخطوة.",
+      "type": "everyday",
+      "polarity": "NEUTRAL"
+    },
+    {
+      "term": "كاش جديد",
+      "arabizi": "kach jdid",
+      "meaning": "هل هناك أخبار أو منتجات جديدة؟",
+      "type": "everyday",
+      "polarity": "NEUTRAL"
+    },
+    {
+      "term": "لاباس الحمد لله",
+      "arabizi": "labas hamdoulah",
+      "meaning": "بخير والحمد لله.",
+      "type": "everyday",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "مازال الحال",
+      "arabizi": "mazal l7al",
+      "meaning": "لا يزال الوقت مبكراً ولم يفت الأوان.",
+      "type": "everyday",
+      "polarity": "NEUTRAL"
+    },
+    {
+      "term": "الدزاير زينة",
+      "arabizi": "dzayer zina",
+      "meaning": "الجزائر جميلة ومتنوعة.",
+      "type": "cultural_value",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "حرّاقي",
+      "arabizi": "7arragui",
+      "meaning": "شخص متسرع يتجاوز الطابور أو الإشارة.",
+      "type": "youth_slang",
+      "polarity": "NEGATIVE"
+    },
+    {
+      "term": "معريفة",
+      "arabizi": "ma3rifa",
+      "meaning": "وساطة أو علاقات شخصية.",
+      "type": "social",
+      "polarity": "NEGATIVE"
+    },
+    {
+      "term": "شان",
+      "arabizi": "chan",
+      "meaning": "قيمة ومكانة وهيبة (عندو الشان).",
+      "type": "cultural_value",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "همة",
+      "arabizi": "hemma",
+      "meaning": "أناقة ورفعة وذوق رفيع (الهمة والشان).",
+      "type": "cultural_value",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "قصر راسو",
+      "arabizi": "9asser rassou",
+      "meaning": "شخص هادئ لا يدخل في المشاكل أو متفهم.",
+      "type": "everyday",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "طاح المورال",
+      "arabizi": "tah lmoral",
+      "meaning": "انخفضت المعنويات وشعر بالإحباط.",
+      "type": "emotion_slang",
+      "polarity": "NEGATIVE"
+    },
+    {
+      "term": "طلع المورال",
+      "arabizi": "tla3 lmoral",
+      "meaning": "ارتفعت المعنويات وتجدد الحماس.",
+      "type": "emotion_slang",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "في الصواب",
+      "arabizi": "fes-swab",
+      "meaning": "كلام حكيم وفي محله تماماً.",
+      "type": "cultural_value",
+      "polarity": "POSITIVE"
+    },
+    {
+      "term": "تاع الصح",
+      "arabizi": "ta3 essa7",
+      "meaning": "حقيقي وجدي 100%.",
+      "type": "everyday",
+      "polarity": "POSITIVE"
     }
   ]
 }

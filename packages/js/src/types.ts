@@ -27,6 +27,14 @@ export interface SentimentOptions {
   customNegative?: Record<string, number>;
 }
 
+export interface SarcasmResult {
+  isSarcastic: boolean;
+  confidence: number;
+  reason: string | null;
+  praiseMarkers: string[];
+  contrastMarkers: string[];
+}
+
 export interface SentimentResult {
   score: number;
   label: SentimentLabel;
@@ -35,6 +43,7 @@ export interface SentimentResult {
   negated: boolean;
   method?: string;
   probabilities?: Record<string, number>;
+  sarcastic?: boolean;
 }
 
 export interface StopwordsData {
@@ -172,7 +181,7 @@ export interface EscalationResult {
   guideline: string;
 }
 
-export type CulturalCategory = 'proverb' | 'meme_trend' | 'landmark' | 'gastronomy' | 'slang';
+export type CulturalCategory = 'proverb' | 'meme_trend' | 'landmark' | 'gastronomy' | 'slang' | 'tradition';
 
 export interface CulturalMatch {
   matchedText: string;
@@ -189,6 +198,7 @@ export interface CulturalAnalysisResult {
   landmarks: CulturalMatch[];
   gastronomy: CulturalMatch[];
   slangExpressions: CulturalMatch[];
+  traditions?: CulturalMatch[];
   allMatches: CulturalMatch[];
   culturalSummary: string;
 }

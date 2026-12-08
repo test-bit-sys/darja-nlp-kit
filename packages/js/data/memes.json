@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "description": "Algerian memes, viral series quotes (Achour 10, Dakious & Makious, Bouzid Days), football anthems, and iconic street culture phrases.",
-  "count": 30,
+  "count": 52,
   "memes": [
     {
       "id": "meme_001",
@@ -439,6 +439,309 @@
       "tags": [
         "humor",
         "memes"
+      ]
+    },
+    {
+      "id": "meme_031",
+      "phrase": "عاشور العاشر",
+      "arabizi": "achour el acher",
+      "origin": "سلسلة السلطان عاشور العاشر",
+      "category": "tv_comedy",
+      "sentiment": "POSITIVE",
+      "intent": "CASUAL_CHAT",
+      "meaning": "أشهر مسلسل كوميدي تاريخي جزائري ومصدر لعشرات الجمل المتداولة.",
+      "tags": [
+        "achour10",
+        "comedy"
+      ]
+    },
+    {
+      "id": "meme_032",
+      "phrase": "الباجوري ما يفوتش",
+      "arabizi": "el bajouri ma yfoutch",
+      "origin": "السلطان عاشور العاشر",
+      "category": "tv_comedy",
+      "sentiment": "NEUTRAL",
+      "intent": "CASUAL_CHAT",
+      "meaning": "تعبير ساخر عن الدهاء والمناورة الذكية.",
+      "tags": [
+        "achour10",
+        "comedy"
+      ]
+    },
+    {
+      "id": "meme_033",
+      "phrase": "وان تو ثري فيفا لالجيري",
+      "arabizi": "one two three viva l'algerie",
+      "origin": "الأهازيج الشعبية وكرة القدم الجزائرية",
+      "category": "football",
+      "sentiment": "POSITIVE",
+      "intent": "GREETING",
+      "meaning": "النشيد الجماهيري الأشهر للجزائريين في الملاعب والاحتفالات العالمية.",
+      "tags": [
+        "football",
+        "national_pride"
+      ]
+    },
+    {
+      "id": "meme_034",
+      "phrase": "معاك يا الخضرا ديري حالة",
+      "arabizi": "m3ak ya lkhadra diri 7ala",
+      "origin": "تشجيع المنتخب الوطني الجزائري",
+      "category": "football",
+      "sentiment": "POSITIVE",
+      "intent": "CASUAL_CHAT",
+      "meaning": "هتاف حماسي لدعم محاربي الصحراء في البطولات القارية والعالمية.",
+      "tags": [
+        "football",
+        "enthusiasm"
+      ]
+    },
+    {
+      "id": "meme_035",
+      "phrase": "الباهية وهران",
+      "arabizi": "el bahia wahran",
+      "origin": "الثقافة الشعبية والأغنية الوهرانية",
+      "category": "regional_pride",
+      "sentiment": "POSITIVE",
+      "intent": "CASUAL_CHAT",
+      "meaning": "اللقب المحبّب لمدينة وهران الجميلة.",
+      "tags": [
+        "oran",
+        "pride"
+      ]
+    },
+    {
+      "id": "meme_036",
+      "phrase": "سيرتا أم الحواضر",
+      "arabizi": "cirta constantine",
+      "origin": "تراث قسنطينة التاريخي",
+      "category": "regional_pride",
+      "sentiment": "POSITIVE",
+      "intent": "CASUAL_CHAT",
+      "meaning": "تعبير فخر بتاريخ قسنطينة وعراقة جسورها.",
+      "tags": [
+        "constantine",
+        "pride"
+      ]
+    },
+    {
+      "id": "meme_037",
+      "phrase": "دير النية ومشي",
+      "arabizi": "dir niya w emchi",
+      "origin": "الثقافة اليومية الجزائرية",
+      "category": "street_wisdom",
+      "sentiment": "POSITIVE",
+      "intent": "CASUAL_CHAT",
+      "meaning": "دعوة للتفاؤل والإقدام بحسن نية.",
+      "tags": [
+        "optimism",
+        "street"
+      ]
+    },
+    {
+      "id": "meme_038",
+      "phrase": "كي تكون النية صافية",
+      "arabizi": "ki tkoun niya safya",
+      "origin": "الخطاب الاجتماعي الجزائري",
+      "category": "street_wisdom",
+      "sentiment": "POSITIVE",
+      "intent": "CASUAL_CHAT",
+      "meaning": "التأكيد على أن الصدق يفتح الأبواب المغلقة.",
+      "tags": [
+        "values"
+      ]
+    },
+    {
+      "id": "meme_039",
+      "phrase": "خليها على ربي",
+      "arabizi": "khalliha 3la rabi",
+      "origin": "التعبير الشعبي الجزائري",
+      "category": "street_wisdom",
+      "sentiment": "NEUTRAL",
+      "intent": "CASUAL_CHAT",
+      "meaning": "التوكل على الله عند الصعاب أو تعقّد الأمور.",
+      "tags": [
+        "patience"
+      ]
+    },
+    {
+      "id": "meme_040",
+      "phrase": "رانا فيها غير بالقدر",
+      "arabizi": "rana fiha ghir bel 9adr",
+      "origin": "التعبير الشعبي الجزائري",
+      "category": "street_wisdom",
+      "sentiment": "POSITIVE",
+      "intent": "CASUAL_CHAT",
+      "meaning": "التعامل بالاحترام المتبادل وحفظ الكرامة.",
+      "tags": [
+        "respect"
+      ]
+    },
+    {
+      "id": "meme_041",
+      "phrase": "السيركولاسيون تاع الصباح",
+      "arabizi": "la circulation ta3 sba7",
+      "origin": "يوميات المدن الجزائرية",
+      "category": "everyday_humor",
+      "sentiment": "NEGATIVE",
+      "intent": "CASUAL_CHAT",
+      "meaning": "شكوى ساخرة مألوفة من الازدحام المروري الصباحي.",
+      "tags": [
+        "traffic",
+        "humor"
+      ]
+    },
+    {
+      "id": "meme_042",
+      "phrase": "السستم طايح",
+      "arabizi": "le systeme tayeh",
+      "origin": "يوميات الإدارة والبريد",
+      "category": "everyday_humor",
+      "sentiment": "NEGATIVE",
+      "intent": "COMPLAINT",
+      "meaning": "عبارة ساخرة شهيرة عند توقف الشبكة في مكتب إداري أو بريد.",
+      "tags": [
+        "admin",
+        "humor"
+      ]
+    },
+    {
+      "id": "meme_043",
+      "phrase": "ولّي غدوة",
+      "arabizi": "welli ghodwa",
+      "origin": "كوميديا البيروقراطية",
+      "category": "everyday_humor",
+      "sentiment": "NEGATIVE",
+      "intent": "COMPLAINT",
+      "meaning": "تعبير ساخر عن تأجيل المعاملات الإدارية.",
+      "tags": [
+        "admin",
+        "humor"
+      ]
+    },
+    {
+      "id": "meme_044",
+      "phrase": "هاك الكوشي",
+      "arabizi": "hak el kouchi",
+      "origin": "كوميديا التلفزيون الجزائري",
+      "category": "tv_comedy",
+      "sentiment": "NEUTRAL",
+      "intent": "CASUAL_CHAT",
+      "meaning": "عبارة ساخرة تقال عند إلقاء مهمة غير متوقعة على أحدهم.",
+      "tags": [
+        "comedy"
+      ]
+    },
+    {
+      "id": "meme_045",
+      "phrase": "الحاجة لي تروح ما توليش",
+      "arabizi": "lhaja li trouh ma twellich",
+      "origin": "الأغنية الشعبية",
+      "category": "music_quote",
+      "sentiment": "NEUTRAL",
+      "intent": "CASUAL_CHAT",
+      "meaning": "تذكير بقيمة الفرص والزمن قبل فوات الأوان.",
+      "tags": [
+        "chaabi",
+        "wisdom"
+      ]
+    },
+    {
+      "id": "meme_046",
+      "phrase": "يا الرايح وين مسافر",
+      "arabizi": "ya rayah win msafer",
+      "origin": "أغنية دحمان الحراشي الخالدة",
+      "category": "music_quote",
+      "sentiment": "NEUTRAL",
+      "intent": "CASUAL_CHAT",
+      "meaning": "أشهر قصيدة شعبية جزائرية عن الغربة والحنين للوطن.",
+      "tags": [
+        "chaabi",
+        "classic"
+      ]
+    },
+    {
+      "id": "meme_047",
+      "phrase": "سبحان الله يا لطيف",
+      "arabizi": "sobhan allah ya latif",
+      "origin": "التعبير الدارجي للدهشة",
+      "category": "reaction",
+      "sentiment": "NEUTRAL",
+      "intent": "CASUAL_CHAT",
+      "meaning": "عبارة دهشة واستغراب من موقف عجيب أو خبر صادم.",
+      "tags": [
+        "surprise"
+      ]
+    },
+    {
+      "id": "meme_048",
+      "phrase": "صحا ليكيب",
+      "arabizi": "sa7a l'equipe",
+      "origin": "الشباب الجزائري",
+      "category": "greeting",
+      "sentiment": "POSITIVE",
+      "intent": "GREETING",
+      "meaning": "تحية ودّية جماعية للأصدقاء وفريق العمل.",
+      "tags": [
+        "youth",
+        "greeting"
+      ]
+    },
+    {
+      "id": "meme_049",
+      "phrase": "بون كوراج الخاوة",
+      "arabizi": "bon courage lkhawa",
+      "origin": "الشباب الجزائري",
+      "category": "encouragement",
+      "sentiment": "POSITIVE",
+      "intent": "GREETING",
+      "meaning": "تشجيع أخوي حار عند العمل أو الامتحانات.",
+      "tags": [
+        "youth",
+        "support"
+      ]
+    },
+    {
+      "id": "meme_050",
+      "phrase": "الشتا والمحاجب",
+      "arabizi": "ech-chta wel mhajeb",
+      "origin": "الثقافة الشتوية الجزائرية",
+      "category": "everyday_humor",
+      "sentiment": "POSITIVE",
+      "intent": "CASUAL_CHAT",
+      "meaning": "ثنائي جزائري شهير يرتبط بأول قطرات المطر في الخريف والشتاء.",
+      "tags": [
+        "food",
+        "weather"
+      ]
+    },
+    {
+      "id": "meme_051",
+      "phrase": "عقلية ديزاد",
+      "arabizi": "3a9liya dz",
+      "origin": "ثقافة الإنترنت الجزائرية",
+      "category": "identity",
+      "sentiment": "POSITIVE",
+      "intent": "CASUAL_CHAT",
+      "meaning": "الأسلوب الجزائري الذكي والمبتكر والساخر في التعامل مع الحياة.",
+      "tags": [
+        "identity",
+        "dz"
+      ]
+    },
+    {
+      "id": "meme_052",
+      "phrase": "سيرفيس خمس نجوم",
+      "arabizi": "service 5 etoiles",
+      "origin": "التجارة الإلكترونية والمدح",
+      "category": "commerce",
+      "sentiment": "POSITIVE",
+      "intent": "CASUAL_CHAT",
+      "meaning": "مدح للخدمة الراقية وسرعة التوصيل (وقد يُستخدم ساخراً مع مؤشرات الفشل).",
+      "tags": [
+        "commerce",
+        "praise"
       ]
     }
   ]

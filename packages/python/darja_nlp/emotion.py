@@ -145,6 +145,7 @@ def analyze_emotion(text: str) -> EmotionResult:
     if not model:
         logits[0] = 0.8  # neutral prior fallback
 
+    has_ml_signal = False
     if model and model.get('weights'):
         weights = model['weights']
         feats = _extract_emotion_features(text)
@@ -157,13 +158,14 @@ def analyze_emotion(text: str) -> EmotionResult:
                 norm_sq += v * v
                 active.append((row, v))
         if norm_sq > 0.0:
+            has_ml_signal = True
             inv = 1.0 / math.sqrt(norm_sq)
             for row, v in active:
                 x = v * inv
                 for c in range(n_cls):
                     logits[c] += float(row[c]) * x
 
-    # Explicit Darja / Arabizi / Emoji cue boost
+    # Explicit Darja / Arabizi / Emoji cue boost (word-boundary & clitic aware)
     norm_txt = _RE_TASHKEEL.sub('', text.lower())
     norm_txt = re.sub(r'[أإآ]', 'ا', norm_txt).replace('ة', 'ه').replace('ى', 'ي')
     matched_cues: List[str] = []
@@ -173,10 +175,22 @@ def analyze_emotion(text: str) -> EmotionResult:
         for cue in cues:
             c_norm = _RE_TASHKEEL.sub('', cue.lower())
             c_norm = re.sub(r'[أإآ]', 'ا', c_norm).replace('ة', 'ه').replace('ى', 'ي')
-            if c_norm in norm_txt:
+            if c_norm not in norm_txt:
+                continue
+            if not _RE_LETTER.search(c_norm) or c_norm in ('هههه', 'haha'):
+                is_hit = True
+            elif re.search(r'[a-zA-Z]', c_norm):
+                is_hit = bool(re.search(rf'(?<![a-zA-Z0-9]){re.escape(c_norm)}(?![a-zA-Z0-9])', norm_txt))
+            else:
+                is_hit = bool(re.search(rf'(?<![\u0600-\u06FFa-zA-Z0-9])(?:وال|بال|ال|و|ف|ب)?{re.escape(c_norm)}(?![\u0600-\u06FFa-zA-Z0-9])', norm_txt))
+            if is_hit:
                 matched_cues.append(cue)
                 cue_counts[cls_name] = cue_counts.get(cls_name, 0) + 1
                 logits[idx] += 1.65
+
+    if not has_ml_signal and not matched_cues:
+        empty_scores = {c: (1.0 if c == 'NEUTRAL' else 0.0) for c in classes}
+        return EmotionResult(emotion='NEUTRAL', confidence=1.0, scores=empty_scores, sentiment_hint='NEUTRAL')
 
     max_l = max(logits)
     exps = [math.exp(max(-40.0, l - max_l)) for l in logits]

@@ -36,7 +36,7 @@ from .stopwords import (
     TokenizeResult,
     NegationInfo,
 )
-from .sentiment import analyze_sentiment, SentimentResult, SentimentMode
+from .sentiment import analyze_sentiment, detect_sarcasm, SentimentResult, SarcasmResult, SentimentMode
 from .entities import (
     extract_entities,
     get_wilayas,
@@ -79,6 +79,8 @@ from .mcp import handle_mcp_message, run_mcp_server
 from .cultural import (
     detect_cultural_references,
     get_cultural_data,
+    get_darja_verbs_data,
+    lookup_darja_verb,
     get_slang_data,
     get_memes_data,
     get_franco_darja_data,
@@ -148,6 +150,8 @@ from .society import (
     SocietyEntity,
     PostalAccountMatch,
     SocietyAnalysisResult,
+    compute_ccp_key,
+    compute_rip_key,
     get_society_data,
     detect_tamazight_terms,
     extract_society_entities,
@@ -159,6 +163,11 @@ from .crowd import (
     DarjaCrowdStore,
     CrowdSubmissionResult,
     get_default_crowd_store,
+)
+from .orders import (
+    OrderPayload,
+    RiskLevel,
+    extract_order_payload,
 )
 from .server import start_server
 
@@ -196,7 +205,9 @@ __all__ = [
     'TokenizeResult',
     'NegationInfo',
     'analyze_sentiment',
+    'detect_sarcasm',
     'SentimentResult',
+    'SarcasmResult',
     'SentimentMode',
     'extract_entities',
     'get_wilayas',
@@ -236,6 +247,8 @@ __all__ = [
     'run_mcp_server',
     'detect_cultural_references',
     'get_cultural_data',
+    'get_darja_verbs_data',
+    'lookup_darja_verb',
     'get_slang_data',
     'get_memes_data',
     'get_franco_darja_data',
@@ -285,6 +298,8 @@ __all__ = [
     'SocietyEntity',
     'PostalAccountMatch',
     'SocietyAnalysisResult',
+    'compute_ccp_key',
+    'compute_rip_key',
     'get_society_data',
     'detect_tamazight_terms',
     'extract_society_entities',
@@ -294,5 +309,8 @@ __all__ = [
     'DarjaCrowdStore',
     'CrowdSubmissionResult',
     'get_default_crowd_store',
+    'OrderPayload',
+    'RiskLevel',
+    'extract_order_payload',
     'start_server',
 ]

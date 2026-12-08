@@ -14,8 +14,9 @@ import {
 import { profileCodeSwitching } from '../src/codeswitch';
 import { analyzeEmotion, EMOTION_CLASSES } from '../src/emotion';
 import { extractNer, redactPii } from '../src/ner';
+import { extractOrderPayload } from '../src/orders';
 import { tokenize, removeStopwords, isStopword } from '../src/stopwords';
-import { analyzeSentiment } from '../src/sentiment';
+import { analyzeSentiment, detectSarcasm } from '../src/sentiment';
 import { extractEntities, getWilayas, getWilayaByCode } from '../src/entities';
 import { extractQuantities, extractProductAttributes } from '../src/quantities';
 import { detectEscalation } from '../src/escalation';
@@ -30,7 +31,11 @@ import {
 import {
   detectCulturalReferences,
   getCulturalData,
+  getDarjaVerbsData,
+  lookupDarjaVerb,
   getSlangData,
+  getMemesData,
+  getFrancoDarjaData,
   detectMemes,
   detectFrancoDarja,
 } from '../src/cultural';
@@ -44,11 +49,14 @@ import { handleMcpMessage } from '../src/mcp';
 import { startServer } from '../src/server';
 import { searchAlgerianKnowledge, DarjaRAG } from '../src/rag';
 import {
+  getSocietyData,
   detectTamazightTerms,
   extractSocietyEntities,
   parseAlgerianRipCcp,
   getAlgerianHolidays,
   analyzeAlgerianSociety,
+  computeCcpKey,
+  computeRipKey,
 } from '../src/society';
 import {
   resolveWilaya,
@@ -769,8 +777,9 @@ describe('Cultural Knowledge and Slang Detection', () => {
 
   it('should return OpenAI tool definitions including cultural and society detection', () => {
     const tools = getOpenAiToolDefinitions();
-    assert.equal(tools.length, 18);
+    assert.equal(tools.length, 19);
     const names = tools.map((t: any) => t.function.name);
+    assert.ok(names.includes('extract_order_payload'));
     assert.ok(names.includes('parse_algerian_message'));
     assert.ok(names.includes('get_wilaya_details'));
     assert.ok(names.includes('check_human_escalation'));
@@ -1512,5 +1521,186 @@ describe('v4 innovations: DarjaPhonex, CodeSwitch, Bidirectional Arabizi, NER, E
       (server as any).closeAllConnections?.();
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
+  });
+});
+
+describe('Hardening, NLP Boundary Fixes, CCP/RIP Checksums & Server Guards', () => {
+  it('should preserve digits and valid Latin double letters in normalize()', () => {
+    assert.equal(normalize('السعر 10000 دج ورقمي 0555111222'), 'السعر 10000 دج ورقمي 0555111222');
+    assert.equal(normalize('boooook alllller haaaayel'), 'book aller hayel');
+  });
+
+  it('should enforce strict word/clitic boundaries across intent, emotion, quantities, entities & profanity', () => {
+    assert.notEqual(identifyIntent('had la robe chaba').intent, 'ORDER');
+    assert.notEqual(identifyIntent('نخلصك ببريدي موب').intent, 'PRICE_INQUIRY');
+    assert.deepEqual(analyzeEmotion('نحتاج فيتامين مع شوية انتباه').matchedCues, []);
+    assert.deepEqual(extractProductAttributes('livrili l wahran b 40 alf').sizes, []);
+    assert.deepEqual(extractEntities('2 mlayen w 50 alf').wilayas.map((w) => w.code), []);
+    assert.deepEqual(extractEntities('سلعة جميلة بزاف').wilayas.map((w) => w.code), []);
+    assert.deepEqual(extractEntities('التوصيل لبلدية جميلة').wilayas.map((w) => w.code), [19]);
+    assert.equal(censorProfanity('ياااا حمار'), 'ياااا ***');
+    assert.equal(detectProfanity('ياااا حمار').censoredText, 'ياااا ****');
+  });
+
+  it('should validate Algérie Poste CCP and RIP mathematical checksums', () => {
+    const acct = '12345678';
+    const validCcpKey = computeCcpKey(acct);
+    const validRipKey = computeRipKey(acct);
+    assert.match(validCcpKey, /^\d{2}$/);
+    assert.match(validRipKey, /^\d{2}$/);
+
+    const validRip = `00799999${acct.padStart(10, '0')}${validRipKey}`;
+    const badRipKey = String((parseInt(validRipKey, 10) + 1) % 97).padStart(2, '0');
+    const invalidRip = `00799999${acct.padStart(10, '0')}${badRipKey}`;
+
+    const okRes = parseAlgerianRipCcp(`RIP ${validRip}`);
+    assert.equal(okRes.accounts[0].checksumValid, true);
+    assert.equal(okRes.accounts[0].expectedKey, validRipKey);
+
+    const badRes = parseAlgerianRipCcp(`RIP ${invalidRip}`);
+    assert.equal(badRes.accounts[0].isValidStructure, true);
+    assert.equal(badRes.accounts[0].checksumValid, false);
+
+    const ccpRes = parseAlgerianRipCcp(`CCP ${acct} clé ${validCcpKey}`);
+    assert.equal(ccpRes.accounts[0].checksumValid, true);
+
+    const nerRes = extractNer(`حسابي ${validRip}`);
+    const postal = nerRes.entities.filter((e) => e.label === 'POSTAL_ACCOUNT');
+    assert.ok(postal.length > 0 && postal[0].metadata.checksumValid === true);
+  });
+
+  it('should enforce server payload limit, complete health endpoints, and stateful session_id chat', async () => {
+    const server = startServer({ port: 0, host: '127.0.0.1' });
+    try {
+      await new Promise<void>((resolve) => (server.listening ? resolve() : server.once('listening', resolve)));
+      const addr = server.address() as { port: number };
+      const base = `http://127.0.0.1:${addr.port}`;
+
+      const healthRes = await fetch(`${base}/api/health`);
+      assert.equal(healthRes.status, 200);
+      const health: any = await healthRes.json();
+      assert.equal(health.max_body_bytes, 1_048_576);
+      assert.ok(health.endpoints.includes('POST /api/ner'));
+      assert.ok(health.endpoints.includes('POST /api/emotion'));
+
+      const t1Res = await fetch(`${base}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: 'salam hab nchri 2 hbat noir', session_id: 'js-sess-1' }),
+      });
+      const t1: any = await t1Res.json();
+      assert.equal(t1.source, 'session');
+
+      const t2Res = await fetch(`${base}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: 'l wahran 0661234567', session_id: 'js-sess-1' }),
+      });
+      const t2: any = await t2Res.json();
+      assert.equal(t2.source, 'session');
+      assert.ok(t2.extracted_slots.wilayas.some((w: any) => w.code === 31));
+
+      const bigRes = await fetch(`${base}/api/normalize`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{"text":"' + 'a'.repeat(1_048_576 + 10) + '"}',
+      });
+      assert.equal(bigRes.status, 413);
+
+      const ordRes = await fetch(`${base}/api/order`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: 'السيد كريم حاب 2 حبات كحل مقاس XL حي 500 مسكن باب الزوار الجزائر ياليدين 0661234567',
+          product_price_dzd: 2500,
+          product_name: 'Veste',
+        }),
+      });
+      assert.equal(ordRes.status, 200);
+      const ordJson: any = await ordRes.json();
+      assert.equal(ordJson.ready_for_dispatch, true);
+      assert.equal(ordJson.risk_level, 'LOW');
+      assert.equal(ordJson.carrier_payloads.yalidine.to_commune_name, 'Bab Ezzouar');
+    } finally {
+      (server as any).closeAllConnections?.();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  it('should extract Algerian COD order payloads, carrier JSONs, and fake-phone retour risk', () => {
+    const msg = 'السيد كريم حاب 2 حبات كحل مقاس XL حي 500 مسكن باب الزوار الجزائر ياليدين 0661234567';
+    const ord = extractOrderPayload(msg, { productPriceDzd: 2500, productName: 'Veste' });
+    assert.equal(ord.readyForDispatch, true);
+    assert.equal(ord.riskLevel, 'LOW');
+    assert.equal(ord.phone, '0661234567');
+    assert.equal(ord.wilaya?.code, 16);
+    assert.equal(ord.commune?.nameFr, 'Bab Ezzouar');
+    assert.ok(ord.streetAddress && ord.streetAddress.includes('500'));
+    assert.equal(ord.carrier, 'yalidine');
+    assert.equal(ord.totalUnits, 2);
+    assert.ok(ord.codTotalDzd !== null && ord.codTotalDzd >= 5000);
+    assert.equal(ord.carrierPayloads.zr_express.IDWilaya, 16);
+    assert.equal(ord.carrierPayloads.maystro.wilaya, 16);
+
+    const fakeOrd = extractOrderPayload('ابعثلي حبة لوهران 0666666666');
+    assert.equal(fakeOrd.readyForDispatch, false);
+    assert.equal(fakeOrd.riskLevel, 'HIGH');
+    assert.ok(fakeOrd.riskFlags.includes('FAKE_REPEATED_DIGITS_PHONE'));
+
+    const toolRes = executeAgentTool('extract_order_payload', { text: msg, product_price_dzd: 2500 });
+    assert.equal(toolRes.ready_for_dispatch, true);
+    assert.equal(toolRes.carrier_payloads.yalidine.to_commune_name, 'Bab Ezzouar');
+  });
+
+  it('should detect Algerian Darja sarcasm without false positives and keep URL-only emotion NEUTRAL', () => {
+    const s1 = detectSarcasm('يعطيكم الصحة خليتونا نستناو شهر 😂');
+    assert.equal(s1.isSarcastic, true);
+    assert.equal(s1.reason, 'PRAISE_FAILURE_CONTRAST');
+
+    const r1 = analyzeSentiment('يعطيكم الصحة خليتونا نستناو شهر 😂');
+    assert.equal(r1.label, 'NEGATIVE');
+    assert.equal(r1.sarcastic, true);
+    assert.ok(r1.score <= -0.65);
+
+    const r2 = analyzeSentiment('ما شاء الله عليكم السيرفيس زيرو');
+    assert.equal(r2.label, 'NEGATIVE');
+    assert.equal(r2.sarcastic, true);
+
+    const rMix = analyzeSentiment('هايل بصح غالي');
+    assert.equal(rMix.label, 'MIXED');
+    assert.ok(!rMix.sarcastic);
+
+    const rPos = analyzeSentiment('يعطيكم الصحة سلعة هايلة بزاف');
+    assert.equal(rPos.label, 'POSITIVE');
+    assert.ok(!rPos.sarcastic);
+
+    assert.equal(analyzeEmotion('https://t.co/EL7yJKPo5k').emotion, 'NEUTRAL');
+  });
+
+  it('should expose enriched datasets, 100 Darja verbs conjugations, and Algerian traditions', () => {
+    const verbsData = getDarjaVerbsData();
+    assert.ok((verbsData.verbs || []).length >= 100);
+
+    const culture = getCulturalData();
+    assert.ok((culture.proverbs || []).length >= 80);
+    assert.ok((culture.landmarks || []).length >= 60);
+    assert.ok((culture.gastronomy || []).length >= 50);
+    assert.ok((culture.traditions || []).length >= 40);
+    assert.ok((getSlangData().expressions || []).length >= 120);
+    assert.ok((getFrancoDarjaData().words || []).length >= 140);
+    assert.ok((getMemesData().memes || []).length >= 50);
+    assert.ok((getSocietyData().tamazight_terms || []).length >= 75);
+
+    const vAr = lookupDarjaVerb('راح');
+    assert.ok(vAr.length >= 1 && vAr[0].present_ana === 'نروح');
+    const vAz = lookupDarjaVerb('rah');
+    assert.ok(vAz.some((v: any) => v.verb_ar === 'راح'));
+    const vFr = lookupDarjaVerb('aller');
+    assert.ok(vFr.some((v: any) => v.verb_ar === 'راح'));
+
+    const cRes = detectCulturalReferences('الشدة التلمسانية والكاراكو العاصمي وعادة التويزة في الجزائر');
+    assert.equal(cRes.hasCulturalReference, true);
+    assert.ok((cRes.traditions || []).length >= 2);
+    assert.ok((cRes.traditions || []).some((m) => m.canonicalName.includes('الشدة التلمسانية')));
   });
 });

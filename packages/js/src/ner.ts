@@ -8,6 +8,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { extractEntities, loadWilayas } from './entities';
+import { computeCcpKey, computeRipKey } from './society';
 
 export type NerLabel =
   | 'PERSON'
@@ -276,15 +277,19 @@ export function extractNer(text: string, labels?: NerLabel[] | string[]): NerRes
     const rxRip = new RegExp(RE_RIP.source, 'g');
     let mRip: RegExpExecArray | null;
     while ((mRip = rxRip.exec(text)) !== null) {
-      const start = text.indexOf(mRip[1], mRip.index);
+      const ripStr = mRip[1];
+      const start = text.indexOf(ripStr, mRip.index);
+      const ccp10 = ripStr.slice(8, 18);
+      const ripKey = ripStr.slice(18, 20);
+      const expRip = computeRipKey(ccp10);
       cands.push({
-        text: mRip[1],
+        text: ripStr,
         label: 'POSTAL_ACCOUNT',
         start,
-        end: start + mRip[1].length,
-        value: mRip[1],
-        confidence: 0.98,
-        metadata: { kind: 'RIP_BARIDIMOB' },
+        end: start + ripStr.length,
+        value: ripStr,
+        confidence: ripKey === expRip ? 0.98 : 0.85,
+        metadata: { kind: 'RIP_BARIDIMOB', expectedKey: expRip, checksumValid: ripKey === expRip },
       });
     }
 
@@ -294,14 +299,22 @@ export function extractNer(text: string, labels?: NerLabel[] | string[]): NerRes
       const span = trimSpanLeading(text, mCcp.index, mCcp.index + mCcp[0].length);
       const acct = mCcp[1] || mCcp[3];
       const cle = mCcp[2] || mCcp[4] || null;
+      const expCcp = computeCcpKey(acct);
+      const cleNorm = cle ? cle.padStart(2, '0') : null;
       cands.push({
         text: span.txt,
         label: 'POSTAL_ACCOUNT',
         start: span.start,
         end: span.end,
         value: cle ? `${acct}/${cle}` : acct,
-        confidence: 0.95,
-        metadata: { kind: 'CCP', account: acct, cle },
+        confidence: cleNorm === null || cleNorm === expCcp ? 0.95 : 0.82,
+        metadata: {
+          kind: 'CCP',
+          account: acct,
+          cle,
+          expectedKey: expCcp,
+          checksumValid: cleNorm !== null ? cleNorm === expCcp : null,
+        },
       });
     }
 

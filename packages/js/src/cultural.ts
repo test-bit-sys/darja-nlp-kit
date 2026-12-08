@@ -6,6 +6,7 @@ let _cultureCache: any = null;
 let _slangCache: any = null;
 let _memesCache: any = null;
 let _francoCache: any = null;
+let _verbsCache: any = null;
 
 const GENERIC_STOP = new Set(['سلعة', 'سوق', 'حي', 'شارع', 'باب', 'واد', 'ساحة', 'جبل', 'جبال', 'طاجين', 'طبق', 'أكلة']);
 
@@ -106,6 +107,39 @@ export function getFrancoDarjaData(): any {
   }
   _francoCache = { words: [] };
   return _francoCache;
+}
+
+export function getDarjaVerbsData(): any {
+  if (_verbsCache) {
+    return _verbsCache;
+  }
+  try {
+    const dataPath = path.join(__dirname, '..', 'data', 'darja_verbs.json');
+    if (fs.existsSync(dataPath)) {
+      _verbsCache = JSON.parse(fs.readFileSync(dataPath, 'utf-8'));
+      return _verbsCache;
+    }
+  } catch {
+    // fallback
+  }
+  _verbsCache = { verbs: [] };
+  return _verbsCache;
+}
+
+export function lookupDarjaVerb(query: string): Array<Record<string, any>> {
+  if (!query || !query.trim()) return [];
+  const q = query.trim().toLowerCase();
+  const verbs: Array<Record<string, any>> = getDarjaVerbsData().verbs || [];
+  return verbs.filter((v) => {
+    const hay = [
+      v.verb_ar, v.arabizi, v.msa_ar, v.fr, v.en,
+      v.past_ana, v.present_ana, v.present_nta, v.present_hna,
+      v.imperative, v.negation_present,
+    ]
+      .map((x) => String(x || '').toLowerCase())
+      .join(' ');
+    return hay.includes(q);
+  });
 }
 
 export function detectCulturalReferences(text: string): CulturalAnalysisResult {
@@ -271,7 +305,6 @@ export function detectCulturalReferences(text: string): CulturalAnalysisResult {
     ...matchedSlang,
   ];
 
-  const hasRef = allMatches.length > 0;
   const summaryParts: string[] = [];
   if (matchedProverbs.length > 0) {
     summaryParts.push(`أمثال شعبية: ${matchedProverbs.map((p) => `"${p.canonicalName}"`).join('، ')}`);
@@ -289,16 +322,59 @@ export function detectCulturalReferences(text: string): CulturalAnalysisResult {
     summaryParts.push(`مصطلحات شارع: ${matchedSlang.map((s) => `"${s.canonicalName}"`).join('، ')}`);
   }
 
+  const matchedTraditions: CulturalMatch[] = [];
+  for (const trd of cultureDb.traditions || []) {
+    const tName = trd.name || '';
+    const tAz = (trd.arabizi || '').toLowerCase();
+    let foundTrd: string | null = null;
+    for (const kw of extractKeywords(tName)) {
+      if (text.includes(kw)) {
+        foundTrd = kw;
+        break;
+      }
+    }
+    if (!foundTrd && tAz) {
+      for (const part of tAz.split('/').map((p: string) => p.trim()).filter(Boolean)) {
+        if (part.length >= 4 && hasTermBoundary(lowerText, part, true)) {
+          foundTrd = part;
+          break;
+        }
+      }
+    }
+    if (foundTrd) {
+      matchedTraditions.push({
+        matchedText: foundTrd,
+        category: 'tradition',
+        canonicalName: tName,
+        meaning: trd.description || '',
+        metadata: {
+          id: trd.id,
+          region: trd.region,
+          unesco: Boolean(trd.unesco),
+          subcategory: trd.category,
+        },
+      });
+    }
+  }
+
+  const allMatchesCombined = [...allMatches, ...matchedTraditions];
+  const hasRefCombined = allMatchesCombined.length > 0;
+
+  if (matchedTraditions.length > 0) {
+    summaryParts.push(`تقاليد وتراث: ${matchedTraditions.map((t) => `"${t.canonicalName}"`).join('، ')}`);
+  }
+
   const culturalSummary = summaryParts.length > 0 ? summaryParts.join(' | ') : 'لا توجد إشارات ثقافية خاصة.';
 
   return {
-    hasCulturalReference: hasRef,
+    hasCulturalReference: hasRefCombined,
     proverbs: matchedProverbs,
     memesAndTrends: matchedMemes,
     landmarks: matchedLandmarks,
     gastronomy: matchedGastronomy,
     slangExpressions: matchedSlang,
-    allMatches,
+    traditions: matchedTraditions,
+    allMatches: allMatchesCombined,
     culturalSummary,
   };
 }
@@ -318,6 +394,15 @@ export interface FrancoDarjaMatch {
   example: string;
 }
 
+function hasTermBoundary(haystack: string, term: string, isLatin = false): boolean {
+  if (!term || !haystack.includes(term)) return false;
+  const esc = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (isLatin) {
+    return new RegExp(`(?<![a-zA-Z0-9])${esc}(?![a-zA-Z0-9])`).test(haystack);
+  }
+  return new RegExp(`(?<![\\u0600-\\u06FFa-zA-Z0-9])(?:وال|بال|ال|لل|و|ف|ب|ل)?${esc}(?![\\u0600-\\u06FFa-zA-Z0-9])`).test(haystack);
+}
+
 export function detectFrancoDarja(text: string): FrancoDarjaMatch[] {
   if (!text || !text.trim()) return [];
 
@@ -331,11 +416,11 @@ export function detectFrancoDarja(text: string): FrancoDarjaMatch[] {
     const frOrigin = item.fr_origin || '';
 
     let matchedKey: string | null = null;
-    if (arTerm && text.includes(arTerm)) {
+    if (arTerm && text.includes(arTerm) && (hasTermBoundary(text, arTerm) || arTerm.length >= 4)) {
       matchedKey = arTerm;
-    } else if (arabiziTerm && lowerText.includes(arabiziTerm.toLowerCase())) {
+    } else if (arabiziTerm && hasTermBoundary(lowerText, arabiziTerm.toLowerCase(), true)) {
       matchedKey = arabiziTerm;
-    } else if (frOrigin && lowerText.includes(frOrigin.toLowerCase())) {
+    } else if (frOrigin && hasTermBoundary(lowerText, frOrigin.toLowerCase(), true)) {
       matchedKey = frOrigin;
     }
 

@@ -82,9 +82,13 @@ function normalizeChatInput(text: string): string {
   t = t.replace(/[!?.,;:\-_/\\]+/g, ' ');
   t = t.replace(/[\u064B-\u065F\u0670\u0640]/g, '');
   t = t.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
-  t = t.replace(/(.)\1{2,}/g, '$1');
+  t = t.replace(/([a-zA-Z\u0621-\u065F\u0670-\u06D3\u06FA-\u06FF])\1{2,}/g, '$1');
   t = t.replace(/\s+/g, ' ').trim();
   return t;
+}
+
+function hasPhraseBoundary(haystack: string, needle: string): boolean {
+  return ` ${haystack} `.includes(` ${needle} `);
 }
 
 function kbTokenize(text: string): string[] {
@@ -253,10 +257,8 @@ export function respondToDarja(
         let score = 0;
         if (normInput === normP) {
           score = normP.length + 200;
-        } else if (normInput.includes(normP)) {
+        } else if (hasPhraseBoundary(normInput, normP)) {
           score = normP.length + 25;
-        } else if (normInput.length >= 4 && normP.includes(normInput)) {
-          score = normInput.length + 5;
         }
         if (score > 0) {
           if (isCustom) score += 50;
@@ -269,7 +271,7 @@ export function respondToDarja(
       for (const p of altPatterns || []) {
         const normP = normalizeChatInput(p);
         if (!normP) continue;
-        if (normInput.includes(normP)) {
+        if (hasPhraseBoundary(normInput, normP)) {
           const score = normP.length + (isCustom ? 40 : 10);
           if (!bestMatch || score > bestMatch.score) {
             bestMatch = { score, matchedPattern: p, isCustom, rule, confidence: 0.90 };

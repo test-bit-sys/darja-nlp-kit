@@ -13,14 +13,14 @@ _TASHKEEL = re.compile(
     r'\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED]'
 )
 _TATWEEL = re.compile(r'\u0640')
-_ARABIC_ELONGATION = re.compile(r'(.)\1{2,}')
+_ARABIC_ELONGATION = re.compile(r'([\u0621-\u065F\u0670-\u06D3\u06FA-\u06FF])\1{2,}')
 _LATIN_ELONGATION = re.compile(r'([a-zA-Z])\1{2,}')
 _MULTI_SPACE = re.compile(r'\s+')
 _MULTI_PUNCT = re.compile(r'([!?.]){2,}')
 
 _VALID_DOUBLES = frozenset({
     'll', 'ss', 'mm', 'nn', 'dd', 'tt', 'rr', 'ff', 'cc', 'pp', 'bb', 'gg', 'zz',
-    'ee', 'oo', 'aa',
+    'ee', 'oo',
 })
 
 

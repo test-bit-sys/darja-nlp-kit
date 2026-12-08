@@ -55,11 +55,21 @@ const ESCALATION_FUZZY_TARGETS: Array<[EscalationReason, string]> = [
   ['HUMAN_REQUESTED', 'عيطلي'],
 ];
 
+function matchesTrigger(trigger: string, cand: string): boolean {
+  if (!cand.includes(trigger)) return false;
+  const esc = trigger.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (/[a-zA-Z]/.test(trigger)) {
+    return new RegExp(`(?<![a-zA-Z0-9])${esc}(?![a-zA-Z0-9])`).test(cand);
+  }
+  return new RegExp(`(?<![\\u0600-\\u06FFa-zA-Z0-9])(?:وال|بال|ال|لل|و|ف|ب|ل)?${esc}(?![\\u0600-\\u06FFa-zA-Z0-9])`).test(cand);
+}
+
 function findTriggerMatches(triggers: string[], candidates: string[]): string[] {
   const hits: string[] = [];
   for (const t of triggers) {
-    const tl = normalize(t.toLowerCase());
-    if (candidates.some((c) => c.includes(tl) || c.includes(t.toLowerCase()))) {
+    const tLow = t.toLowerCase();
+    const tl = normalize(tLow);
+    if (candidates.some((c) => matchesTrigger(tl, c) || matchesTrigger(tLow, c))) {
       hits.push(t);
     }
   }

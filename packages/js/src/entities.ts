@@ -187,6 +187,32 @@ function maskCommuneSpan(text: string, phrase: string): string {
   return text.replace(pat, ' ');
 }
 
+const ADJECTIVE_GEO_HOMOGRAPHS = new Set(['جميله', 'سعيده', 'البيضاء', 'العاليه', 'العزيزيه']);
+const WILAYA_CODE_REGEX = /\b(?:(?:wilaya|ولاية|ولايه)\s*([0-6]?[0-9])|w([0-6]?[0-9])|l\s+([0-6]?[0-9])(?!\s*(?:alf|الف|ألف|da|dzd|دج|دينار|doro|doros|دورو|سنتيم|centimes?|mlyon|melyon|melyoun|mlayen|مليون|ملاين|مليار|hba|hbat|7ba|7bat|حبة|حبات|شكارة|شكاير|باكية|كرطونة|سنة|عام|يوم|ساعة|kg|كغ|%)))\b/gi;
+const GEO_CUE_BEFORE = /(?:ولاية|ولايه|بلدية|بلديه|دائرة|دائره|مدينة|مدينه|في|من|إلى|الى|نحو|توصيل|لتوصيل|التوصيل|ليفريزون|طريق|حي|سكان)\s+$/;
+
+function matchesGeoTerm(targetText: string, targetTerm: string): boolean {
+  const escaped = targetTerm.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&');
+  if (/[a-zA-Z]/.test(targetTerm)) {
+    const prefix = targetTerm.length >= 5 ? "(?:l['']?)?" : '';
+    return new RegExp(`(?<![a-zA-Z0-9])${prefix}${escaped}(?![a-zA-Z0-9])`, 'i').test(targetText);
+  }
+  const pat = new RegExp(`(?<![\\u0600-\\u06FFa-zA-Z0-9])(وال|بال|فال|لل|و|ف|ب|ل)?${escaped}(?![\\u0600-\\u06FFa-zA-Z0-9])`, 'gi');
+  let m: RegExpExecArray | null;
+  while ((m = pat.exec(targetText)) !== null) {
+    const clitic = m[1] || '';
+    const normTerm = normGeoText(targetTerm);
+    if (ADJECTIVE_GEO_HOMOGRAPHS.has(normTerm) && normGeoText(targetText).trim() !== normTerm) {
+      if (clitic === 'ل' || clitic === 'لل' || clitic === 'ف' || clitic === 'فال') return true;
+      const before = normGeoText(targetText.slice(0, m.index));
+      if (GEO_CUE_BEFORE.test(before)) return true;
+      continue;
+    }
+    return true;
+  }
+  return false;
+}
+
 function extractWilayas(text: string, wilayas: WilayaRaw[]): WilayaEntity[] {
   const results: WilayaEntity[] = [];
   const addedCodes = new Set<number>();
@@ -211,11 +237,13 @@ function extractWilayas(text: string, wilayas: WilayaRaw[]): WilayaEntity[] {
   const lowerText = wilayaScanRaw.toLowerCase();
   const normText = normGeoText(wilayaScanRaw);
 
-  // 1. Direct code patterns like "wilaya 16", "w 31", "l 16", "w16"
-  const codeRegex = /\b(?:wilaya|w|ولاية|ولايه|l)\s*([0-6]?[0-9])\b/gi;
+  // 1. Direct code patterns like "wilaya 16", "w16", "l 16" (never bare Arabizi conjunction "w 50 alf")
+  const codeRegex = new RegExp(WILAYA_CODE_REGEX.source, 'gi');
   let codeMatch: RegExpExecArray | null;
   while ((codeMatch = codeRegex.exec(text)) !== null) {
-    const num = parseInt(codeMatch[1], 10);
+    const codeGrp = codeMatch[1] || codeMatch[2] || codeMatch[3];
+    if (!codeGrp) continue;
+    const num = parseInt(codeGrp, 10);
     if (num >= 1 && num <= 69 && !addedCodes.has(num)) {
       const w = wilayas.find((item) => item.code === num);
       if (w) {
@@ -231,7 +259,7 @@ function extractWilayas(text: string, wilayas: WilayaRaw[]): WilayaEntity[] {
     }
   }
 
-  // 2. Name & Aliases matching (on multi-word-commune-masked text)
+  // 2. Name & Aliases matching (on multi-word-commune-masked text with strict word/clitic boundaries)
   for (const w of wilayas) {
     if (addedCodes.has(w.code)) continue;
 
@@ -244,14 +272,9 @@ function extractWilayas(text: string, wilayas: WilayaRaw[]): WilayaEntity[] {
       const inNorm = normText.includes(candNorm);
       if (!inRaw && !inNorm) continue;
 
-      const targetText = inRaw ? lowerText : normText;
-      const targetCand = inRaw ? candLower : candNorm;
-      let matchedCand = targetCand.length > 3;
-      if (!matchedCand) {
-        const escaped = targetCand.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&');
-        const reg = new RegExp(`(^|\\s|[.,!?;:()])${escaped}($|\\s|[.,!?;:()])`, 'i');
-        matchedCand = reg.test(targetText);
-      }
+      const matchedCand =
+        (inRaw && matchesGeoTerm(lowerText, candLower)) ||
+        (inNorm && matchesGeoTerm(normText, candNorm));
 
       if (matchedCand) {
         addedCodes.add(w.code);
@@ -311,14 +334,9 @@ function extractWilayas(text: string, wilayas: WilayaRaw[]): WilayaEntity[] {
       const inNorm = rawNorm.includes(comNorm);
       if (!inRaw && !inNorm) continue;
 
-      const targetText = inRaw ? rawLower : rawNorm;
-      const targetCom = inRaw ? comLower : comNorm;
-      let matchedCom = targetCom.length >= 4 && !/[a-zA-Z]/.test(targetCom);
-      if (!matchedCom) {
-        const escaped = targetCom.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&');
-        const reg = new RegExp(`(^|\\s|[.,!?;:()،؛؟])${escaped}($|\\s|[.,!?;:()،؛؟])`, 'i');
-        matchedCom = reg.test(targetText);
-      }
+      const matchedCom =
+        (inRaw && matchesGeoTerm(rawLower, comLower)) ||
+        (inNorm && matchesGeoTerm(rawNorm, comNorm));
 
       if (matchedCom) {
         addedCodes.add(w.code);

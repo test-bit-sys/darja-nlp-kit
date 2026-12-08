@@ -4,17 +4,20 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 
 _DATA_DIR = Path(__file__).parent / 'data'
 _rules: Optional[Dict[str, Any]] = None
+_french_whitelist_set: Optional[frozenset[str]] = None
 _reverse_overrides: Optional[Dict[str, str]] = None
 
 _SPLIT_PATTERN = re.compile(r'(\s+)')
 _ARABIC_START = re.compile(r'^[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]')
 _PUNCT_WRAP = re.compile(r'^([^\w\u0600-\u06FF]*)(.*?)([^\w\u0600-\u06FF]*)$')
 _TASHKEEL = re.compile(r'[\u064B-\u065F\u0670\u0640]')
+_STANDALONE_NUM = re.compile(r'^\d+$')
+_LETTER_PATTERN = re.compile(r'[a-zA-Z\u0600-\u06FF]')
 
 # Canonical Arabic -> Arabizi dictionary for natural Algerian spelling
 _CANONICAL_AR_TO_AZ: Dict[str, str] = {
@@ -188,12 +191,13 @@ class ArabiziOptions:
 
 
 def _load_rules() -> Dict[str, Any]:
-    global _rules
+    global _rules, _french_whitelist_set
     if _rules is not None:
         return _rules
     rules_path = _DATA_DIR / 'arabizi_rules.json'
     with open(rules_path, 'r', encoding='utf-8') as f:
         _rules = json.load(f)
+    _french_whitelist_set = frozenset(_rules.get('french_whitelist', ()))
     return _rules
 
 
@@ -215,8 +219,10 @@ def _load_reverse_overrides() -> Dict[str, str]:
 
 def _is_french_word(word: str, rules: Dict[str, Any]) -> bool:
     lower = word.lower()
-    whitelist: List[str] = rules['french_whitelist']
-    if lower in whitelist:
+    if _french_whitelist_set is not None:
+        if lower in _french_whitelist_set:
+            return True
+    elif lower in rules['french_whitelist']:
         return True
     suffixes: List[str] = rules['french_suffixes']
     for suffix in suffixes:
@@ -226,14 +232,13 @@ def _is_french_word(word: str, rules: Dict[str, Any]) -> bool:
 
 
 def _is_standalone_number(token: str) -> bool:
-    return bool(re.match(r'^\d+$', token))
+    return bool(_STANDALONE_NUM.match(token))
 
 
 def _has_adjacent_letter(text: str, index: int) -> bool:
-    letter_pattern = re.compile(r'[a-zA-Z\u0600-\u06FF]')
     before = text[index - 1] if index > 0 else ''
     after = text[index + 1] if index < len(text) - 1 else ''
-    return bool(letter_pattern.match(before) or letter_pattern.match(after))
+    return bool(_LETTER_PATTERN.match(before) or _LETTER_PATTERN.match(after))
 
 
 def _transliterate_token(token: str, rules: Dict[str, Any]) -> str:

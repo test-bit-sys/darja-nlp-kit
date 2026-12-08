@@ -25,9 +25,15 @@ _ACCENT_MAP = str.maketrans({
     "ç": "c", "ý": "y", "ÿ": "y", "ñ": "n",
 })
 
-_AR_ELONG = re.compile(r"(.)\1{2,}")
+_AR_ELONG = re.compile(r"([\u0621-\u065F\u0670-\u06D3\u06FA-\u06FF])\1{2,}")
 _LAT_ELONG = re.compile(r"([a-zA-Z])\1{2,}")
 _WORD_CHAR = re.compile(r"[0-9a-zA-Z\u0600-\u06FF]")
+_AR_PUNCT_STRIP = re.compile(r"^[^\w\u0600-\u06FF]+|[^\w\u0600-\u06FF]+$")
+_ADJECTIVE_COMMUNES = frozenset({"جميله", "سعيده", "البيضاء", "العاليه", "العزيزيه"})
+_GEO_CONTEXT_PREPS = frozenset({
+    "ولايه", "بلديه", "دائره", "مدينه", "في", "من", "الي", "نحو",
+    "توصيل", "لتوصيل", "التوصيل", "ليفريزون", "طريق", "حي", "سكان", "ل", "ف",
+})
 
 
 @dataclass
@@ -55,22 +61,28 @@ def _norm_latin(text: str) -> str:
     return (text or "").translate(_ACCENT_MAP).replace("'", " ").replace("-", " ").strip().lower()
 
 
-def _ar_token(tok: str) -> str:
-    """Canonicalize one Arabic token: strip a leading directional ل/لل clitic.
+def _ar_token(tok: str, native_lam_tokens: Optional[set[str]] = None) -> Tuple[str, bool]:
+    """Canonicalize one Arabic token: strip a leading directional ل/لل clitic unless native."""
+    clean = _AR_PUNCT_STRIP.sub("", tok)
+    if native_lam_tokens and clean in native_lam_tokens:
+        return clean, False
+    if len(clean) >= 5 and clean.startswith("لل"):
+        return "ال" + clean[2:], True
+    if len(clean) >= 4 and clean.startswith("ل") and len(clean) - 1 >= 3:
+        return clean[1:], True
+    return clean, False
 
-    'لباب' -> 'باب' (li- + name); the bare 'ل' definite-directional prefix is the
-    one clitic that reliably glues to place names in dàrija ('لوهران', 'ليباب').
-    """
-    if len(tok) >= 4 and tok.startswith("لل") and len(tok) - 2 >= 3:
-        return tok[2:]
-    if len(tok) >= 4 and tok.startswith("ل") and len(tok) - 1 >= 3:
-        return tok[1:]
-    return tok
 
-
-def _arabic_tokens(text: str) -> List[str]:
+def _arabic_tokens(text: str, native_lam_tokens: Optional[set[str]] = None) -> Tuple[List[str], List[bool]]:
     folded = _AR_ELONG.sub(r"\1", _norm_ar(text))
-    return [_ar_token(t) for t in folded.split()]
+    toks: List[str] = []
+    lam_flags: List[bool] = []
+    for raw in folded.split():
+        t, had_lam = _ar_token(raw, native_lam_tokens)
+        if t:
+            toks.append(t)
+            lam_flags.append(had_lam)
+    return toks, lam_flags
 
 
 def _latin_tokens(text: str) -> List[str]:
@@ -90,6 +102,7 @@ class _CommuneIndex:
         # (tokens, canonical-string, first-match) sorted longest-first for span scan
         self.ar_keys: List[Tuple[Tuple[str, ...], str, CommuneMatch]] = []
         self.lat_keys: List[Tuple[Tuple[str, ...], str, CommuneMatch]] = []
+        self.native_lam_tokens: set[str] = set()
         self._loaded = False
 
     def _record(self, raw: Dict[str, Any]) -> CommuneMatch:
@@ -124,6 +137,9 @@ class _CommuneIndex:
             ar_key = _norm_ar(rec.name_ar)
             if ar_key:
                 self.by_ar.setdefault(ar_key, []).append(rec)
+                first_w = ar_key.split()[0]
+                if first_w.startswith("ل"):
+                    self.native_lam_tokens.add(first_w)
             if rec.postal_code:
                 self.by_postal.setdefault(rec.postal_code, rec)
             self.by_wilaya.setdefault(rec.wilaya_code, []).append(rec)
@@ -228,10 +244,15 @@ def resolve_postal_code(query: str) -> Optional[CommuneMatch]:
     return resolve_commune(raw)
 
 
-def _scan(tokens: List[str], keys: List[Tuple[Tuple[str, ...], str, CommuneMatch]]) -> List[CommuneMatch]:
+def _scan(
+    tokens: List[str],
+    keys: List[Tuple[Tuple[str, ...], str, CommuneMatch]],
+    lam_flags: Optional[List[bool]] = None,
+) -> List[CommuneMatch]:
     """Longest-first, non-overlapping token-sequence matching of keys in tokens."""
     used: set[int] = set()
     found: List[Tuple[int, CommuneMatch, str]] = []
+    single_tok_input = len(tokens) == 1
     for key_tokens, key_str, rec in keys:
         L = len(key_tokens)
         if L == 0 or L > len(tokens):
@@ -240,6 +261,11 @@ def _scan(tokens: List[str], keys: List[Tuple[Tuple[str, ...], str, CommuneMatch
             if any((i + j) in used for j in range(L)):
                 continue
             if tuple(tokens[i:i + L]) == key_tokens:
+                if L == 1 and key_str in _ADJECTIVE_COMMUNES and not single_tok_input:
+                    has_lam = bool(lam_flags and lam_flags[i])
+                    has_geo_prev = i > 0 and tokens[i - 1] in _GEO_CONTEXT_PREPS
+                    if not (has_lam or has_geo_prev):
+                        continue
                 for j in range(L):
                     used.add(i + j)
                 found.append((i, _index._mk(rec, key_str, 'name_ar' if _index.by_ar.get(key_str) else 'name_fr'), key_str))
@@ -263,8 +289,8 @@ def extract_communes(text: str) -> List[CommuneMatch]:
     results: List[CommuneMatch] = []
     seen: set[int] = set()
 
-    ar_tokens = _arabic_tokens(text)
-    for m in _scan(ar_tokens, _index.ar_keys):
+    ar_tokens, lam_flags = _arabic_tokens(text, _index.native_lam_tokens)
+    for m in _scan(ar_tokens, _index.ar_keys, lam_flags):
         if m.wilaya_code not in seen:
             seen.add(m.wilaya_code)
             results.append(m)

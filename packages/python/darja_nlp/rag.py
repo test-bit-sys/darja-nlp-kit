@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -16,14 +17,24 @@ _DATA_DIR = Path(__file__).resolve().parent / "data"
 
 
 def _packs_dirs() -> List[Path]:
-    """Return the first existing optional data/packs directory (repo-root first).
+    """Return existing optional data/packs directories safely.
 
-    ``data/packs/`` holds locally-imported open-source knowledge packs and is
-    gitignored, so this is usually absent (clean CI / fresh install) and returns [].
+    Checks ``DARJA_PACKS_DIR`` if set, package-local ``data/packs``, and
+    repo-root ``data/packs`` only inside a verified repository checkout.
     """
-    for candidate in (Path(__file__).resolve().parents[3] / "data" / "packs", _DATA_DIR / "packs"):
-        if candidate.is_dir():
-            return [candidate]
+    env_dir = os.environ.get("DARJA_PACKS_DIR")
+    if env_dir:
+        p = Path(env_dir)
+        if p.is_dir():
+            return [p]
+    pkg_packs = _DATA_DIR / "packs"
+    if pkg_packs.is_dir():
+        return [pkg_packs]
+    repo_root = Path(__file__).resolve().parents[3]
+    if (repo_root / "scripts" / "sync_data.py").is_file():
+        repo_packs = repo_root / "data" / "packs"
+        if repo_packs.is_dir():
+            return [repo_packs]
     return []
 
 _RE_TOK = re.compile(r"[a-zA-Z0-9\u0600-\u06FF']+")
@@ -72,18 +83,23 @@ def _expand_tokens(text: str) -> List[str]:
     raw_norm = normalize(text.lower())
     toks = [t for t in _RE_TOK.findall(raw_norm) if len(t) >= 2 and t not in _RAG_STOPWORDS]
 
-    if any(_RE_LATIN.search(t) for t in toks):
-        trans = normalize(arabizi_to_arabic(text).lower())
+    latin_toks = [t for t in toks if _RE_LATIN.search(t)]
+    if latin_toks:
+        seen_toks = set(toks)
+        trans = normalize(arabizi_to_arabic(" ".join(latin_toks)).lower())
         for t in _RE_TOK.findall(trans):
-            if len(t) >= 2 and t not in _RAG_STOPWORDS and t not in toks:
+            if len(t) >= 2 and t not in _RAG_STOPWORDS and t not in seen_toks:
+                seen_toks.add(t)
                 toks.append(t)
 
     # Strip common Arabic definite article "ال" prefix to boost recall
+    seen_exp = set(toks)
     expanded: List[str] = list(toks)
     for t in toks:
         if t.startswith("ال") and len(t) >= 4:
             stem = t[2:]
-            if stem not in expanded:
+            if stem not in seen_exp:
+                seen_exp.add(stem)
                 expanded.append(stem)
     return expanded
 
@@ -131,16 +147,22 @@ class DarjaRAG:
         self.b = b
         self.documents: List[RAGDocument] = []
         self._doc_tokens: List[List[str]] = []
+        self._doc_lens: List[int] = []
         self._doc_tf: List[Dict[str, int]] = []
         self._doc_ngrams: List[Set[str]] = []
+        self._doc_ngram_lens: List[int] = []
         self._doc_phonetic: List[Set[str]] = []
         self._df: Dict[str, int] = {}
+        self._token_postings: Dict[str, List[int]] = {}
+        self._ngram_postings: Dict[str, List[int]] = {}
+        self._phon_postings: Dict[str, List[int]] = {}
         self._total_tokens: int = 0
         self._avg_len: float = 1.0
         self._loaded_optional_packs: int = 0
 
     def add_document(self, doc: RAGDocument) -> None:
         """Index a single RAGDocument incrementally."""
+        doc_idx = len(self.documents)
         full_text = " ".join([
             doc.title,
             doc.title,  # boost title weight
@@ -155,13 +177,22 @@ class DarjaRAG:
             tf[tok] = tf.get(tok, 0) + 1
         for tok in tf:
             self._df[tok] = self._df.get(tok, 0) + 1
+            self._token_postings.setdefault(tok, []).append(doc_idx)
 
         self.documents.append(doc)
         self._doc_tokens.append(toks)
+        self._doc_lens.append(max(1, len(toks)))
         self._doc_tf.append(tf)
         title_kw = f"{doc.title} {' '.join(doc.keywords)}"
-        self._doc_ngrams.append(_char_ngrams(title_kw))
-        self._doc_phonetic.append(_phonetic_set(_expand_tokens(title_kw)))
+        ngrams = _char_ngrams(title_kw)
+        phon = _phonetic_set(_expand_tokens(title_kw))
+        self._doc_ngrams.append(ngrams)
+        self._doc_ngram_lens.append(len(ngrams))
+        self._doc_phonetic.append(phon)
+        for ng in ngrams:
+            self._ngram_postings.setdefault(ng, []).append(doc_idx)
+        for ph in phon:
+            self._phon_postings.setdefault(ph, []).append(doc_idx)
         self._total_tokens += len(toks)
         self._avg_len = max(1.0, self._total_tokens / len(self._doc_tokens))
 
@@ -239,64 +270,99 @@ class DarjaRAG:
             return []
 
         q_toks = _expand_tokens(question)
+        q_tok_set = list(dict.fromkeys(q_toks))
         q_ngrams = _char_ngrams(question)
         if _RE_LATIN.search(question):
             q_ngrams |= _char_ngrams(arabizi_to_arabic(question))
         q_phon = _phonetic_set(q_toks)
 
         n_docs = len(self.documents)
-        scored: List[Tuple[float, RAGHit]] = []
+        cat_low = category.lower() if category else None
 
-        for idx, doc in enumerate(self.documents):
-            if category and doc.category.lower() != category.lower():
+        # Term-at-a-time BM25 + inverted postings accumulation (100% lossless)
+        bm25_map: Dict[int, float] = {}
+        matched_map: Dict[int, List[str]] = {}
+        k1 = self.k1
+        b = self.b
+        avg_len = self._avg_len
+        doc_lens = self._doc_lens
+        doc_tf = self._doc_tf
+
+        for qt in q_tok_set:
+            postings = self._token_postings.get(qt)
+            if not postings:
+                continue
+            df = self._df.get(qt, 0)
+            idf = math.log(1.0 + (n_docs - df + 0.5) / (df + 0.5))
+            for idx in postings:
+                freq = doc_tf[idx][qt]
+                denom = freq + k1 * (1.0 - b + b * (doc_lens[idx] / avg_len))
+                bm25_map[idx] = bm25_map.get(idx, 0.0) + idf * ((freq * (k1 + 1.0)) / denom)
+                m_list = matched_map.get(idx)
+                if m_list is not None:
+                    m_list.append(qt)
+                else:
+                    matched_map[idx] = [qt]
+
+        ngram_hits: Dict[int, int] = {}
+        for ng in q_ngrams:
+            postings = self._ngram_postings.get(ng)
+            if postings:
+                for idx in postings:
+                    ngram_hits[idx] = ngram_hits.get(idx, 0) + 1
+
+        phon_hits: Dict[int, int] = {}
+        for ph in q_phon:
+            postings = self._phon_postings.get(ph)
+            if postings:
+                for idx in postings:
+                    phon_hits[idx] = phon_hits.get(idx, 0) + 1
+
+        candidate_ids: Set[int] = set(bm25_map.keys()) | set(phon_hits.keys()) | set(ngram_hits.keys())
+        if min_score <= 0.0:
+            candidate_ids = set(range(n_docs))
+
+        q_ng_len = len(q_ngrams)
+        q_ph_len = len(q_phon)
+        doc_ngram_lens = self._doc_ngram_lens
+        docs = self.documents
+        scored_raw: List[Tuple[float, int, List[str]]] = []
+
+        for idx in candidate_ids:
+            if cat_low and docs[idx].category.lower() != cat_low:
                 continue
 
-            tf = self._doc_tf[idx]
-            doc_len = max(1, len(self._doc_tokens[idx]))
-            bm25 = 0.0
-            matched: List[str] = []
-
-            for qt in set(q_toks):
-                freq = tf.get(qt, 0)
-                if freq <= 0:
-                    continue
-                df = self._df.get(qt, 0)
-                idf = math.log(1.0 + (n_docs - df + 0.5) / (df + 0.5))
-                denom = freq + self.k1 * (1.0 - self.b + self.b * (doc_len / self._avg_len))
-                bm25 += idf * ((freq * (self.k1 + 1.0)) / denom)
-                matched.append(qt)
-
-            # Character 3-gram Jaccard similarity catches Arabizi/spelling variations
-            d_ng = self._doc_ngrams[idx]
+            bm25 = bm25_map.get(idx, 0.0)
+            ng_inter = ngram_hits.get(idx, 0)
             ngram_sim = 0.0
-            if q_ngrams and d_ng:
-                inter = len(q_ngrams & d_ng)
-                union = len(q_ngrams | d_ng)
-                ngram_sim = (inter / union) if union else 0.0
+            if ng_inter > 0 and q_ng_len > 0:
+                union = q_ng_len + doc_ngram_lens[idx] - ng_inter
+                ngram_sim = (ng_inter / union) if union > 0 else 0.0
 
-            d_ph = self._doc_phonetic[idx]
-            phon_sim = (len(q_phon & d_ph) / len(q_phon)) if (q_phon and d_ph) else 0.0
+            ph_inter = phon_hits.get(idx, 0)
+            phon_sim = (ph_inter / q_ph_len) if (ph_inter > 0 and q_ph_len > 0) else 0.0
 
             combined = bm25 + (ngram_sim * 3.5) + (phon_sim * 2.2)
             if combined < min_score:
                 continue
 
-            scored.append((
-                combined,
-                RAGHit(
-                    doc_id=doc.doc_id,
-                    title=doc.title,
-                    category=doc.category,
-                    score=round(combined, 4),
-                    content=doc.content,
-                    matched_terms=matched,
-                    metadata=doc.metadata,
-                    snippet=_best_snippet(doc.content, q_toks),
-                ),
-            ))
+            scored_raw.append((combined, idx, matched_map.get(idx, [])))
 
-        scored.sort(key=lambda pair: pair[0], reverse=True)
-        return [hit for _, hit in scored[:max(1, top_k)]]
+        scored_raw.sort(key=lambda item: (-item[0], item[1]))
+        top_slice = scored_raw[:max(1, top_k)]
+        return [
+            RAGHit(
+                doc_id=self.documents[idx].doc_id,
+                title=self.documents[idx].title,
+                category=self.documents[idx].category,
+                score=round(combined, 4),
+                content=self.documents[idx].content,
+                matched_terms=matched,
+                metadata=self.documents[idx].metadata,
+                snippet=_best_snippet(self.documents[idx].content, q_toks),
+            )
+            for combined, idx, matched in top_slice
+        ]
 
 
 def get_default_rag() -> DarjaRAG:

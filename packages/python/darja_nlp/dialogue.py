@@ -109,9 +109,13 @@ def _normalize_chat_input(text: str) -> str:
     t = re.sub(r'[!?.,;:\-_/\\]+', ' ', t)
     t = re.sub(r'[\u064B-\u065F\u0670\u0640]', '', t)
     t = re.sub(r'[أإآ]', 'ا', t).replace('ة', 'ه').replace('ى', 'ي')
-    t = re.sub(r'(.)\1{2,}', r'\1', t)
+    t = re.sub(r'([a-zA-Z\u0621-\u065F\u0670-\u06D3\u06FA-\u06FF])\1{2,}', r'\1', t)
     t = re.sub(r'\s+', ' ', t).strip()
     return t
+
+
+def _has_phrase_boundary(haystack: str, needle: str) -> bool:
+    return f' {needle} ' in f' {haystack} '
 
 
 def _pick_response(responses: List[str], norm_input: str, vary: bool) -> str:
@@ -209,10 +213,8 @@ def respond_to_darja(
                 score = 0
                 if norm_input == norm_p:
                     score = len(norm_p) + 200
-                elif norm_p in norm_input:
+                elif _has_phrase_boundary(norm_input, norm_p):
                     score = len(norm_p) + 25
-                elif len(norm_input) >= 4 and norm_input in norm_p:
-                    score = len(norm_input) + 5
                 if score > 0:
                     if is_custom:
                         score += 50
@@ -223,7 +225,7 @@ def respond_to_darja(
                 norm_p = _normalize_chat_input(p)
                 if not norm_p:
                     continue
-                if norm_p in norm_input:
+                if _has_phrase_boundary(norm_input, norm_p):
                     score = len(norm_p) + (40 if is_custom else 10)
                     if best_match is None or score > best_match[0]:
                         best_match = (score, p, is_custom, rule, 0.90)

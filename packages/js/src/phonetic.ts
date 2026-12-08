@@ -6,7 +6,7 @@
  */
 
 const RE_TASH = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
-const RE_ELONG = /(.)\1{2,}/g;
+const RE_ELONG = /([a-zA-Z\u0621-\u065F\u0670-\u06D3\u06FA-\u06FF])\1{2,}/g;
 const RE_TOKEN = /[a-zA-Z0-9\u0600-\u06FF]+/g;
 
 const LATIN_DIGRAPHS: ReadonlyArray<[string, string]> = [

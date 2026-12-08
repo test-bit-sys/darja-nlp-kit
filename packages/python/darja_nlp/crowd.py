@@ -48,6 +48,10 @@ CrowdCategory = Literal[
     "admin_real_life",
     "culture_proverb",
     "qa_correction",
+    "darja_verb",
+    "tradition_custom",
+    "place_landmark",
+    "emotion_sarcasm",
 ]
 CrowdStatus = Literal["pending", "verified", "rejected"]
 
@@ -56,6 +60,10 @@ VALID_CATEGORIES = {
     "admin_real_life",
     "culture_proverb",
     "qa_correction",
+    "darja_verb",
+    "tradition_custom",
+    "place_landmark",
+    "emotion_sarcasm",
 }
 
 MICRO_PROMPTS: List[Dict[str, str]] = [
@@ -93,6 +101,34 @@ MICRO_PROMPTS: List[Dict[str, str]] = [
         "prompt": "سؤال جزائري يغلط فيه الـ AI عادةً (لهجة، قوانين، مواعيد دراسة، أسعار) + الإجابة الصحيحة:",
         "placeholder_text": "اكتب السؤال كما يسأله الجزائري...",
         "placeholder_meaning": "اكتب الإجابة الصحيحة الدقيقة بالدارجة أو الفصحى...",
+    },
+    {
+        "id": "p_darja_verb",
+        "category": "darja_verb",
+        "prompt": "فعل دارجي مميّز من ولايتك (مثال: قارع، حوّد، سولف، نعّت) + كيفاش تصرّفوه ومعناه:",
+        "placeholder_text": "الفعل الدارجي ومثال في جملة...",
+        "placeholder_meaning": "معناه بالفصحى وتصريفه في المضارع والماضي...",
+    },
+    {
+        "id": "p_tradition_custom",
+        "category": "tradition_custom",
+        "prompt": "عادة، تقليد، لباس تقليدي، أو أكلة شعبية تشتهر بها ولايتك ولا يعرفها الكثيرون:",
+        "placeholder_text": "اسم العادة / التقليد / الأكلة...",
+        "placeholder_meaning": "اشرح قصتها ومناسبتها وميزتها الخاصة...",
+    },
+    {
+        "id": "p_place_landmark",
+        "category": "place_landmark",
+        "prompt": "معلم تاريخي، موقع سياحي، أو سوق شعبي مشهور في ولايتك يستحق أن يعرفه الذكاء الاصطناعي:",
+        "placeholder_text": "اسم الموقع أو المعلم + البلدية...",
+        "placeholder_meaning": "وصف دقيق للمكان وتاريخه أو ما يشتهر به...",
+    },
+    {
+        "id": "p_emotion_sarcasm",
+        "category": "emotion_sarcasm",
+        "prompt": "اكتب جملة دارجة فيها سخرية جزائرية أو عاطفة نادرة (ثقة، خوف، دهشة، اشمئزاز):",
+        "placeholder_text": "مثال: يعطيكم الصحة خليتونا نستناو شهر 😂...",
+        "placeholder_meaning": "الشعور الحقيقي المقصود (سخرية/غضب/ثقة/دهشة/خوف)...",
     },
 ]
 
@@ -171,8 +207,9 @@ class DarjaCrowdStore:
 
     @contextmanager
     def _connect(self):
-        conn = sqlite3.connect(str(self.db_path), timeout=10.0)
+        conn = sqlite3.connect(str(self.db_path), timeout=15.0)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout = 15000;")
         try:
             with conn:
                 yield conn
@@ -572,6 +609,18 @@ class DarjaCrowdStore:
             elif cat == "culture_proverb":
                 user_msg = f"اشرح هذا المثل أو المصطلح الثقافي الجزائري{w_info}: «{r['text']}»"
                 assistant_msg = r["meaning"]
+            elif cat == "darja_verb":
+                user_msg = f"ما معنى وتصريف هذا الفعل بالدارجة الجزائرية{w_info}: «{r['text']}»؟"
+                assistant_msg = r["meaning"]
+            elif cat == "tradition_custom":
+                user_msg = f"حدّثني عن هذه العادة أو التقليد الجزائري{w_info}: «{r['text']}»"
+                assistant_msg = r["meaning"]
+            elif cat == "place_landmark":
+                user_msg = f"أين يقع وما قصة هذا المعلم أو الموقع الجزائري{w_info}: «{r['text']}»؟"
+                assistant_msg = r["meaning"]
+            elif cat == "emotion_sarcasm":
+                user_msg = f"ما الشعور الحقيقي أو هل توجد سخرية في هذه الجملة الجزائرية{w_info}: «{r['text']}»؟"
+                assistant_msg = r["meaning"]
             else:
                 user_msg = r["text"]
                 assistant_msg = r["meaning"]
@@ -814,16 +863,109 @@ _GAME_QUEST_BANK: List[Dict[str, Any]] = [
         "reference_meaning": "تراث وأمثال جزائرية",
         "placeholder": "اكتب المثل + شرحه باختصار...",
     },
+    {
+        "type": "dialect_quest",
+        "quest_id": "dq_verb_wait",
+        "category": "darja_verb",
+        "xp": 15,
+        "badge": "⚙️ أفعال الدارجة حسب الولاية",
+        "prompt": "كيفاش تقولو فعل «انتظرني قليلاً» أو «تحدث معي» في ولايتك؟ (مثال: استناني / قارعني / قصر معايا)",
+        "reference_meaning": "فعل الانتظار أو الحديث بلهجة الولاية",
+        "placeholder": "اكتب الفعل ومثال استعماله في ولايتك...",
+    },
+    {
+        "type": "dialect_quest",
+        "quest_id": "dq_verb_go_down",
+        "category": "darja_verb",
+        "xp": 15,
+        "badge": "⚙️ أفعال الدارجة حسب الولاية",
+        "prompt": "فعل يومي مشهور في ولايتك (للذهاب، النظر، الأكل، أو الإغلاق مثل: بلّع / سكّر / حوّد / نعّت):",
+        "reference_meaning": "فعل يومي دارجي مع شرحه",
+        "placeholder": "اكتب الفعل + مثال في جملة...",
+    },
+    {
+        "type": "cultural_blitz",
+        "quest_id": "cb_tradition_wedding",
+        "category": "tradition_custom",
+        "xp": 20,
+        "badge": "🧵 حارس العادات والتقاليد",
+        "prompt": "ما هي أجمل عادة في الأعراس أو يناير أو رمضان أو استقبال الضيف في ولايتك؟",
+        "reference_meaning": "عادة وتقليد جزائري أصيل",
+        "placeholder": "مثال: التويزة / الوزيعة / الشدة التلمسانية / التراز...",
+    },
+    {
+        "type": "cultural_blitz",
+        "quest_id": "cb_hidden_landmark",
+        "category": "place_landmark",
+        "xp": 20,
+        "badge": "🗺️ مستكشف الـ 69 ولاية",
+        "prompt": "شاركنا معلماً تاريخياً، شاطئاً، واحةً، أو سوقاً شعبياً مميزاً في ولايتك تنصح بزيارته!",
+        "reference_meaning": "معلم وموقع سياحي أو تاريخي جزائري",
+        "placeholder": "اسم المعلم + البلدية + لماذا يستحق الزيارة...",
+    },
+    {
+        "type": "cultural_blitz",
+        "quest_id": "cb_sarcasm_hunter",
+        "category": "emotion_sarcasm",
+        "xp": 20,
+        "badge": "🎭 صائد السخرية الجزائرية",
+        "prompt": "اكتب جملة جزائرية ساخرة تبدو كأنها مدح لكنها في الحقيقة نقد أو تذمر!",
+        "reference_meaning": "سخرية جزائرية (قطبية سلبية مخفية)",
+        "placeholder": "مثال: الله يبارك عليكم التوصيل في 3 أسابيع برك 😂...",
+    },
+    {
+        "type": "ai_battle",
+        "quest_id": "ab_sarcasm_delivery",
+        "category": "emotion_sarcasm",
+        "xp": 10,
+        "badge": "🥊 حَكّم بين الذكاءَين (A أم B؟)",
+        "prompt": "زبون علّق: «يعطيكم الصحة على هاد السرعة، شهر ونص والكوموند مازال ما لحقتش 😂» — أي تحليل صحيح؟",
+        "option_a": "تعليق إيجابي لأن الزبون يشكر المتجر بعبارة «يعطيكم الصحة» وإيموجي ضاحك.",
+        "option_b": "سخرية واضحة وتذمر سلبي حاد بسبب تأخر التوصيل لشهر ونصف؛ يتطلب اعتذاراً ومتابعة عاجلة.",
+    },
+    {
+        "type": "ai_battle",
+        "quest_id": "ab_doro_price",
+        "category": "qa_correction",
+        "xp": 10,
+        "badge": "🥊 حَكّم بين الذكاءَين (A أم B؟)",
+        "prompt": "بائع قال: «هاد القفطان يدير 1000 دورو ولا زوج ملاين ونص» — كيف يفهمها المساعد الذكي؟",
+        "option_a": "1000 دورو = 1000 دج، وزوج ملاين ونص = 2,500,000 دج.",
+        "option_b": "1000 دورو = 5,000 دج (كل دورو = 5 دج)، وزوج ملاين ونص سنتيم = 25,000 دج.",
+    },
+    {
+        "type": "ai_battle",
+        "quest_id": "ab_tradition_chedda",
+        "category": "tradition_custom",
+        "xp": 10,
+        "badge": "🥊 حَكّم بين الذكاءَين (A أم B؟)",
+        "prompt": "سائح سأل: «ما هي الشدة التلمسانية والسبيبة؟» — أي إجابة أدق؟",
+        "option_a": "هما نوعان من الأطباق التقليدية الجزائرية تُقدمان في فصل الشتاء فقط.",
+        "option_b": "الشدة التلمسانية لباس عروس ملكي عريق بتلمسان، والسبيبة مهرجان وطقس سلام للطوارق في جانت، وكلاهما مصنف في التراث العالمي لليونسكو.",
+    },
+    {
+        "type": "ai_battle",
+        "quest_id": "ab_wilaya_69_aflou",
+        "category": "place_landmark",
+        "xp": 10,
+        "badge": "🥊 حَكّم بين الذكاءَين (A أم B؟)",
+        "prompt": "زبون كتب: «ابعثلي الكولي لأفلو ولاية 59» — أي جواب يواكب التقسيم الإداري الجزائري؟",
+        "option_a": "لا توجد ولاية رقم 59 في الجزائر لأن عدد الولايات هو 58 فقط.",
+        "option_b": "تم التعرف على ولاية أفلو (59) ضمن التقسيم الإداري الجديد ذي 69 ولاية وجاهزون لحساب تكلفة التوصيل إليها.",
+    },
 ]
 
 
 _default_store: Optional[DarjaCrowdStore] = None
+_default_store_lock = threading.Lock()
 
 
 def get_default_crowd_store() -> DarjaCrowdStore:
     global _default_store
     if _default_store is None:
-        _default_store = DarjaCrowdStore()
+        with _default_store_lock:
+            if _default_store is None:
+                _default_store = DarjaCrowdStore()
     return _default_store
 
 

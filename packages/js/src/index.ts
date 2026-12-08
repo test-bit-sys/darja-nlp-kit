@@ -9,7 +9,7 @@ export type { EmotionResult, EmotionLabel } from './emotion';
 export { extractNer, redactPii } from './ner';
 export type { NerEntity, NerResult, NerLabel } from './ner';
 export { tokenize, removeStopwords, isStopword, getStopwords } from './stopwords';
-export { analyzeSentiment } from './sentiment';
+export { analyzeSentiment, detectSarcasm } from './sentiment';
 export { extractEntities, getWilayas, getWilayaByCode } from './entities';
 export { extractQuantities, extractProductAttributes } from './quantities';
 export { detectEscalation } from './escalation';
@@ -30,6 +30,8 @@ export type { AgentContext, DialogueExample, AgentOptions, AgentReply } from './
 export {
   detectCulturalReferences,
   getCulturalData,
+  getDarjaVerbsData,
+  lookupDarjaVerb,
   getSlangData,
   getMemesData,
   getFrancoDarjaData,
@@ -66,6 +68,8 @@ export {
 } from './communes';
 export type { CommuneMatch } from './communes';
 export {
+  computeCcpKey,
+  computeRipKey,
   getSocietyData,
   detectTamazightTerms,
   extractSocietyEntities,
@@ -79,6 +83,8 @@ export type {
   PostalAccountMatch,
   SocietyAnalysisResult,
 } from './society';
+export { extractOrderPayload } from './orders';
+export type { OrderPayload, OrderExtractOptions, OrderRiskLevel } from './orders';
 export { startServer } from './server';
 export type { ServerOptions } from './server';
 export type {
@@ -90,6 +96,7 @@ export type {
   TokenizeResult,
   NegationInfo,
   SentimentResult,
+  SarcasmResult,
   SentimentLabel,
   SentimentMode,
   SentimentOptions,

@@ -146,6 +146,7 @@ export function analyzeEmotion(text: string): EmotionResult {
   const logits = model?.priors ? [...model.priors] : new Array(nCls).fill(0);
   if (!model) logits[0] = 0.8;
 
+  let hasMlSignal = false;
   if (model?.weights) {
     const weights = model.weights;
     const feats = extractEmotionFeatures(text);
@@ -160,6 +161,7 @@ export function analyzeEmotion(text: string): EmotionResult {
       }
     }
     if (normSq > 0) {
+      hasMlSignal = true;
       const inv = 1 / Math.sqrt(normSq);
       for (const item of active) {
         const x = item.v * inv;
@@ -177,11 +179,34 @@ export function analyzeEmotion(text: string): EmotionResult {
     const cues = EMOTION_CUES[classes[idx]] || [];
     for (const cue of cues) {
       const cNorm = cue.toLowerCase().replace(RE_TASHKEEL, '').replace(RE_ALEF, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
-      if (normTxt.includes(cNorm)) {
+      if (!normTxt.includes(cNorm)) continue;
+      let isHit = false;
+      const esc = cNorm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (!RE_LETTER.test(cNorm) || cNorm === 'هههه' || cNorm === 'haha') {
+        isHit = true;
+      } else if (/[a-zA-Z]/.test(cNorm)) {
+        isHit = new RegExp(`(?<![a-zA-Z0-9])${esc}(?![a-zA-Z0-9])`).test(normTxt);
+      } else {
+        isHit = new RegExp(`(?<![\\u0600-\\u06FFa-zA-Z0-9])(?:وال|بال|ال|و|ف|ب)?${esc}(?![\\u0600-\\u06FFa-zA-Z0-9])`).test(normTxt);
+      }
+      if (isHit) {
         matchedCues.push(cue);
         logits[idx] += 1.65;
       }
     }
+  }
+
+  if (!hasMlSignal && matchedCues.length === 0) {
+    const emptyScores: Record<string, number> = {};
+    for (const c of classes) emptyScores[c] = c === 'NEUTRAL' ? 1 : 0;
+    return {
+      emotion: 'NEUTRAL',
+      confidence: 1,
+      scores: emptyScores,
+      secondaryEmotion: null,
+      matchedCues: [],
+      sentimentHint: 'NEUTRAL',
+    };
   }
 
   const maxL = Math.max(...logits);

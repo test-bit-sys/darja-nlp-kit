@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional, Sequence, Set, Tuple
 
 from .entities import extract_entities, load_wilayas
+from .society import compute_ccp_key, compute_rip_key
 
 _DATA_DIR = Path(__file__).parent / 'data'
 
@@ -305,14 +306,22 @@ def extract_ner(text: str, labels: Optional[Sequence[str]] = None) -> NerResult:
     # 2. POSTAL_ACCOUNT (RIP / CCP / RIB / NIN / NIF / RC)
     if _want('POSTAL_ACCOUNT'):
         for m in _RE_RIP.finditer(text):
+            rip_str = m.group(1)
+            ccp_10 = rip_str[8:18]
+            rip_key = rip_str[18:20]
+            exp_rip = compute_rip_key(ccp_10)
             cands.append(NerEntity(
-                text=m.group(1),
+                text=rip_str,
                 label='POSTAL_ACCOUNT',
                 start=m.start(1),
                 end=m.end(1),
-                value=m.group(1),
-                confidence=0.98,
-                metadata={'kind': 'RIP_BARIDIMOB'},
+                value=rip_str,
+                confidence=0.98 if rip_key == exp_rip else 0.85,
+                metadata={
+                    'kind': 'RIP_BARIDIMOB',
+                    'expected_key': exp_rip,
+                    'checksum_valid': rip_key == exp_rip,
+                },
             ))
         for m in _RE_CCP.finditer(text):
             raw = m.group(0)
@@ -321,14 +330,22 @@ def extract_ner(text: str, labels: Optional[Sequence[str]] = None) -> NerResult:
                 s += 1
             acct = m.group(1) or m.group(3)
             cle = m.group(2) or m.group(4)
+            exp_ccp = compute_ccp_key(acct)
+            cle_norm = cle.zfill(2) if cle else None
             cands.append(NerEntity(
                 text=text[s:e],
                 label='POSTAL_ACCOUNT',
                 start=s,
                 end=e,
                 value=f'{acct}/{cle}' if cle else acct,
-                confidence=0.95,
-                metadata={'kind': 'CCP', 'account': acct, 'cle': cle},
+                confidence=0.95 if (cle_norm is None or cle_norm == exp_ccp) else 0.82,
+                metadata={
+                    'kind': 'CCP',
+                    'account': acct,
+                    'cle': cle,
+                    'expected_key': exp_ccp,
+                    'checksum_valid': (cle_norm == exp_ccp) if cle_norm is not None else None,
+                },
             ))
         for m in _RE_ADMIN_ID.finditer(text):
             s = m.start(1)

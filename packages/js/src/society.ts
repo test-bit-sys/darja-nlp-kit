@@ -31,6 +31,27 @@ export interface PostalAccountMatch {
   isAlgeriePosteRip: boolean;
   isValidStructure: boolean;
   masked: string;
+  expectedKey?: string | null;
+  checksumValid?: boolean | null;
+}
+
+export function computeCcpKey(ccpAccount: string): string {
+  const digits = String(ccpAccount || '').replace(/\D/g, '');
+  if (!digits) return '00';
+  const padded = digits.slice(-10).padStart(10, '0');
+  let total = 0;
+  for (let i = 0; i < 10; i++) {
+    total += Number(padded[i]) * (13 - i);
+  }
+  return String(total % 100).padStart(2, '0');
+}
+
+export function computeRipKey(ccpAccount: string): string {
+  const digits = String(ccpAccount || '').replace(/\D/g, '');
+  if (!digits) return '97';
+  const ccp10 = digits.slice(-10).padStart(10, '0');
+  const rem = Number((BigInt(`00799999${ccp10}`) * 100n) % 97n);
+  return String(97 - rem).padStart(2, '0');
 }
 
 export interface SocietyAnalysisResult {
@@ -177,6 +198,7 @@ export function parseAlgerianRipCcp(text: string, mask = false): {
       seen.add(digits);
       const ccp10 = digits.slice(8, 18);
       const ripKey = digits.slice(18, 20);
+      const expRipKey = computeRipKey(ccp10);
       accounts.push({
         kind: 'RIP',
         raw: rawRip,
@@ -186,6 +208,8 @@ export function parseAlgerianRipCcp(text: string, mask = false): {
         isAlgeriePosteRip: true,
         isValidStructure: true,
         masked: mask ? `${digits.slice(0, 8)}******${digits.slice(14)}` : digits,
+        expectedKey: expRipKey,
+        checksumValid: ripKey === expRipKey,
       });
     }
   }
@@ -195,6 +219,7 @@ export function parseAlgerianRipCcp(text: string, mask = false): {
   while ((cm = ccpRegex.exec(text)) !== null) {
     const acct = cm[1];
     const cle = cm[2] ? cm[2].padStart(2, '0') : null;
+    const expCcpKey = computeCcpKey(acct);
     const normCcp = cle ? `${acct}/${cle}` : acct;
     const stripped = acct.replace(/^0+/, '') || '0';
     if (!seen.has(acct) && !accounts.some((a) => a.ccpAccount === stripped)) {
@@ -211,6 +236,8 @@ export function parseAlgerianRipCcp(text: string, mask = false): {
         isAlgeriePosteRip: false,
         isValidStructure: acct.length >= 5 && acct.length <= 10,
         masked: maskedVal,
+        expectedKey: expCcpKey,
+        checksumValid: cle !== null ? cle === expCcpKey : null,
       });
     }
   }

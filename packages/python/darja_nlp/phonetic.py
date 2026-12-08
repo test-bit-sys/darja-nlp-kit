@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence, Tuple
 
 _RE_TASH = re.compile(r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]')
-_RE_ELONG = re.compile(r'(.)\1{2,}')
+_RE_ELONG = re.compile(r'([a-zA-Z\u0621-\u065F\u0670-\u06D3\u06FA-\u06FF])\1{2,}')
 _RE_TOKEN = re.compile(r"[a-zA-Z0-9\u0600-\u06FF]+")
 
 _ARABIC_DIGRAPH_MAP: Dict[str, str] = {}

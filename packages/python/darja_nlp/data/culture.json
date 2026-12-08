@@ -323,6 +323,358 @@
       "meaning": "اتعظ وتعلّم من أخطاء أو تجارب من حولك قبل أن يصيبك نفس الموقف.",
       "category": "prudence",
       "region": "NATIONAL"
+    },
+    {
+      "id": "prv_042",
+      "text": "اللي فاتك بليلة فاتك بحيلة",
+      "arabizi": "li fatek blila fatek b7ila",
+      "meaning": "صاحب التجربة والخبرة يسبقك دائماً بالحكمة والدراية.",
+      "category": "wisdom",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_043",
+      "text": "اللي ما يلحقش للعنب يقول قارص",
+      "arabizi": "li ma yelha9ch lel 3neb ygoul 9ares",
+      "meaning": "من يعجز عن تحقيق هدف يبرر فشله بالتقليل من قيمته.",
+      "category": "psychology",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_044",
+      "text": "اللي بغا العسل يصبر لقريص النحل",
+      "arabizi": "li bgha l3sel yesber l9ris en-n7el",
+      "meaning": "لا نجاح ولا غنيمة دون تعب وصبر وتضحية.",
+      "category": "work",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_045",
+      "text": "يد وحدة ما تصفقش",
+      "arabizi": "yed wahda ma tseffa9ch",
+      "meaning": "التعاون والعمل الجماعي أساس الإنجاز ولا يستطيع الفرد فعل كل شيء وحده.",
+      "category": "solidarity",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_046",
+      "text": "الباب اللي يجيك منو الريح سدّو واستريح",
+      "arabizi": "lbab li yjik mennou rri7 seddou w estri7",
+      "meaning": "تجنّب مصادر المشاكل والإزعاج لحفظ راحتك وسلامك النفسي.",
+      "category": "wisdom",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_047",
+      "text": "مول النية دايماً رابح",
+      "arabizi": "moul en-niya daymen rabe7",
+      "meaning": "صاحب القلب الصافي والنية الطيبة يوفقه الله في النهاية.",
+      "category": "values",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_048",
+      "text": "كي تشبع الكرش تقول للراس غنّي",
+      "arabizi": "ki techba3 lkerch tgoul lerrass ghanni",
+      "meaning": "عندما تُلبّى الحاجات الأساسية يلتفت الإنسان للرفاهية والفن.",
+      "category": "humor",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_049",
+      "text": "عصفور في اليد خير من عشرة فوق الشجرة",
+      "arabizi": "3asfour fel yed khir men 3achra fou9 chejra",
+      "meaning": "الشيء المضمون المتاح الآن أفضل من وعود كبيرة غير مؤكدة.",
+      "category": "pragmatism",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_050",
+      "text": "اللي يحفر حفرة لخوه يطيح فيها",
+      "arabizi": "li ya7fer 7ofra lkhouh yti7 fiha",
+      "meaning": "من يدبّر السوء لغيره ينقلب عليه مكره.",
+      "category": "justice",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_051",
+      "text": "الدنيا تدور والايام تتبدل",
+      "arabizi": "ed-denya tdour w liyam tetbeddel",
+      "meaning": "لا حال يدوم؛ الدنيا متقلبة فعلى الإنسان التواضع في اليسر والصبر في العسر.",
+      "category": "wisdom",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_052",
+      "text": "الزين في الدفلى والمرارة في قلبها",
+      "arabizi": "ez-zin fed-defla wel mrara f galbha",
+      "meaning": "المظاهر الخلابة قد تخفي خلفها باطناً صعباً أو مؤذياً.",
+      "category": "warning",
+      "region": "WEST"
+    },
+    {
+      "id": "prv_053",
+      "text": "الجمل ما يشوفش حدبتو يشوف غير حدبة خوه",
+      "arabizi": "ej-jmel ma ychoufch 7edbtou",
+      "meaning": "ينشغل الإنسان بعيوب الآخرين وينسى عيوب نفسه.",
+      "category": "psychology",
+      "region": "SOUTH"
+    },
+    {
+      "id": "prv_054",
+      "text": "اللي ما عندو كبير يشريلو كبير",
+      "arabizi": "li ma 3andouch kbir yechrilou kbir",
+      "meaning": "الحاجة الدائمة لمشورة الحكماء وأهل الخبرة في العائلة والمجتمع.",
+      "category": "family",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_055",
+      "text": "الرخيص غالي والغالي رخيص",
+      "arabizi": "er-rkhis ghali wel ghali rkhis",
+      "meaning": "شراء السلعة الرديئة الرخيصة يكلفك أكثر على المدى البعيد من شراء الجيد المتين.",
+      "category": "commerce",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_056",
+      "text": "ما تبيعش الحوت في البحر",
+      "arabizi": "ma tbi3ch l7out fel b7ar",
+      "meaning": "لا تبرم صفقة أو تعِد بما لم تمتلكه بعد.",
+      "category": "commerce",
+      "region": "CENTER"
+    },
+    {
+      "id": "prv_057",
+      "text": "ضرب عصفورين بحجرة وحدة",
+      "arabizi": "dreb 3asfourin b7ajra wahda",
+      "meaning": "تحقيق هدفين مهمين بعمل واحد ذكي.",
+      "category": "pragmatism",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_058",
+      "text": "سقسي المجرب ولا تسقسي الطبيب",
+      "arabizi": "sa9si lmjerreb wala tsa9si tbib",
+      "meaning": "التجربة العملية الميدانية تمنح معرفة لا تقل أهمية عن النظرية.",
+      "category": "experience",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_059",
+      "text": "الوقت سيف إذا ما قطعتوش يقطعك",
+      "arabizi": "el wa9t sif",
+      "meaning": "أهمية استغلال الوقت قبل ضياعه.",
+      "category": "work",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_060",
+      "text": "البعيد عن العين بعيد عن القلب",
+      "arabizi": "lb3id 3al 3in b3id 3al galb",
+      "meaning": "قلة التواصل والبعد الطويل يضعفان الروابط.",
+      "category": "social",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_061",
+      "text": "اللي دارها بيديه يفكها بسنيه",
+      "arabizi": "li darha byeddih yefekha bsenih",
+      "meaning": "الإنسان مسؤول عن نتائج أفعاله وقراراته المتسرعة.",
+      "category": "responsibility",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_062",
+      "text": "الخير بالخير والبادي أكرم",
+      "arabizi": "el khir bel khir wel badi akram",
+      "meaning": "الفضل دائماً لمن يبادر بالإحسان والصلح.",
+      "category": "values",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_063",
+      "text": "الماء يمشي لمجراه",
+      "arabizi": "el ma yemchi lmajrah",
+      "meaning": "الأمور تعود في النهاية إلى أصلها الطبيعي الصحيح.",
+      "category": "wisdom",
+      "region": "EAST"
+    },
+    {
+      "id": "prv_064",
+      "text": "الجار قبل الدار والرفيق قبل الطريق",
+      "arabizi": "el jar 9bel ed-dar",
+      "meaning": "اختيار حسن الجوار والصحبة الصالحة أهم من المكان نفسه.",
+      "category": "social",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_065",
+      "text": "الشمس ما تتغطاش بالغربال",
+      "arabizi": "ech-chems ma tetghattach bel ghorbal",
+      "meaning": "الحقيقة الواضحة الساطعة لا يمكن إخفاؤها بالحجج الواهية.",
+      "category": "truth",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_066",
+      "text": "الكثرة تغلب الشجاعة",
+      "arabizi": "el kethra teghleb ech-chaja3a",
+      "meaning": "قوة العدد والتنظيم تتفوق على الجهد الفردي المعزول.",
+      "category": "solidarity",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_067",
+      "text": "اللي خاف سلم",
+      "arabizi": "li khaf slem",
+      "meaning": "الحذر والاحتياط يحميان صاحبهما من المخاطر.",
+      "category": "warning",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_068",
+      "text": "القلب يعرف خوه",
+      "arabizi": "el galb ya3ref khouh",
+      "meaning": "الأرواح المتشابهة تتآلف وتفهم بعضها بسرعة.",
+      "category": "empathy",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_069",
+      "text": "الحوت الكبير ياكل الحوت الصغير",
+      "arabizi": "el 7out lekbir yakol es-sghir",
+      "meaning": "في الأسواق غير المنظمة قد يهيمن الكبار على الصغار.",
+      "category": "commerce",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_070",
+      "text": "الخبزة الحلال فيها البركة",
+      "arabizi": "el khobza l7lal fiha lbaraka",
+      "meaning": "الرزق المكتسب بجهد شريف يبارك الله فيه ولو كان بسيطاً.",
+      "category": "values",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_071",
+      "text": "تاقربت نـ يماك (قريبة مثل أمك)",
+      "arabizi": "taqerbt n yemmak",
+      "meaning": "تعبير قبائلي وجزائري للتأكيد على دفء القرابة والثقة.",
+      "category": "family",
+      "region": "KABYLIA"
+    },
+    {
+      "id": "prv_072",
+      "text": "أدرار ما يتلاقاش مع أدرار بصح بنادم يتلاقى مع بنادم",
+      "arabizi": "adrar ma yetla9ach m3a adrar",
+      "meaning": "الجبال لا تلتقي لكن البشر يلتقون مجدداً، فلا تقطع حبال الود.",
+      "category": "values",
+      "region": "KABYLIA"
+    },
+    {
+      "id": "prv_073",
+      "text": "الرزق على ربي والسبب على العبد",
+      "arabizi": "er-rez9 3la rabi wes-seba 3al 3abd",
+      "meaning": "التوكل على الله يقترن بالسعي والعمل الجاد.",
+      "category": "work",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_074",
+      "text": "طول بالك تاكل البنان",
+      "arabizi": "tawel balek takol lbanane",
+      "meaning": "الصبر والهدوء يقودان لقطف ثمار الجهد.",
+      "category": "patience",
+      "region": "CENTER"
+    },
+    {
+      "id": "prv_075",
+      "text": "القناعة كنز ما يفناش",
+      "arabizi": "el 9ana3a kenz ma yefnach",
+      "meaning": "الرضا بما قسمه الله يمنح غنى النفس وراحة البال.",
+      "category": "values",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_076",
+      "text": "النار تخلف الرماد",
+      "arabizi": "en-nar tkhallef er-rmad",
+      "meaning": "الغضب والخلاف الشديد يترك آثاراً بعد انطفائه، وقد يقال أيضاً عن تباين الأجيال.",
+      "category": "wisdom",
+      "region": "EAST"
+    },
+    {
+      "id": "prv_077",
+      "text": "اللي يزرع الريح يحصد العاصفة",
+      "arabizi": "li yezra3 er-ri7 ye7sed l3asifa",
+      "meaning": "من يثير الفتن والمشاكل يجني عواقبها المضاعفة.",
+      "category": "justice",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_078",
+      "text": "السلف تلف والرد خسارة",
+      "arabizi": "es-selef telef",
+      "meaning": "يُقال مازحاً أو محذّراً من توتر العلاقات بسبب الديون غير المسددة.",
+      "category": "commerce",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_079",
+      "text": "كلمة حلوة تخرج الحنش من غارو",
+      "arabizi": "kelma 7louwa tkharrej l7nech",
+      "meaning": "اللطف وحسن الكلام يذللان أصعب العقبات.",
+      "category": "communication",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_080",
+      "text": "الضحك بلا سبب من قلة الأدب",
+      "arabizi": "ed-da7k bla sbab",
+      "meaning": "دعوة للرزانة واحترام المقامات.",
+      "category": "etiquette",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_081",
+      "text": "الصحراء تربي الرجال على الصبر والكرم",
+      "arabizi": "es-sa7ra trabbi er-rjal",
+      "meaning": "البيئة الصحراوية الجزائرية رمز للضيافة والشهامة والتحمّل.",
+      "category": "heritage",
+      "region": "SOUTH"
+    },
+    {
+      "id": "prv_082",
+      "text": "الحر بالغمزة والبرهوش بالدبزة",
+      "arabizi": "el 7or bel ghamza",
+      "meaning": "الذكي اللبيب يفهم بالإشارة الخفيفة دون حاجة للتكرار.",
+      "category": "wisdom",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_083",
+      "text": "إذا شفت صاحبك عسل ما تلحسوش كامل",
+      "arabizi": "ida cheft sa7bek 3sel",
+      "meaning": "لا تستغل طيبة أصدقائك وكرمهم بشكل مفرط.",
+      "category": "social",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_084",
+      "text": "البس قدك يواتيك",
+      "arabizi": "elbes 9addek ywatik",
+      "meaning": "عِش على قدر إمكانياتك وتواضع دون تكلّف.",
+      "category": "humility",
+      "region": "GENERAL"
+    },
+    {
+      "id": "prv_085",
+      "text": "كي تغيب القطوطة تلعب الفيران",
+      "arabizi": "ki tghib l9atouta tel3ab lfiran",
+      "meaning": "غياب الرقابة والمسؤول يؤدي للفوضى والتسيب.",
+      "category": "management",
+      "region": "GENERAL"
     }
   ],
   "memes_and_trends": [
@@ -655,6 +1007,318 @@
       "wilaya_code": 11,
       "category": "tourism",
       "description": "قمة جبلية بركانية في قلب التمنراست تُعرف بأجمل مشاهد الشروق والغروب في الصحراء."
+    },
+    {
+      "id": "lmk_027",
+      "name": "جامع الجزائر الأعظم",
+      "arabizi": "djamaa el djazair",
+      "wilaya": "الجزائر (16)",
+      "category": "architecture",
+      "description": "ثالث أكبر مسجد في العالم وأطول مئذنة في العالم (265 متراً) يطل على خليج الجزائر في المحمدية."
+    },
+    {
+      "id": "lmk_028",
+      "name": "حديقة التجارب الحامة",
+      "arabizi": "jardin d'essai el hamma",
+      "wilaya": "الجزائر (16)",
+      "category": "nature",
+      "description": "من أقدم وأجمل الحدائق النباتية في إفريقيا (تأسست 1832) وتضم آلاف الأصناف النباتية النادرة."
+    },
+    {
+      "id": "lmk_029",
+      "name": "البريد المركزي (La Grande Poste)",
+      "arabizi": "la grande poste alger",
+      "wilaya": "الجزائر (16)",
+      "category": "architecture",
+      "description": "تحفة معمارية نيو-موريسكية في قلب العاصمة الجزائرية ورمز تاريخي ومعماري بارز."
+    },
+    {
+      "id": "lmk_030",
+      "name": "متحف باردو الوطني",
+      "arabizi": "musee du bardo",
+      "wilaya": "الجزائر (16)",
+      "category": "museum",
+      "description": "قصر عثماني يعرض كنوز ما قبل التاريخ والإثنوغرافيا الجزائرية بما فيها ملكة الطوارق تينهنان."
+    },
+    {
+      "id": "lmk_031",
+      "name": "قلعة بني حماد (اليونسكو)",
+      "arabizi": "kalaa beni hammad",
+      "wilaya": "المسيلة (28)",
+      "category": "unesco_heritage",
+      "description": "أول عاصمة للدولة الحمادية (1007م) وموقع تراث عالمي لليونسكو بجبال المعاضيد."
+    },
+    {
+      "id": "lmk_032",
+      "name": "وادي ميزاب والقصور الخمسة (اليونسكو)",
+      "arabizi": "vallee du mzab ghardaia",
+      "wilaya": "غرداية (47)",
+      "category": "unesco_heritage",
+      "description": "خمسة قصور عتيقة (غرداية، بني يزقن، مليكة، العطف، بونورة) بنظام عمراني ومائي عبقري مصنف عالمياً."
+    },
+    {
+      "id": "lmk_033",
+      "name": "قصر المشور",
+      "arabizi": "palais el mechouar",
+      "wilaya": "تلمسان (13)",
+      "category": "heritage",
+      "description": "القصر الملكي التاريخي للدولة الزيانية في قلب تلمسان، تحفة فن العمارة الأندلسية المغاربية."
+    },
+    {
+      "id": "lmk_034",
+      "name": "قلعة المنصورة ومئذنتها",
+      "arabizi": "mansourah tlemcen",
+      "wilaya": "تلمسان (13)",
+      "category": "heritage",
+      "description": "معلم أثري شامخ من القرن الرابع عشر بمئذنة مهيبة تشهد على تاريخ تلمسان العريق."
+    },
+    {
+      "id": "lmk_035",
+      "name": "مغارات بني عاد",
+      "arabizi": "grottes de beni add",
+      "wilaya": "تلمسان (13)",
+      "category": "nature",
+      "description": "كهوف كلسية ساحرة بعمق 57 متراً تحت الأرض بتشكيلات صواعد ونوازل طبيعية مبهرة."
+    },
+    {
+      "id": "lmk_036",
+      "name": "شلالات لوريط",
+      "arabizi": "cascades el ourit",
+      "wilaya": "تلمسان (13)",
+      "category": "nature",
+      "description": "شلالات طبيعية خلابة يتوسطها جسر حديدي تاريخي صممه غوستاف إيفل."
+    },
+    {
+      "id": "lmk_037",
+      "name": "ضريح إمدغاسن",
+      "arabizi": "medracen batna",
+      "wilaya": "باتنة (05)",
+      "category": "archaeology",
+      "description": "أقدم ضريح ملكي نوميدي في شمال إفريقيا (القرن 3 ق.م) شاهد على حضارة الأوراس ونوميديا."
+    },
+    {
+      "id": "lmk_038",
+      "name": "شرفات غوفي",
+      "arabizi": "balcons de ghoufi",
+      "wilaya": "باتنة (05)",
+      "category": "nature_heritage",
+      "description": "أخدود صخري مذهل تزينه القرى الشاوية الحجرية وبساتين النخيل المعلقة في جبال الأوراس."
+    },
+    {
+      "id": "lmk_039",
+      "name": "الضريح الملكي الموريتاني (قبر الرومية)",
+      "arabizi": "tombeau de la chretienne tipaza",
+      "wilaya": "تيبازة (42)",
+      "category": "archaeology",
+      "description": "ضريح ملكي دائري ضخم يعود للملك يوبا الثاني وكليوباترا سيليني يطل على سهل متيجة والبحر."
+    },
+    {
+      "id": "lmk_040",
+      "name": "كاب كاربون ويما قورايا",
+      "arabizi": "cap carbon yemma gouraya",
+      "wilaya": "بجاية (06)",
+      "category": "nature",
+      "description": "أعلى منارة طبيعية على البحر المتوسط وقمة جبلية ساحرة تحتضن خليج بجاية."
+    },
+    {
+      "id": "lmk_041",
+      "name": "شلالات كفريدة",
+      "arabizi": "cascades de kefrida",
+      "wilaya": "بجاية (06)",
+      "category": "nature",
+      "description": "أعلى شلال في الجزائر (50 متراً) يتدفق وسط غابات خضراء على طريق بجاية-سطيف."
+    },
+    {
+      "id": "lmk_042",
+      "name": "جبال جرجرة وتيكجدة",
+      "arabizi": "djurdjura tikjda",
+      "wilaya": "البويرة / تيزي وزو (10/15)",
+      "category": "nature",
+      "description": "سلسلة جبلية شاهقة (قمة لالة خديجة 2308م) ومحطة سياحية جبلية للثلوج والتسلق."
+    },
+    {
+      "id": "lmk_043",
+      "name": "جبال الشريعة",
+      "arabizi": "chrea blida",
+      "wilaya": "البليدة (09)",
+      "category": "nature",
+      "description": "الحظيرة الوطنية للشريعة بغابات الأرز الأطلسي والتلفريك السياحي المطل على متيجة."
+    },
+    {
+      "id": "lmk_044",
+      "name": "حمام دباغ (المسخوطين)",
+      "arabizi": "hammam debbagh guelma",
+      "wilaya": "قالمة (24)",
+      "category": "nature",
+      "description": "شلالات مائية ساخنة طبيعية تفوق حرارتها 96°م بتشكيلات كلسية نادرة عالمياً."
+    },
+    {
+      "id": "lmk_045",
+      "name": "المسرح الروماني بقالمة",
+      "arabizi": "theatre romain guelma",
+      "wilaya": "قالمة (24)",
+      "category": "archaeology",
+      "description": "مسرح روماني محفوظ بعناية يشهد على تاريخ مدينة كالاما القديمة."
+    },
+    {
+      "id": "lmk_046",
+      "name": "قصر أحمد باي",
+      "arabizi": "palais ahmed bey constantine",
+      "wilaya": "قسنطينة (25)",
+      "category": "heritage",
+      "description": "تحفة معمارية من القرن 19 بزليج فاخر وحدائق أندلسية ولوحات تاريخية في قلب قسنطينة."
+    },
+    {
+      "id": "lmk_047",
+      "name": "جسر سيدي مسيد المعلق",
+      "arabizi": "pont sidi mcid",
+      "wilaya": "قسنطينة (25)",
+      "category": "architecture",
+      "description": "أيقونة مدينة الجسور المعلقة، يرتفع 175 متراً فوق أخدود وادي الرمال."
+    },
+    {
+      "id": "lmk_048",
+      "name": "عين الفوارة",
+      "arabizi": "ain el fouara setif",
+      "wilaya": "سطيف (19)",
+      "category": "landmark",
+      "description": "النافورة الشهيرة بقلب مدينة سطيف ورمزها الشعبي الذي يقصده الزوار للشرب من مائها البارد."
+    },
+    {
+      "id": "lmk_049",
+      "name": "مدينة جميلة الأثرية (كويكول - اليونسكو)",
+      "arabizi": "djemila cuicul",
+      "wilaya": "سطيف (19)",
+      "category": "unesco_heritage",
+      "description": "مدينة رومانية جبلية كاملة المعالم مصنفة في التراث العالمي لليونسكو بولاية سطيف."
+    },
+    {
+      "id": "lmk_050",
+      "name": "بازيليك القديس أوغسطين",
+      "arabizi": "basilique saint augustin annaba",
+      "wilaya": "عنابة (23)",
+      "category": "heritage",
+      "description": "معلم تاريخي ومعماري يطل على آثار هيبون العريقة وخليج عنابة الساحر."
+    },
+    {
+      "id": "lmk_051",
+      "name": "بحيرات القالة (تونغا وأوبيرا)",
+      "arabizi": "el kala lac tonga",
+      "wilaya": "الطارف (36)",
+      "category": "nature",
+      "description": "محمية طبيعية رطبة مصنفة دولياً (رامسار) وتشتهر بالمرجان والطيور المهاجرة."
+    },
+    {
+      "id": "lmk_052",
+      "name": "الكورنيش الجيجلي والكهوف العجيبة",
+      "arabizi": "corniche jijel grottes merveilleuses",
+      "wilaya": "جيجل (18)",
+      "category": "nature",
+      "description": "طريق ساحلي جبلي من الأجمل في المتوسط مع شواطئ فيروزية والكهوف العجيبة."
+    },
+    {
+      "id": "lmk_053",
+      "name": "هضبة أسكرام وجبال الهقار",
+      "arabizi": "assekrem hoggar tamanrasset",
+      "wilaya": "تمنراست (11)",
+      "category": "nature_sahara",
+      "description": "قمة بركانية بارتفاع 2728م تُعرف بأنها من أجمل مواقع شروق وغروب الشمس في العالم."
+    },
+    {
+      "id": "lmk_054",
+      "name": "حظيرة طاسيلي ناجر (اليونسكو)",
+      "arabizi": "tassili najjer djanet",
+      "wilaya": "جانت (56)",
+      "category": "unesco_heritage",
+      "description": "أكبر متحف مفتوح للرسوم والنقوش الصخرية ما قبل التاريخ في العالم، مع كثبان سيفار وتادرارت."
+    },
+    {
+      "id": "lmk_055",
+      "name": "واحة تاغيت والكثبان الذهبية",
+      "arabizi": "taghit bechar",
+      "wilaya": "بشار (08)",
+      "category": "nature_sahara",
+      "description": "ساحرة الساورة حيث تتعانق أشجار النخيل مع كثبان العرق الغربي الكبير والنقوش الصخرية."
+    },
+    {
+      "id": "lmk_056",
+      "name": "واحة بني عباس (جوهرة الساورة)",
+      "arabizi": "beni abbes",
+      "wilaya": "بني عباس (52)",
+      "category": "nature_sahara",
+      "description": "واحة صحراوية ساحرة على شكل عقرب من النخيل تشتهر باحتفالات المولد النبوي والسبّوع."
+    },
+    {
+      "id": "lmk_057",
+      "name": "الواحة الحمراء تيميمون والفقارات",
+      "arabizi": "timimoun foggara",
+      "wilaya": "تيميمون (49)",
+      "category": "unesco_heritage",
+      "description": "مدينة القصور الطينية الحمراء ونظام الري التقليدي العبقري بالفقارات المصنف في اليونسكو."
+    },
+    {
+      "id": "lmk_058",
+      "name": "متحف نصر الدين دينيه وقصر الدير",
+      "arabizi": "boussaada musee dinet",
+      "wilaya": "المسيلة (28)",
+      "category": "culture",
+      "description": "واحة بوسعادة بوابة الصحراء ومتحف الفنان التشكيلي إتيان (نصر الدين) دينيه."
+    },
+    {
+      "id": "lmk_059",
+      "name": "قلعة سانتا كروز وجبل مرجاجو",
+      "arabizi": "santa cruz murdjadjo oran",
+      "wilaya": "وهران (31)",
+      "category": "heritage",
+      "description": "حصن تاريخي يطل على كامل خليج وهران ومينائها من قمة جبل مرجاجو."
+    },
+    {
+      "id": "lmk_060",
+      "name": "مسجد سيدي عقبة",
+      "arabizi": "mosquee sidi okba biskra",
+      "wilaya": "بسكرة (07)",
+      "category": "heritage",
+      "description": "من أقدم المساجد في شمال إفريقيا (القرن السابع الميلادي) بواحة سيدي عقبة قرب بسكرة."
+    },
+    {
+      "id": "lmk_061",
+      "name": "مدينة القباب وادي سوف",
+      "arabizi": "el oued ville aux mille coupoles",
+      "wilaya": "الوادي (39)",
+      "category": "architecture",
+      "description": "تُلقّب بمدينة الألف قبة بفضل هندستها المعمارية الصحراوية الفريدة وغوط النخيل."
+    },
+    {
+      "id": "lmk_062",
+      "name": "الأهرامات الأمازيغية (الأجدار)",
+      "arabizi": "djeddars tiaret",
+      "wilaya": "تيارت (14)",
+      "category": "archaeology",
+      "description": "13 هرماً حجرياً جنائزياً يعود للقرن الرابع والسابع الميلادي بولاية تيارت."
+    },
+    {
+      "id": "lmk_063",
+      "name": "آثار مادوروس (مداوروش)",
+      "arabizi": "madaure souk ahras",
+      "wilaya": "سوق أهراس (41)",
+      "category": "archaeology",
+      "description": "المدينة النوميدية الرومانية التي درس فيها القديس أوغسطين وأبوليوس صاحب أول رواية في التاريخ."
+    },
+    {
+      "id": "lmk_064",
+      "name": "آثار تيمقاد (اليونسكو)",
+      "arabizi": "timgad thamugadi",
+      "wilaya": "باتنة (05)",
+      "category": "unesco_heritage",
+      "description": "تُلقّب ببومبي إفريقيا، مدينة رومانية مخططة هندسياً بشوارع متعامدة وقوس تراجان الشهير."
+    },
+    {
+      "id": "lmk_065",
+      "name": "ساحة الشهداء والقصبة العتيقة (اليونسكو)",
+      "arabizi": "casbah d'alger",
+      "wilaya": "الجزائر (16)",
+      "category": "unesco_heritage",
+      "description": "المدينة التاريخية للجزائر العتيقة بأزقتها المدرّجة وبيوتها البيضاء ذات الوسط الدار وقصورها العثمانية."
     }
   ],
   "gastronomy": [
@@ -849,6 +1513,610 @@
       "category": "street_food",
       "origin": "PAN_ALGERIAN",
       "description": "فطائر صباحية ذهبية مقلية وهشة من الخارج، رفيقة الصباح الجزائري والشاي بالنعناع."
+    },
+    {
+      "id": "food_025",
+      "name": "الشخشوخة البسكرية",
+      "arabizi": "chakhchoukha biskria",
+      "category": "main_dish",
+      "origin": "SOUTH_BISKRA",
+      "description": "رقائق خبز رقيق مسقية بمرقة حمراء حارة بلحم الخروف والحمص والبطاطا، رمز كرم الزيبان."
+    },
+    {
+      "id": "food_026",
+      "name": "شخشوخة الظفر القسنطينية",
+      "arabizi": "chakhchoukha constantinoise",
+      "category": "festive_dish",
+      "origin": "EAST_CONSTANTINE",
+      "description": "قطع عجين صغيرة جداً مقطعة بالأصابع ومطهوة على البخار ومسقية بمرق اللحم والحمص والزبدة."
+    },
+    {
+      "id": "food_027",
+      "name": "الرشتة العاصمية",
+      "arabizi": "rechta algeroise",
+      "category": "festive_dish",
+      "origin": "CENTER_ALGIERS",
+      "description": "شعيرية رفيعة طازجة مطهوة على البخار مع مرق أبيض بالدجاج واللفت والقرعة والقرفة، طبق الجمعة والأعياد."
+    },
+    {
+      "id": "food_028",
+      "name": "المحاجب",
+      "arabizi": "mhajeb / mahdjouba",
+      "category": "street_food",
+      "origin": "PAN_ALGERIAN",
+      "description": "فطائر سميد مورقة محشوة بشكشوكة البصل والطماطم والفلفل الحار، أيقونة أكل الشارع الجزائري."
+    },
+    {
+      "id": "food_029",
+      "name": "الكرنتيكا (القرنطيطة)",
+      "arabizi": "karantika / garantita",
+      "category": "street_food",
+      "origin": "WEST_ORAN",
+      "description": "فطيرة دافئة من دقيق الحمص بالكمون والهريسة تُؤكل داخل خبز الباغيت، محبوبة الطلبة والجميع."
+    },
+    {
+      "id": "food_030",
+      "name": "شوربة فريك",
+      "arabizi": "chorba frik",
+      "category": "soup",
+      "origin": "PAN_ALGERIAN",
+      "description": "سيدة المائدة الرمضانية الجزائرية بالقمح الأخضر المدخن (الفريك) واللحم والحشيش والنعناع."
+    },
+    {
+      "id": "food_031",
+      "name": "البوراك الجزائري",
+      "arabizi": "bourak",
+      "category": "appetizer",
+      "origin": "PAN_ALGERIAN",
+      "description": "أوراق ديول مقرمشة محشوة باللحم المفروم أو التونة أو البطاطا والجبن والبقدونس مع عصرة ليمون."
+    },
+    {
+      "id": "food_032",
+      "name": "قلب اللوز (الشامية)",
+      "arabizi": "kalb el louz / chamia",
+      "category": "ramadan_sweet",
+      "origin": "PAN_ALGERIAN",
+      "description": "حلوى رمضان الأولى بالسميد الخشن واللوز وماء الزهر المسقية بالشربات الدافئة."
+    },
+    {
+      "id": "food_033",
+      "name": "زلابية بوفاريك",
+      "arabizi": "zlabia boufarik",
+      "category": "ramadan_sweet",
+      "origin": "CENTER_BLIDA",
+      "description": "زلابية ذهبية عريضة مقرمشة ومعسلة تشتهر بها مدينة بوفاريك في سهرات رمضان."
+    },
+    {
+      "id": "food_034",
+      "name": "المقروط الجزائري",
+      "arabizi": "makrout",
+      "category": "traditional_sweet",
+      "origin": "PAN_ALGERIAN",
+      "description": "معينات السميد المحشوة بالغرس (عجينة التمر) أو اللوز والمعسلة بماء الزهر، تاج الحلويات التقليدية."
+    },
+    {
+      "id": "food_035",
+      "name": "الجوزية القسنطينية",
+      "arabizi": "djouzia constantinoise",
+      "category": "festive_sweet",
+      "origin": "EAST_CONSTANTINE",
+      "description": "نوجة بيضاء فاخرة محضرة بعسل النحل الصافي وحبات الجوز الكاملة، فخر قسنطينة."
+    },
+    {
+      "id": "food_036",
+      "name": "الدزيريات",
+      "arabizi": "dziriettes",
+      "category": "festive_sweet",
+      "origin": "CENTER_ALGIERS",
+      "description": "حلوى عاصمية راقية مقروصة على شكل زهرة ومحشوة بعقدة اللوز المعطرة بماء الزهر وقشر الليمون."
+    },
+    {
+      "id": "food_037",
+      "name": "القريوش",
+      "arabizi": "griwech",
+      "category": "traditional_sweet",
+      "origin": "PAN_ALGERIAN",
+      "description": "عجين مضفّر مقرمش مقلي ومعسّل ومرشوش بالجلجلان المحمص، مرافق للشاي في الأعياد."
+    },
+    {
+      "id": "food_038",
+      "name": "طاجين الحلو (اللحم الحلو)",
+      "arabizi": "lham lahlou",
+      "category": "ramadan_dish",
+      "origin": "PAN_ALGERIAN",
+      "description": "طبق رمضاني فريد يجمع البرقوق المجفف والمشمش والزبيب بماء الزهر والقرفة واللوز."
+    },
+    {
+      "id": "food_039",
+      "name": "تيكربابين (العصبان القبائلي)",
+      "arabizi": "tikourbabine",
+      "category": "main_dish",
+      "origin": "KABYLIA",
+      "description": "كرات سميد متبلة بالنعناع والكسبر مطهوة في مرق خضار ولحم دافئ في جبال جرجرة."
+    },
+    {
+      "id": "food_040",
+      "name": "آغروم أقران / آغروم لحوال",
+      "arabizi": "aghroum aqourane / lahwal",
+      "category": "bread",
+      "origin": "KABYLIA",
+      "description": "كسرة قبائلية تقليدية بالسميد وزيت الزيتون أو محشوة بالأعشاب الجبلية العطرية."
+    },
+    {
+      "id": "food_041",
+      "name": "خبز تاغلة (الملة الصحراوية)",
+      "arabizi": "taguella / mella",
+      "category": "bread",
+      "origin": "SOUTH_HOGGAR",
+      "description": "الخبز التارقي العريق المخبوز تحت الرمل الساخن وجمر الصحراء، يقدم مفتتاً مع مرق ساخن."
+    },
+    {
+      "id": "food_042",
+      "name": "الرفيس القسنطيني",
+      "arabizi": "rfiss constantinois",
+      "category": "festive_sweet",
+      "origin": "EAST_CONSTANTINE",
+      "description": "فتات مبسّس مطهو على البخار ومسقي بالزبدة والعسل والحليب وماء الورد ومزين بالجوز."
+    },
+    {
+      "id": "food_043",
+      "name": "الروينة والبسيسة",
+      "arabizi": "rouina / bsissa",
+      "category": "traditional_food",
+      "origin": "PAN_ALGERIAN",
+      "description": "دقيق القمح والشعير المحمص والمطحون مع التوابل، يُخلط بالماء أو الزيت والعسل كغذاء طاقوي أصيل."
+    },
+    {
+      "id": "food_044",
+      "name": "البوزلوف",
+      "arabizi": "bouzellouf",
+      "category": "festive_dish",
+      "origin": "PAN_ALGERIAN",
+      "description": "طبق عيد الأضحى التقليدي المحضّر من رأس الخروف المشوّط والمطهو بالكمون والثوم والدرسة."
+    },
+    {
+      "id": "food_045",
+      "name": "العصبان والدوارة",
+      "arabizi": "osbane / douara",
+      "category": "festive_dish",
+      "origin": "PAN_ALGERIAN",
+      "description": "طبق عائلي تقليدي في عيد الأضحى محشو بالأرز والحمص والنعناع والبهارات في مرق أحمر."
+    },
+    {
+      "id": "food_046",
+      "name": "الدوبارة البسكرية",
+      "arabizi": "doubara biskria",
+      "category": "street_food",
+      "origin": "SOUTH_BISKRA",
+      "description": "حمص وفول ساخن مع صلصة طماطم حارة وزيت زيتون وكمون وكسبر، إفطار شتوي شهير ببسكرة."
+    },
+    {
+      "id": "food_047",
+      "name": "السفيرية العاصمية",
+      "arabizi": "sfiria",
+      "category": "main_dish",
+      "origin": "CENTER_ALGIERS",
+      "description": "كرات مقرمشة من الخبز والجبن والبيض تُقدّم في مرق أبيض بالدجاج والحمص والقرفة."
+    },
+    {
+      "id": "food_048",
+      "name": "الكباب العاصمي",
+      "arabizi": "kebab algerois",
+      "category": "main_dish",
+      "origin": "CENTER_ALGIERS",
+      "description": "بطاطا مقلية متبلة مغمورة في مرق دجاج أبيض بالحمص والبقدونس وعقدة البيض والليمون."
+    },
+    {
+      "id": "food_049",
+      "name": "البقلاوة الجزائرية",
+      "arabizi": "baklawa dziria",
+      "category": "festive_sweet",
+      "origin": "PAN_ALGERIAN",
+      "description": "طبقات عجين رقيقة مورّقة محشوة باللوز والجوز ومعسّلة بماء الزهر، سيدة أعراس الجزائر."
+    },
+    {
+      "id": "food_050",
+      "name": "المشوك",
+      "arabizi": "mchewek",
+      "category": "traditional_sweet",
+      "origin": "PAN_ALGERIAN",
+      "description": "كرات اللوز الطرية المغلفة برقائق اللوز والمزينة بحبة كرز، حاضرة في كل صينية عيد."
+    },
+    {
+      "id": "food_051",
+      "name": "الشاي الصحراوي بالتقليد التارقي",
+      "arabizi": "atay sahraoui",
+      "category": "beverage",
+      "origin": "SOUTH",
+      "description": "طقس ضيافة من ثلاث كؤوس (الأول مر كالحياة، الثاني حلو كالحب، الثالث خفيف كالنسيم) برغوة كثيفة."
+    },
+    {
+      "id": "food_052",
+      "name": "المخنفر والمطلوع",
+      "arabizi": "matlou3 / mkhanfer",
+      "category": "bread",
+      "origin": "PAN_ALGERIAN",
+      "description": "الخبز المنزلي الجزائري المخبوز على طاجين الطين أو الحديد، أساسي مع الشوربة والزيتون."
+    }
+  ],
+  "traditions": [
+    {
+      "id": "trd_001",
+      "name": "الشدة التلمسانية",
+      "arabizi": "chedda tlemcenienne",
+      "category": "traditional_dress",
+      "region": "WEST_TLEMCEN",
+      "unesco": true,
+      "description": "لباس العروس التلمسانية الملكي المرصّع بخيوط الفتلة والجوهر والتاج المخروطي، مصنف في التراث اللامادي لليونسكو (2012)."
+    },
+    {
+      "id": "trd_002",
+      "name": "الكاراكو العاصمي",
+      "arabizi": "karakou algerois",
+      "category": "traditional_dress",
+      "region": "CENTER_ALGIERS",
+      "unesco": true,
+      "description": "سترة مخملية مطرزة بخيوط المجبود والفتلة الذهبية تُرتدى مع سروال الشلقة أو المدور في الأعراس العاصمية."
+    },
+    {
+      "id": "trd_003",
+      "name": "القندورة القسنطينية (الفرقاني)",
+      "arabizi": "gandoura constantinoise fergani",
+      "category": "traditional_dress",
+      "region": "EAST_CONSTANTINE",
+      "unesco": true,
+      "description": "فستان قطيفة فاخر مطرز يدوياً بخيوط الذهب المجبود، تحفة تراث الشرق الجزائري المصنف عالمياً."
+    },
+    {
+      "id": "trd_004",
+      "name": "البلوزة الوهرانية",
+      "arabizi": "blousa wahrania",
+      "category": "traditional_dress",
+      "region": "WEST_ORAN",
+      "unesco": false,
+      "description": "لباس تقليدي أنيق في الغرب الجزائري يتميز بصدر مرصّع بالعقيق والأحجار والزخارف اللامعة."
+    },
+    {
+      "id": "trd_005",
+      "name": "الجبة القبائلية",
+      "arabizi": "djebba kabyle / takendourt",
+      "category": "traditional_dress",
+      "region": "KABYLIA",
+      "unesco": false,
+      "description": "فستان ملون زاهٍ مزين بشرائط التطريز الهندسي الأمازيغي والحزام والفوطة وحلي أث يني الفضية."
+    },
+    {
+      "id": "trd_006",
+      "name": "الملحفة الشاوية",
+      "arabizi": "melhfa chaouia",
+      "category": "traditional_dress",
+      "region": "EAST_AURES",
+      "unesco": true,
+      "description": "لباس المرأة الأوراسية الفضفاض المشدود بخلال فضي تقليدي وحزام مزركش يعكس عراقة الأوراس."
+    },
+    {
+      "id": "trd_007",
+      "name": "الحايك والعجار",
+      "arabizi": "el hayek wel 3jar",
+      "category": "traditional_dress",
+      "region": "CENTER",
+      "unesco": false,
+      "description": "الرداء الأبيض الحريري أو الصوفي التقليدي للجزائريات، رمز الأناقة والوقار التاريخي في القصبة والمدن العتيقة."
+    },
+    {
+      "id": "trd_008",
+      "name": "البرنوس الجزائري الوبري",
+      "arabizi": "burnous",
+      "category": "traditional_dress",
+      "region": "PAN_ALGERIAN",
+      "unesco": false,
+      "description": "معطف صوفي أو وبري طويل بغطاء رأس يرمز للهيبة والرجولة والكرم ويُهدى في المناسبات الكبرى."
+    },
+    {
+      "id": "trd_009",
+      "name": "القشابية الجلفاوية / المسعدية",
+      "arabizi": "kachabia",
+      "category": "traditional_dress",
+      "region": "HIGH_PLATEAUS",
+      "unesco": false,
+      "description": "رداء شتوي منسوج يدوياً من وبر الإبل وصوف الغنم يقي من برد الهضاب العليا وتشتهر به الجلفة ومسعد."
+    },
+    {
+      "id": "trd_010",
+      "name": "تاقلموست (اللثام التارقي)",
+      "arabizi": "tagelmust / cheche",
+      "category": "traditional_dress",
+      "region": "SOUTH_HOGGAR",
+      "unesco": false,
+      "description": "عمامة ولثام طويل بلون النيلة الأزرق يرتديه رجال الطوارق في الهقار والطاسيلي لحماية الوجه والوقار."
+    },
+    {
+      "id": "trd_011",
+      "name": "التويزة",
+      "arabizi": "twiza",
+      "category": "customs_solidarity",
+      "region": "PAN_ALGERIAN",
+      "unesco": false,
+      "description": "تقليد تضامني عريق يتطوع فيه الجيران وأهل القرية معاً للبناء أو الحصاد أو جني الزيتون أو تحضير الأعراس."
+    },
+    {
+      "id": "trd_012",
+      "name": "الوزيعة (ثيمشرط)",
+      "arabizi": "lwzi3a / timechret",
+      "category": "customs_solidarity",
+      "region": "KABYLIA",
+      "unesco": false,
+      "description": "عادة تكافل اجتماعي قبائلية تُذبح فيها الذبائح وتُقسّم بالتساوي على كل عائلات القرية فقيرها وغنيها."
+    },
+    {
+      "id": "trd_013",
+      "name": "احتفالات يناير (أمنزو ن يناير)",
+      "arabizi": "yennayer",
+      "category": "celebration",
+      "region": "PAN_ALGERIAN",
+      "unesco": false,
+      "description": "رأس السنة الأمازيغية في 12 جانفي (عطلة وطنية رسمية)، تُحضّر فيه أطباق تقليدية وتُوزّع حلويات التراز على الأطفال."
+    },
+    {
+      "id": "trd_014",
+      "name": "السبيبة في جانت",
+      "arabizi": "sebeiba djanet",
+      "category": "celebration",
+      "region": "SOUTH_DJANET",
+      "unesco": true,
+      "description": "مهرجان وطقس سلام تاريخي عريق للطوارق في جانت يمتد عشرة أيام من الرقص والإنشاد، مصنف في اليونسكو (2014)."
+    },
+    {
+      "id": "trd_015",
+      "name": "الركب السنوي لسيدي الشيخ",
+      "arabizi": "rakb sidi cheikh",
+      "category": "celebration",
+      "region": "SOUTH_EL_BAYADH",
+      "unesco": true,
+      "description": "تظاهرة ثقافية وروحية سنوية في الأبيض سيدي الشيخ تجمع الفنتازيا والمديح والضيافة، مصنفة في اليونسكو."
+    },
+    {
+      "id": "trd_016",
+      "name": "احتفال السبّوع في تيميمون",
+      "arabizi": "sboua timimoun",
+      "category": "celebration",
+      "region": "SOUTH_TIMIMOUN",
+      "unesco": true,
+      "description": "احتفالات المولد النبوي على مدى أسبوع كامل في قصور قورارة بالمديح الديني والأعلام، مصنف في اليونسكو."
+    },
+    {
+      "id": "trd_017",
+      "name": "ليلة الحنة وتصديرة العروس",
+      "arabizi": "lilet lhenna w tasdira",
+      "category": "wedding",
+      "region": "PAN_ALGERIAN",
+      "unesco": false,
+      "description": "من أجمل طقوس العرس الجزائري حيث تتألق العروس بسبعة ألبسة تقليدية من مختلف مناطق الوطن وتُخضّب يداها بالحناء."
+    },
+    {
+      "id": "trd_018",
+      "name": "العولة السنوية",
+      "arabizi": "el 3oula",
+      "category": "customs_home",
+      "region": "PAN_ALGERIAN",
+      "unesco": false,
+      "description": "تحضير المؤونة السنوية في الصيف (فتل الكسكس والبركوكس، تجفيف الطماطم والفلفل، إعداد الفريك والتوابل)."
+    },
+    {
+      "id": "trd_019",
+      "name": "سهرة رمضان والقصرة",
+      "arabizi": "sahret ramdan",
+      "category": "celebration",
+      "region": "PAN_ALGERIAN",
+      "unesco": false,
+      "description": "الاجتماع العائلي بعد التراويح حول صينية الشاي بالنعناع وقلب اللوز والزلابية وألعاب الدومينو والبوڤالة."
+    },
+    {
+      "id": "trd_020",
+      "name": "البوڤالة العاصمية",
+      "arabizi": "el bougala",
+      "category": "folklore",
+      "region": "CENTER",
+      "unesco": false,
+      "description": "تراث شعري شفوي نسائي تُلقى فيه أبيات مسجوعة جميلة في سهرات رمضان للتفاؤل والغزل والود."
+    },
+    {
+      "id": "trd_021",
+      "name": "الباروك (هدية البركة)",
+      "arabizi": "el barouk",
+      "category": "customs_hospitality",
+      "region": "PAN_ALGERIAN",
+      "unesco": false,
+      "description": "تقليد جزائري لطيف بإهداء الجيران والضيوف نصيباً من حلويات العيد أو العرس أو عمرة العائدين."
+    },
+    {
+      "id": "trd_022",
+      "name": "الختان (الطهارة)",
+      "arabizi": "el khitan / tahara",
+      "category": "celebration",
+      "region": "PAN_ALGERIAN",
+      "unesco": false,
+      "description": "احتفال عائلي بهيج يرتدي فيه الطفل البرنوس الأبيض والجبادولي وتُقدّم فيه الطمينة والشاي والزغاريد."
+    },
+    {
+      "id": "trd_023",
+      "name": "ليلة 27 من رمضان (صيام الطفل الأول)",
+      "arabizi": "lilet 27 ramdan",
+      "category": "celebration",
+      "region": "PAN_ALGERIAN",
+      "unesco": false,
+      "description": "الاحتفاء بالطفل الذي يصوم أول يوم له بوضعه فوق مائدة مزينة بشربة الشربات والحلويات والتصوير العائلي."
+    },
+    {
+      "id": "trd_024",
+      "name": "قهوة الصباح والعصر",
+      "arabizi": "9ahwet sba7 wel 3asser",
+      "category": "customs_hospitality",
+      "region": "PAN_ALGERIAN",
+      "unesco": false,
+      "description": "طقس يومي أساسي في البيوت والمقاهي الجزائرية مع البغرير أو المسمن أو السفنج أو القاطو."
+    },
+    {
+      "id": "trd_025",
+      "name": "التبوريضة / الفنتازيا (العلفة)",
+      "arabizi": "fantasia / el baroud",
+      "category": "equestrian",
+      "region": "PAN_ALGERIAN",
+      "unesco": false,
+      "description": "عروض الفروسية التقليدية بالخيل البربرية وإطلاق البارود المتزامن في الأعياد والوعدات."
+    },
+    {
+      "id": "trd_026",
+      "name": "الراي الوهراني",
+      "arabizi": "rai algerien",
+      "category": "music",
+      "region": "WEST",
+      "unesco": true,
+      "description": "فن غنائي شعبي جزائري عالمي نشأ في الغرب الجزائري ويعبر عن هموم وأفراح الشباب، مصنف في اليونسكو (2022)."
+    },
+    {
+      "id": "trd_027",
+      "name": "المالوف القسنطيني",
+      "arabizi": "malouf constantinois",
+      "category": "music",
+      "region": "EAST_CONSTANTINE",
+      "unesco": false,
+      "description": "الموسيقى الأندلسية العريقة لمدينة قسنطينة وعنابة بآلات العود والرباب والكمان والدف."
+    },
+    {
+      "id": "trd_028",
+      "name": "الشعبي العاصمي",
+      "arabizi": "chaabi algerois",
+      "category": "music",
+      "region": "CENTER_ALGIERS",
+      "unesco": false,
+      "description": "فن القصبة الأصيل بآلة الماندول وشعر الملحون، أرسى دعائمه الحاج امحمد العنقة."
+    },
+    {
+      "id": "trd_029",
+      "name": "الحوزي والغرناطي التلمساني",
+      "arabizi": "hawzi tlemcenien",
+      "category": "music",
+      "region": "WEST_TLEMCEN",
+      "unesco": false,
+      "description": "طبع موسيقي أندلسي رقيق يجمع الشعر الملحون والمقامات العريقة في تلمسان."
+    },
+    {
+      "id": "trd_030",
+      "name": "الإمزاد (الهقار)",
+      "arabizi": "imzad",
+      "category": "music",
+      "region": "SOUTH_HOGGAR",
+      "unesco": true,
+      "description": "آلة موسيقية وترية وحيدة الوتر تعزفها نساء الطوارق حصراً وترافق الشعر والبطولات، مصنفة في اليونسكو (2013)."
+    },
+    {
+      "id": "trd_031",
+      "name": "موسيقى الديوان والقناوي",
+      "arabizi": "diwan bechar",
+      "category": "music",
+      "region": "SOUTH_WEST",
+      "unesco": false,
+      "description": "تراث موسيقي روحي وإيقاعي بآلة القمبري والقراقب، يحتضنه المهرجان الوطني للديوان ببشار."
+    },
+    {
+      "id": "trd_032",
+      "name": "الغناء الشاوي والقصبة والبندير",
+      "arabizi": "chaoui gasba bendir",
+      "category": "music",
+      "region": "EAST_AURES",
+      "unesco": false,
+      "description": "فن الأوراس الحماسي بإيقاعات البندير والقصبة والرقص الشاوي الأصيل."
+    },
+    {
+      "id": "trd_033",
+      "name": "أهليل قورارة",
+      "arabizi": "ahellil du gourara",
+      "category": "music",
+      "region": "SOUTH_TIMIMOUN",
+      "unesco": true,
+      "description": "غناء جماعي شعري زناتي عريق في واحات قورارة وتيميمون، مصنف في التراث العالمي لليونسكو (2008)."
+    },
+    {
+      "id": "trd_034",
+      "name": "الشعر الملحون",
+      "arabizi": "el melhoun",
+      "category": "literature",
+      "region": "PAN_ALGERIAN",
+      "unesco": false,
+      "description": "ديوان العرب والدارجة الجزائرية الذي وثّق التاريخ والحكمة والغزل بأبيات خالدة."
+    },
+    {
+      "id": "trd_035",
+      "name": "الركروك والعلاوي",
+      "arabizi": "allaoui",
+      "category": "dance",
+      "region": "WEST",
+      "unesco": false,
+      "description": "رقصة رجولية جماعية حماسية في الغرب الجزائري تتميز بحركات الأكتاف المتناغمة مع الزرنة والطبول."
+    },
+    {
+      "id": "trd_036",
+      "name": "الحلي الفضية لأث يني",
+      "arabizi": "bijoux ath yenni",
+      "category": "crafts",
+      "region": "KABYLIA",
+      "unesco": false,
+      "description": "صياغة الفضة المزينة بالمينا الملونة والمرجان الأحمر في قرى بني يني بولاية تيزي وزو."
+    },
+    {
+      "id": "trd_037",
+      "name": "النحاس القسنطيني",
+      "arabizi": "dinanderie constantinoise",
+      "category": "crafts",
+      "region": "EAST_CONSTANTINE",
+      "unesco": false,
+      "description": "فن النقش اليدوي على الصواني وأباريق النحاس والقطارة لتقطير ماء الزهر والورد بقسنطينة."
+    },
+    {
+      "id": "trd_038",
+      "name": "زربية بابار وغرداية وجبل عمور",
+      "arabizi": "tapis babar ghardaia",
+      "category": "crafts",
+      "region": "EAST_SOUTH",
+      "unesco": false,
+      "description": "سجاد صوفي يدوي برموز هندسية أمازيغية وألوان طبيعية تشتهر به خنشلة وغرداية والأغواط."
+    },
+    {
+      "id": "trd_039",
+      "name": "فخار القبائل والأوراس",
+      "arabizi": "poterie kabyle",
+      "category": "crafts",
+      "region": "KABYLIA_AURES",
+      "unesco": false,
+      "description": "أوانٍ طينية مشكّلة يدوياً ومزخرفة برسومات هندسية قديمة تُستعمل للطبخ وحفظ الماء وزيت الزيتون."
+    },
+    {
+      "id": "trd_040",
+      "name": "تقطير ماء الزهر والورد",
+      "arabizi": "ta9tir ma zhar",
+      "category": "crafts",
+      "region": "EAST_CENTER",
+      "unesco": false,
+      "description": "تقليد ربيعي عريق في قسنطينة والبليدة لتقطير أزهار النارنج والورد في القطارة النحاسية."
+    },
+    {
+      "id": "trd_041",
+      "name": "نظام الفقارة الصحراوي",
+      "arabizi": "foggara",
+      "category": "heritage_engineering",
+      "region": "SOUTH_ADRAR",
+      "unesco": true,
+      "description": "شبكة قنوات مائية جوفية تقليدية وتوزيع عادل للمياه بـ «كيال الماء» في أدرار وتيميمون، مصنفة في اليونسكو."
+    },
+    {
+      "id": "trd_042",
+      "name": "صناعة السروج والجلد التقليدي",
+      "arabizi": "sellerie traditionnelle",
+      "category": "crafts",
+      "region": "HIGH_PLATEAUS",
+      "unesco": false,
+      "description": "سروج خيول مطرزة بالخيط الذهبي والفضي تشتهر بها تيارت والأغواط والبيض والجلفة."
     }
   ]
 }

@@ -21,6 +21,7 @@ from .emotion import analyze_emotion
 from .codeswitch import profile_code_switching
 from .entities import extract_entities, get_wilaya_by_code
 from .ner import extract_ner, redact_pii
+from .orders import extract_order_payload
 from .phonetic import darja_phonetic_key, darja_similarity
 from .dialect import detect_dialect
 from .intent import identify_intent, IntentType
@@ -675,6 +676,24 @@ def get_openai_tool_definitions() -> List[Dict[str, Any]]:
                     "required": ["text"]
                 }
             }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "extract_order_payload",
+                "description": "Extract a validated, carrier-ready Algerian COD e-commerce order payload (Yalidine, ZR Express, Maystro, Guepex) with completeness & fake-order retour risk scoring.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "text": {"type": "string", "description": "Raw Algerian Darja/Arabizi/French customer order message."},
+                        "from_wilaya": {"type": "string", "description": "Origin wilaya code or name (default: '16')."},
+                        "default_carrier": {"type": "string", "description": "Fallback carrier if not mentioned (default: 'yalidine')."},
+                        "product_price_dzd": {"type": "number", "description": "Optional unit product price in DZD to compute COD total."},
+                        "product_name": {"type": "string", "description": "Optional product title for carrier parcel labels."}
+                    },
+                    "required": ["text"]
+                }
+            }
         }
     ]
 
@@ -879,6 +898,16 @@ def execute_agent_tool(name: str, arguments: Optional[Dict[str, Any]] = None) ->
             else arabizi_to_arabic(txt)
         )
         return {"input": txt, "direction": direction, "output": converted}
+
+    if name == "extract_order_payload":
+        order = extract_order_payload(
+            str(args.get("text", "")),
+            from_wilaya=args.get("from_wilaya", 16),
+            default_carrier=str(args.get("default_carrier", "yalidine")),
+            product_price_dzd=float(args["product_price_dzd"]) if args.get("product_price_dzd") is not None else None,
+            product_name=str(args.get("product_name", "")),
+        )
+        return order.to_dict()
 
     return {"error": f"Unknown darja-nlp tool: {name}"}
 

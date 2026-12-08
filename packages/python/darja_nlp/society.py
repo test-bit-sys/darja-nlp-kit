@@ -54,6 +54,30 @@ class PostalAccountMatch:
     is_algerie_poste_rip: bool = False
     is_valid_structure: bool = False
     masked: str = ""
+    expected_key: Optional[str] = None
+    checksum_valid: Optional[bool] = None
+
+
+def compute_ccp_key(ccp_account: str) -> str:
+    """Compute the official 2-digit Algérie Poste Clé CCP (weights 13..4 mod 100)."""
+    digits = re.sub(r"\D", "", str(ccp_account or ""))
+    if not digits:
+        return "00"
+    padded = digits[-10:].zfill(10)
+    total = sum(int(ch) * (13 - idx) for idx, ch in enumerate(padded))
+    return f"{total % 100:02d}"
+
+
+def compute_rip_key(ccp_account: str) -> str:
+    """Compute the official 2-digit Algérie Poste Clé RIP (modulo 97 on 00799999 + 10-digit CCP)."""
+    digits = re.sub(r"\D", "", str(ccp_account or ""))
+    if not digits:
+        return "97"
+    ccp_10 = digits[-10:].zfill(10)
+    base_num = int(f"00799999{ccp_10}") * 100
+    rem = base_num % 97
+    key_val = 97 - rem
+    return f"{key_val:02d}"
 
 
 @dataclass
@@ -179,6 +203,7 @@ def parse_algerian_rip_ccp(text: str, mask: bool = False) -> Dict[str, Any]:
         if len(digits) == 20 and digits.startswith("00799999"):
             ccp_10 = digits[8:18]
             rip_key = digits[18:20]
+            exp_rip_key = compute_rip_key(ccp_10)
             masked = f"{digits[:8]}******{digits[14:]}" if mask else digits
             if digits not in seen_norm:
                 seen_norm.add(digits)
@@ -191,11 +216,14 @@ def parse_algerian_rip_ccp(text: str, mask: bool = False) -> Dict[str, Any]:
                     is_algerie_poste_rip=True,
                     is_valid_structure=True,
                     masked=masked,
+                    expected_key=exp_rip_key,
+                    checksum_valid=(rip_key == exp_rip_key),
                 ))
 
     for m in _RE_CCP_CL.finditer(text):
         acct = m.group(1)
         cle = m.group(2).zfill(2) if m.group(2) else None
+        exp_ccp_key = compute_ccp_key(acct)
         norm_ccp = f"{acct}/{cle}" if cle else acct
         if acct not in seen_norm and not any(a.ccp_account == acct.lstrip("0") for a in accounts):
             seen_norm.add(acct)
@@ -209,6 +237,8 @@ def parse_algerian_rip_ccp(text: str, mask: bool = False) -> Dict[str, Any]:
                 is_algerie_poste_rip=False,
                 is_valid_structure=5 <= len(acct) <= 10,
                 masked=masked,
+                expected_key=exp_ccp_key,
+                checksum_valid=(cle == exp_ccp_key) if cle is not None else None,
             ))
 
     low = text.lower()

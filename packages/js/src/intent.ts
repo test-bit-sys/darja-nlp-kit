@@ -35,7 +35,7 @@ const INTENT_RULES: Array<{ intent: IntentType; keywords: string[] }> = [
     keywords: [
       'كوموندي', 'نكوموندي', 'كومونديلي', 'كوموندالي', 'باغي نشري', 'راني باغي', 'باغي', 'حاب نشري',
       'حبيت نشري', 'راني حاب', 'حاب', 'حبيت', 'ابعثلي', 'ابعثهالي', 'ابعثوهالي', 'احجزلي', 'حجز', 'احجز',
-      'راني شاري', 'نشريها', 'نشري', 'جيبهالي', 'حاب نطلب', 'طلب شراء', 'نحتاج حبة', 'نحتاج زوج', 'نحتاج',
+      'راني شاري', 'نشريها', 'نشري', 'نخلصك', 'جيبهالي', 'حاب نطلب', 'طلب شراء', 'نحتاج حبة', 'نحتاج زوج', 'نحتاج',
       'commander', 'ncommander', 'ncomondi', 'nkomondi', 'komondi', 'kumundi', 'baghi nchri', 'rani baghi', 'baghi', 'hab nchri', '7ab nchri',
       'rani hab', 'rani 7ab', 'hab', '7ab', 'habb', 'nchri', 'chrit', 'nchriha', 'nchrihoum',
       'ab3atli', 'ab3athali', 'livrili', 'livrihali', 'livreli', '7jezli', 'reserver', 'je veux acheter',
@@ -93,10 +93,40 @@ const INQUIRY_MARKERS = [
 // Concrete purchase-action verbs. Presence of one keeps ORDER even alongside an
 // inquiry marker (e.g. 'حاب نكوموندي'); only their absence lets an inquiry win.
 const STRONG_ORDER_VERBS = [
-  'كوموندي', 'نكوموندي', 'كومونديلي', 'كوموندالي', 'نشري', 'نطل', 'نحجز', 'احجز', 'ابعث', 'نشريها', 'نشريهم',
+  'كوموندي', 'نكوموندي', 'كومونديلي', 'كوموندالي', 'نشري', 'نطلب', 'نحجز', 'احجز', 'ابعث', 'نشريها', 'نشريهم',
   'commander', 'ncommander', 'commande', 'reserver', 'reservation', 'acheter', 'achete', 'buy', 'je veux acheter',
   'nchri', 'nchriha', 'nchrihoum', 'ab3at', '7jez', 'baghi nchri', 'hab nchri', '7ab nchri', 'chrit', 'livrili', 'livrer',
 ];
+
+const KW_REGEX_CACHE = new Map<string, RegExp>();
+
+function getKwPattern(kw: string): RegExp {
+  let pat = KW_REGEX_CACHE.get(kw);
+  if (pat) return pat;
+  const cleanKw = kw.replace(/ـ+$/, '').trim();
+  const esc = cleanKw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (/[a-zA-Z]/.test(cleanKw)) {
+    pat = new RegExp(`(?<![a-zA-Z0-9])${esc}(?![a-zA-Z0-9])`);
+  } else {
+    pat = new RegExp(`(?<![\\u0600-\\u06FFa-zA-Z0-9])(?:وال|بال|فال|ال|لل|و|ف|ب|ل)?${esc}(?![\\u0600-\\u06FFa-zA-Z0-9])`);
+  }
+  KW_REGEX_CACHE.set(kw, pat);
+  return pat;
+}
+
+function matchesKw(kw: string, surfaces: string[]): boolean {
+  const kwLow = kw.toLowerCase().replace(/ـ+$/, '').trim();
+  if (!kwLow) return false;
+  const kwNorm = normalize(kwLow);
+  const variants = kwNorm === kwLow ? [kwLow] : [kwLow, kwNorm];
+  for (const v of variants) {
+    const pat = getKwPattern(v);
+    for (const s of surfaces) {
+      if (s.includes(v) && pat.test(s)) return true;
+    }
+  }
+  return false;
+}
 
 const PHONETIC_INTENT_TARGETS: Array<[IntentType, string[]]> = [
   ['COMPLAINT', ['سراقين', 'حشيتوهالي', 'مكسرة', 'روطار', 'ارناك']],
@@ -191,7 +221,7 @@ export function identifyIntent(text: string): IntentResult {
 
   const lower = text.toLowerCase();
   const normText = normalize(lower);
-  const collapsedText = normText.replace(/(.)\1+/g, '$1');
+  const collapsedText = normText.replace(/([a-zA-Z\u0621-\u065F\u0670-\u06D3\u06FA-\u06FF])\1+/g, '$1');
   const surfaces = [lower, normText, collapsedText];
   const scores: Record<IntentType, string[]> = {
     COMPLAINT: [],
@@ -205,17 +235,16 @@ export function identifyIntent(text: string): IntentResult {
 
   for (const rule of INTENT_RULES) {
     for (const kw of rule.keywords) {
-      const kwNorm = normalize(kw.toLowerCase());
-      if (surfaces.some((s) => s.includes(kw.toLowerCase()) || s.includes(kwNorm))) {
+      if (matchesKw(kw, surfaces)) {
         scores[rule.intent].push(kw);
       }
     }
   }
 
-  const inquiryMarker = INQUIRY_MARKERS.some((m) => lower.includes(m) || normText.includes(m));
+  const inquiryMarker = INQUIRY_MARKERS.some((m) => matchesKw(m, [lower, normText]));
   const inquiryCommerce =
     scores.DELIVERY_INQUIRY.length > 0 || scores.PRICE_INQUIRY.length > 0 || scores.AVAILABILITY_INQUIRY.length > 0;
-  const orderStrong = STRONG_ORDER_VERBS.some((v) => lower.includes(v) || normText.includes(v) || collapsedText.includes(v));
+  const orderStrong = STRONG_ORDER_VERBS.some((v) => matchesKw(v, surfaces));
   const suppressOrder = inquiryMarker && inquiryCommerce && scores.ORDER.length > 0 && !orderStrong;
 
   const businessPriority: IntentType[] = ['COMPLAINT'];

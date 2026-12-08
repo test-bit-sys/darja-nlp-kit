@@ -15,7 +15,9 @@ from .phonetic import darja_similarity
 
 _DATA_DIR = Path(__file__).parent / 'data'
 _INTENT_MODEL_CACHE: Optional[Dict] = None
-_RE_ELONG1 = re.compile(r'(.)\1+')
+_RE_ELONG1 = re.compile(r'([a-zA-Z\u0621-\u065F\u0670-\u06D3\u06FA-\u06FF])\1+')
+_RE_LATIN_CHAR = re.compile(r'[a-zA-Z]')
+_KW_REGEX_CACHE: Dict[str, re.Pattern[str]] = {}
 _RE_TASH = re.compile(r'[\u064B-\u065F\u0670\u0640]')
 _RE_URL = re.compile(r'https?://\S+|www\.\S+', re.IGNORECASE)
 _RE_ML_TOK = re.compile(r'[\u0600-\u06FFa-zA-Z0-9_#]+|[\U0001F300-\U0001FAFF\u2600-\u27BF]')
@@ -57,7 +59,7 @@ _INTENT_RULES: List[Tuple[IntentType, List[str]]] = [
         [
             'كوموندي', 'نكوموندي', 'كومونديلي', 'كوموندالي', 'باغي نشري', 'راني باغي', 'باغي', 'حاب نشري',
             'حبيت نشري', 'راني حاب', 'حاب', 'حبيت', 'ابعثلي', 'ابعثهالي', 'ابعثوهالي', 'احجزلي', 'حجز', 'احجز',
-            'راني شاري', 'نشريها', 'نشري', 'جيبهالي', 'حاب نطلب', 'طلب شراء', 'نحتاج حبة', 'نحتاج زوج', 'نحتاج',
+            'راني شاري', 'نشريها', 'نشري', 'نخلصك', 'جيبهالي', 'حاب نطلب', 'طلب شراء', 'نحتاج حبة', 'نحتاج زوج', 'نحتاج',
             'commander', 'ncommander', 'ncomondi', 'nkomondi', 'komondi', 'kumundi', 'baghi nchri', 'rani baghi', 'baghi', 'hab nchri', '7ab nchri',
             'rani hab', 'rani 7ab', 'hab', '7ab', 'habb', 'nchri', 'chrit', 'nchriha', 'nchrihoum',
             'ab3atli', 'ab3athali', 'livrili', 'livrihali', 'livreli', '7jezli', 'reserver', 'je veux acheter'
@@ -116,10 +118,38 @@ _INQUIRY_MARKERS: List[str] = [
 # Concrete purchase-action verbs. Presence of one keeps ORDER even alongside an
 # inquiry marker (e.g. 'حاب نكوموندي'); only their absence lets an inquiry win.
 _STRONG_ORDER_VERBS: List[str] = [
-    'كوموندي', 'نكوموندي', 'كومونديلي', 'كوموندالي', 'نشري', 'نطل', 'نحجز', 'احجز', 'ابعث', 'نشريها', 'نشريهم',
+    'كوموندي', 'نكوموندي', 'كومونديلي', 'كوموندالي', 'نشري', 'نطلب', 'نحجز', 'احجز', 'ابعث', 'نشريها', 'نشريهم',
     'commander', 'ncommander', 'commande', 'reserver', 'reservation', 'acheter', 'achete', 'buy', 'je veux acheter',
     'nchri', 'nchriha', 'nchrihoum', 'ab3at', '7jez', 'baghi nchri', 'hab nchri', '7ab nchri', 'chrit', 'livrili', 'livrer',
 ]
+
+
+def _get_kw_pattern(kw: str) -> re.Pattern[str]:
+    pat = _KW_REGEX_CACHE.get(kw)
+    if pat is not None:
+        return pat
+    clean_kw = kw.rstrip('ـ').strip()
+    esc = re.escape(clean_kw)
+    if _RE_LATIN_CHAR.search(clean_kw):
+        pat = re.compile(rf'(?<![a-zA-Z0-9]){esc}(?![a-zA-Z0-9])')
+    else:
+        pat = re.compile(rf'(?<![\u0600-\u06FFa-zA-Z0-9])(?:وال|بال|فال|ال|لل|و|ف|ب|ل)?{esc}(?![\u0600-\u06FFa-zA-Z0-9])')
+    _KW_REGEX_CACHE[kw] = pat
+    return pat
+
+
+def _matches_kw(kw: str, surfaces: Tuple[str, ...]) -> bool:
+    kw_low = kw.lower().rstrip('ـ').strip()
+    if not kw_low:
+        return False
+    kw_norm = normalize(kw_low)
+    variants = (kw_low,) if kw_norm == kw_low else (kw_low, kw_norm)
+    for v in variants:
+        pat = _get_kw_pattern(v)
+        for s in surfaces:
+            if v in s and pat.search(s):
+                return True
+    return False
 
 
 _PHONETIC_INTENT_TARGETS: List[Tuple[IntentType, Tuple[str, ...]]] = [
@@ -231,13 +261,12 @@ def identify_intent(text: str) -> IntentResult:
 
     for intent, keywords in _INTENT_RULES:
         for kw in keywords:
-            kw_norm = normalize(kw.lower())
-            if any(kw.lower() in s or kw_norm in s for s in search_surfaces):
+            if _matches_kw(kw, search_surfaces):
                 scores[intent].append(kw)
 
-    inquiry_marker = any(m in lower_text or m in norm_text for m in _INQUIRY_MARKERS)
+    inquiry_marker = any(_matches_kw(m, (lower_text, norm_text)) for m in _INQUIRY_MARKERS)
     inquiry_commerce = bool(scores['DELIVERY_INQUIRY'] or scores['PRICE_INQUIRY'] or scores['AVAILABILITY_INQUIRY'])
-    order_strong = any(v in lower_text or v in norm_text or v in collapsed_text for v in _STRONG_ORDER_VERBS)
+    order_strong = any(_matches_kw(v, search_surfaces) for v in _STRONG_ORDER_VERBS)
     suppress_order = bool(inquiry_marker and inquiry_commerce and scores['ORDER'] and not order_strong)
 
     business_priority: List[IntentType] = [

@@ -39,10 +39,19 @@ _EMO_GROUPS: Dict[str, str] = {
     '😡': 'emo:angry', '🤬': 'emo:angry', '👎': 'emo:neg', '😒': 'emo:neg', '🙄': 'emo:neg', '🤮': 'emo:neg',
     '😱': 'emo:fear', '😨': 'emo:fear', '😰': 'emo:fear', '😲': 'emo:surprise', '😮': 'emo:surprise',
 }
-_CONTRAST_MARKERS = {'بصح', 'لكن', 'غير', 'bessah', 'bsah', 'mais', 'malgre'}
+_CONTRAST_MARKERS = {'بصح', 'لكن', 'bessah', 'bsah', 'mais', 'malgre'}
 
 SentimentLabel = Literal['POSITIVE', 'NEGATIVE', 'NEUTRAL', 'MIXED']
 SentimentMode = Literal['hybrid', 'lexicon', 'ml']
+
+
+@dataclass
+class SarcasmResult:
+    is_sarcastic: bool
+    confidence: float
+    reason: Optional[str] = None
+    praise_markers: List[str] = field(default_factory=list)
+    contrast_markers: List[str] = field(default_factory=list)
 
 
 @dataclass
@@ -54,6 +63,83 @@ class SentimentResult:
     negated: bool = False
     method: str = 'lexicon'
     probabilities: Optional[Dict[str, float]] = None
+    sarcastic: bool = False
+
+
+_SARCASM_PRAISE = (
+    'يعطيكم الصحه', 'يعطيك الصحه', 'ما شاء الله', 'ماشاء الله', 'تبارك الله', 'ربي يبارك',
+    'برافو', 'هايله', 'هايل', 'روعه', 'ممتازه', 'صحيتو', 'ميرسي', 'شكرا',
+    'bravo', 'merci', 'super', 'parfait', 'chapeau', 'hayla', 'hayel',
+)
+_SARCASM_FAILURE = (
+    'زيرو', 'صفر', '0/10', 'نستناو', 'نستني', 'سمانه', 'سمانتين', 'شهر',
+    'ما يرد', 'ما يردوش', 'ما رديتوش', 'ما وصلتش', 'ما لحقتش',
+    'مكسره', 'مكسر', 'خاسر', 'خاسره', 'خرده', 'كارثه', 'فضيحه', 'تبهديله', 'مسخره',
+    'سرقه', 'سراقين', 'نصاب', 'بلوكي', 'روطار',
+    'retard', 'zero', 'khorda', 'casse', 'arnaque', 'catastrophe', 'nul', 'bloque',
+    'ma wesletch', 'ma radditoch', 'service zero',
+)
+_SARCASM_IRONY = ('زعما', 'زعمة', 'za3ma', 'zaama', 'من نيتكم', 'من نيتك', 'يا حسراه')
+_SARCASM_EMOJIS = ('😂', '🤣', '🙄', '😒', '🤡', '💀', '👏')
+
+
+def _sarcasm_norm(text: str) -> str:
+    t = _RE_TASH.sub('', text.lower())
+    t = _RE_ALEF.sub('ا', t).replace('ة', 'ه').replace('ى', 'ي')
+    return re.sub(r'\s+', ' ', t).strip()
+
+
+def _sarcasm_has_term(norm_text: str, term: str) -> bool:
+    if not term:
+        return False
+    if not _RE_HAS_LETTER.search(term):
+        return term in norm_text
+    esc = re.escape(term)
+    if _RE_LATIN_ANY.search(term):
+        return bool(re.search(rf'(?<![a-zA-Z0-9]){esc}(?![a-zA-Z0-9])', norm_text))
+    return bool(re.search(rf'(?<![\u0600-\u06FFa-zA-Z0-9])(?:وال|بال|ال|و|ف|ب)?{esc}(?![\u0600-\u06FFa-zA-Z0-9])', norm_text))
+
+
+def detect_sarcasm(text: str) -> SarcasmResult:
+    """Detect Algerian Darja sarcasm / ironic praise masking service failure or mockery."""
+    if not text or not text.strip():
+        return SarcasmResult(is_sarcastic=False, confidence=0.0)
+
+    norm = _sarcasm_norm(text)
+    praise_hits = [p for p in _SARCASM_PRAISE if _sarcasm_has_term(norm, p)]
+    fail_hits = [f for f in _SARCASM_FAILURE if _sarcasm_has_term(norm, f)]
+    irony_hits = [ir for ir in _SARCASM_IRONY if _sarcasm_has_term(norm, ir)]
+    emoji_hits = [em for em in _SARCASM_EMOJIS if em in text]
+
+    if praise_hits and fail_hits:
+        conf = min(0.96, round(0.80 + 0.06 * (len(praise_hits) + len(fail_hits)) + (0.05 if emoji_hits else 0.0), 2))
+        return SarcasmResult(
+            is_sarcastic=True,
+            confidence=conf,
+            reason='PRAISE_FAILURE_CONTRAST',
+            praise_markers=praise_hits[:4],
+            contrast_markers=(fail_hits + emoji_hits)[:5],
+        )
+
+    if irony_hits and (praise_hits or fail_hits) and (emoji_hits or fail_hits):
+        return SarcasmResult(
+            is_sarcastic=True,
+            confidence=0.84,
+            reason='IRONY_MARKER_CONTRAST',
+            praise_markers=(praise_hits + irony_hits)[:4],
+            contrast_markers=(fail_hits + emoji_hits)[:4],
+        )
+
+    if fail_hits and emoji_hits and any(em in ('😂', '🤣', '👏', '🙄', '🤡') for em in emoji_hits):
+        return SarcasmResult(
+            is_sarcastic=True,
+            confidence=0.78,
+            reason='MOCKING_EMOJI_WITH_FAILURE',
+            praise_markers=emoji_hits[:3],
+            contrast_markers=fail_hits[:4],
+        )
+
+    return SarcasmResult(is_sarcastic=False, confidence=0.0)
 
 
 def _load_lexicon() -> Dict[str, Any]:
@@ -498,15 +584,31 @@ def analyze_sentiment(
     text_low = text.lower() if custom_keys else ''
     has_custom_hit = any(k.lower() in text_low for k in custom_keys) if custom_keys else False
 
+    sarcasm = detect_sarcasm(text)
     ml_res = _predict_ml_sentiment(text) if mode == 'hybrid' else None
     ml_probs = ml_res[2] if ml_res else None
+
+    if sarcasm.is_sarcastic and not has_custom_hit:
+        sarc_score = round(-max(0.65, min(0.95, sarcasm.confidence)), 2)
+        return SentimentResult(
+            score=sarc_score,
+            label='NEGATIVE',
+            positive_tokens=positive_tokens,
+            negative_tokens=list(dict.fromkeys(negative_tokens + sarcasm.contrast_markers)),
+            negated=has_negation,
+            method='sarcasm_guard',
+            probabilities=ml_probs,
+            sarcastic=True,
+        )
 
     if mode == 'hybrid' and ml_res is not None and not has_custom_hit:
         ml_label, ml_score, probs, m_pos, m_neg = ml_res
         lower_toks = {t.lower() for t in tokens}
         has_contrast = bool(lower_toks & _CONTRAST_MARKERS)
 
-        if positive_tokens and negative_tokens and (len(tokens) <= 8 or has_contrast):
+        if positive_tokens and negative_tokens and (
+            (has_contrast and len(tokens) <= 20) or (len(tokens) <= 6 and abs(ml_score) < 0.35)
+        ):
             mix_score = max(-1.0, min(1.0, total_score / scored_count)) if scored_count > 0 else 0.0
             return SentimentResult(
                 score=round(mix_score * 100) / 100,
@@ -518,7 +620,7 @@ def analyze_sentiment(
                 probabilities=probs,
             )
 
-        if has_negation and scored_count > 0 and len(tokens) <= 6:
+        if has_negation and scored_count > 0 and len(tokens) <= 4:
             neg_score = max(-1.0, min(1.0, total_score / scored_count))
             return SentimentResult(
                 score=round(neg_score * 100) / 100,
@@ -550,7 +652,12 @@ def analyze_sentiment(
             )
 
         lex_avg = total_score / scored_count
-        lex_w = 2.6 if len(tokens) <= 3 else (0.45 * min(scored_count, 3) / 2.0)
+        if len(tokens) <= 3:
+            lex_w = 2.6
+        elif ml_label == 'NEUTRAL' and abs(lex_avg) < 0.65:
+            lex_w = 0.0
+        else:
+            lex_w = 0.45 * min(scored_count, 3) / 2.0
         s_neg = math.log(max(probs['NEGATIVE'], 1e-6)) + (-lex_avg * lex_w if lex_avg < 0 else 0.0)
         s_neu = math.log(max(probs['NEUTRAL'], 1e-6))
         s_pos = math.log(max(probs['POSITIVE'], 1e-6)) + (lex_avg * lex_w if lex_avg > 0 else 0.0)

@@ -45,6 +45,7 @@ from .society import (
     parse_algerian_rip_ccp,
 )
 from .server import start_server
+from .orders import extract_order_payload
 from .tools_dz import convert_algerian_currency, estimate_algerian_shipping, resolve_algerian_commune
 
 
@@ -96,7 +97,7 @@ def main():
     # Command: phonetic
     p_ph = subparsers.add_parser("phonetic", help="Compute DarjaPhonex key or cross-script similarity")
     p_ph.add_argument("text", help="First phrase (Arabic, Arabizi, or French)")
-    p_ph.add_argument("--other", default=None, help="Optional second phrase to compare similarity")
+    p_ph.add_argument("--other", "--compare", dest="other", default=None, help="Optional second phrase to compare similarity")
     p_ph.add_argument("--json", action="store_true", help="Output raw JSON")
 
     # Command: parse
@@ -243,6 +244,15 @@ def main():
     p_com = subparsers.add_parser("commune", help="Resolve an Algerian commune name or 5-digit postal code")
     p_com.add_argument("query", nargs="+", help="Commune name or 5-digit postal code (e.g., Bab El Oued or 16008)")
     p_com.add_argument("--json", action="store_true", help="Output raw JSON")
+
+    # Command: order
+    p_ord = subparsers.add_parser("order", help="Extract validated Algerian COD order payload (Yalidine/ZR/Maystro/Guepex) & risk score")
+    p_ord.add_argument("text", help="Raw Algerian customer order message")
+    p_ord.add_argument("--from-wilaya", default="16", help="Origin wilaya (default: 16)")
+    p_ord.add_argument("--carrier", default="yalidine", help="Default carrier (default: yalidine)")
+    p_ord.add_argument("--price", type=float, default=None, help="Optional unit product price in DZD")
+    p_ord.add_argument("--product", default="", help="Optional product name")
+    p_ord.add_argument("--json", action="store_true", help="Output raw JSON")
 
     # Command: crowd
     p_crowd = subparsers.add_parser("crowd", help="DzCrowd community data collection portal, stats, and exports")
@@ -830,6 +840,28 @@ def main():
             print(json.dumps(out, ensure_ascii=False, indent=2))
         else:
             print(f"DarjaPhonex: {key}" + (f" | sim({args.other})={out['similarity']:.4f}" if args.other else ""))
+
+    elif args.command == "order":
+        ord_res = extract_order_payload(
+            args.text,
+            from_wilaya=args.from_wilaya,
+            default_carrier=args.carrier,
+            product_price_dzd=args.price,
+            product_name=args.product,
+        )
+        if args.json:
+            print(json.dumps(ord_res.to_dict(), ensure_ascii=False, indent=2))
+        else:
+            w_str = f"{ord_res.wilaya['name_ar']} ({ord_res.wilaya['code']})" if ord_res.wilaya else "N/A"
+            c_str = ord_res.commune["name_fr"] if ord_res.commune else "N/A"
+            print("=== Algerian COD Order Payload ===")
+            print(f"Ready      : {ord_res.ready_for_dispatch} | Risk: {ord_res.risk_level} ({ord_res.risk_score}) | Completeness: {ord_res.completeness_score:.0%}")
+            print(f"Customer   : {ord_res.customer_name or 'N/A'} | Phone: {ord_res.phone or 'N/A'}")
+            print(f"Location   : {w_str} / {c_str} | Mode: {ord_res.delivery_mode} | Carrier: {ord_res.carrier}")
+            if ord_res.cod_total_dzd is not None:
+                print(f"COD Total  : {ord_res.cod_total_dzd:,.0f} DZD (Shipping est: {ord_res.shipping_estimate_dzd or 0} DZD)")
+            if ord_res.risk_flags:
+                print(f"Risk Flags : {', '.join(ord_res.risk_flags)}")
 
 
 if __name__ == "__main__":

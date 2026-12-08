@@ -78,13 +78,12 @@ const CLOTHING_SIZES = [
   /\b(xxxl|3xl)\b/i,
   /\b(xxl|2xl)\b/i,
   /\b(xl)\b/i,
-  /\b(l)\b/i,
-  /\b(m)\b/i,
-  /\b(s)\b/i,
   /\b(xs)\b/i,
 ];
 
-const SHOE_SIZE_PATTERN = /(?:pointure|taille|مقاس|نمرة|la\s*taille|pntr)?\s*([3-4][0-9])\b/gi;
+const SINGLE_LETTER_CLOTHING_SIZE = /(?:^|\s|[^\w\u0600-\u06FF])(?:و|ب|ف)?(?:la\s*taille|taille|size|مقاس|قياس|طاي|لاطاي)\s*[:#-]?\s*(s|m|l)\b/gi;
+
+const SHOE_SIZE_PATTERN = /(?:^|\s|[^\w\u0600-\u06FF])(?:و|ب|ف)?(?:pointure|pntr|la\s*taille|taille|size|مقاس|قياس|نمرة|نمره|بوانتير|بونتير|طاي|لاطاي)\s*[:#-]?\s*([3-4][0-9])\b/gi;
 
 export function extractQuantities(text: string): QuantityEntity[] {
   if (!text) return [];
@@ -178,7 +177,7 @@ export function extractProductAttributes(text: string): ProductAttributes {
     }
   }
 
-  // Clothing sizes (XS to 3XL)
+  // Clothing sizes (XS to 3XL + context-guarded S/M/L)
   for (const pat of CLOTHING_SIZES) {
     const m = text.match(pat);
     if (m) {
@@ -187,6 +186,16 @@ export function extractProductAttributes(text: string): ProductAttributes {
         addedSizes.add(sVal);
         sizes.push(sVal);
       }
+    }
+  }
+
+  const singleSizeRegex = new RegExp(SINGLE_LETTER_CLOTHING_SIZE.source, 'gi');
+  let slMatch: RegExpExecArray | null;
+  while ((slMatch = singleSizeRegex.exec(text)) !== null) {
+    const sVal = slMatch[1].toUpperCase();
+    if (!addedSizes.has(sVal)) {
+      addedSizes.add(sVal);
+      sizes.push(sVal);
     }
   }
 

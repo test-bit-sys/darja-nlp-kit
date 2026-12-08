@@ -46,8 +46,9 @@ function expandTokens(text: string): string[] {
   const seen = new Set(rawToks);
   const toks = [...rawToks];
 
-  if (RE_LATIN.test(text)) {
-    const trans = normalize(arabiziToArabic(text).toLowerCase());
+  const latinToks = toks.filter((t) => RE_LATIN.test(t));
+  if (latinToks.length > 0) {
+    const trans = normalize(arabiziToArabic(latinToks.join(' ')).toLowerCase());
     for (const t of trans.match(RE_TOK) || []) {
       if (t.length >= 2 && !RAG_STOPWORDS.has(t) && !seen.has(t)) {
         seen.add(t);
@@ -118,10 +119,15 @@ export class DarjaRAG {
   private b: number;
   public documents: RAGDocument[] = [];
   private docTokens: string[][] = [];
+  private docLens: number[] = [];
   private docTf: Array<Map<string, number>> = [];
   private docNgrams: Array<Set<string>> = [];
+  private docNgramLens: number[] = [];
   private docPhonetic: Array<Set<string>> = [];
   private df: Map<string, number> = new Map();
+  private tokenPostings: Map<string, number[]> = new Map();
+  private ngramPostings: Map<string, number[]> = new Map();
+  private phonPostings: Map<string, number[]> = new Map();
   private totalTokens = 0;
   private avgLen = 1;
   public loadedOptionalPacks = 0;
@@ -132,6 +138,7 @@ export class DarjaRAG {
   }
 
   public addDocument(doc: RAGDocument): void {
+    const docIdx = this.documents.length;
     const keywords = doc.keywords || [];
     const fullText = [
       doc.title,
@@ -148,14 +155,31 @@ export class DarjaRAG {
     }
     for (const tok of tf.keys()) {
       this.df.set(tok, (this.df.get(tok) || 0) + 1);
+      const list = this.tokenPostings.get(tok);
+      if (list) list.push(docIdx);
+      else this.tokenPostings.set(tok, [docIdx]);
     }
 
     this.documents.push(doc);
     this.docTokens.push(toks);
+    this.docLens.push(Math.max(1, toks.length));
     this.docTf.push(tf);
     const titleKw = `${doc.title} ${keywords.join(' ')}`;
-    this.docNgrams.push(charNgrams(titleKw));
-    this.docPhonetic.push(phoneticSet(expandTokens(titleKw)));
+    const ngrams = charNgrams(titleKw);
+    const phon = phoneticSet(expandTokens(titleKw));
+    this.docNgrams.push(ngrams);
+    this.docNgramLens.push(ngrams.size);
+    this.docPhonetic.push(phon);
+    for (const ng of ngrams) {
+      const list = this.ngramPostings.get(ng);
+      if (list) list.push(docIdx);
+      else this.ngramPostings.set(ng, [docIdx]);
+    }
+    for (const ph of phon) {
+      const list = this.phonPostings.get(ph);
+      if (list) list.push(docIdx);
+      else this.phonPostings.set(ph, [docIdx]);
+    }
     this.totalTokens += toks.length;
     this.avgLen = Math.max(1, this.totalTokens / this.docTokens.length);
   }
@@ -229,79 +253,107 @@ export class DarjaRAG {
     const qPhon = phoneticSet(qToks);
 
     const nDocs = this.documents.length;
-    const scored: Array<{ score: number; hit: RAGHit }> = [];
+    const catLow = category ? category.toLowerCase() : null;
 
-    for (let idx = 0; idx < this.documents.length; idx++) {
+    const bm25Map = new Map<number, number>();
+    const matchedMap = new Map<number, string[]>();
+    for (const qt of qToks) {
+      const postings = this.tokenPostings.get(qt);
+      if (!postings) continue;
+      const df = this.df.get(qt) || 0;
+      const idf = Math.log(1 + (nDocs - df + 0.5) / (df + 0.5));
+      for (const idx of postings) {
+        const freq = this.docTf[idx].get(qt) || 0;
+        const denom = freq + this.k1 * (1 - this.b + this.b * (this.docLens[idx] / this.avgLen));
+        bm25Map.set(idx, (bm25Map.get(idx) || 0) + idf * ((freq * (this.k1 + 1)) / denom));
+        const mList = matchedMap.get(idx);
+        if (mList) mList.push(qt);
+        else matchedMap.set(idx, [qt]);
+      }
+    }
+
+    const ngramHits = new Map<number, number>();
+    for (const ng of qNgrams) {
+      const postings = this.ngramPostings.get(ng);
+      if (postings) {
+        for (const idx of postings) {
+          ngramHits.set(idx, (ngramHits.get(idx) || 0) + 1);
+        }
+      }
+    }
+
+    const phonHits = new Map<number, number>();
+    for (const ph of qPhon) {
+      const postings = this.phonPostings.get(ph);
+      if (postings) {
+        for (const idx of postings) {
+          phonHits.set(idx, (phonHits.get(idx) || 0) + 1);
+        }
+      }
+    }
+
+    const candidateIds = new Set<number>();
+    for (const idx of bm25Map.keys()) candidateIds.add(idx);
+    for (const idx of phonHits.keys()) candidateIds.add(idx);
+    for (const idx of ngramHits.keys()) candidateIds.add(idx);
+    if (minScore <= 0) {
+      for (let i = 0; i < nDocs; i++) candidateIds.add(i);
+    }
+
+    const scoredRaw: Array<{ score: number; idx: number; matched: string[] }> = [];
+
+    for (const idx of candidateIds) {
       const doc = this.documents[idx];
       const docCat = doc.category || 'general';
-      if (category && docCat.toLowerCase() !== category.toLowerCase()) continue;
+      if (catLow && docCat.toLowerCase() !== catLow) continue;
 
-      const tf = this.docTf[idx];
-      const docLen = Math.max(1, this.docTokens[idx].length);
-      let bm25 = 0;
-      const matched: string[] = [];
-
-      for (const qt of qToks) {
-        const freq = tf.get(qt) || 0;
-        if (freq <= 0) continue;
-        const df = this.df.get(qt) || 0;
-        const idf = Math.log(1 + (nDocs - df + 0.5) / (df + 0.5));
-        const denom = freq + this.k1 * (1 - this.b + this.b * (docLen / this.avgLen));
-        bm25 += idf * ((freq * (this.k1 + 1)) / denom);
-        matched.push(qt);
-      }
-
-      const dNg = this.docNgrams[idx];
+      const bm25 = bm25Map.get(idx) || 0;
+      const ngInter = ngramHits.get(idx) || 0;
       let ngramSim = 0;
-      if (qNgrams.size > 0 && dNg.size > 0) {
-        let inter = 0;
-        for (const ng of qNgrams) if (dNg.has(ng)) inter++;
-        const union = qNgrams.size + dNg.size - inter;
-        ngramSim = union > 0 ? inter / union : 0;
+      if (ngInter > 0 && qNgrams.size > 0) {
+        const union = qNgrams.size + this.docNgramLens[idx] - ngInter;
+        ngramSim = union > 0 ? ngInter / union : 0;
       }
 
-      const dPh = this.docPhonetic[idx];
-      let phonSim = 0;
-      if (qPhon.size > 0 && dPh && dPh.size > 0) {
-        let pInter = 0;
-        for (const p of qPhon) if (dPh.has(p)) pInter++;
-        phonSim = pInter / qPhon.size;
-      }
+      const phInter = phonHits.get(idx) || 0;
+      const phonSim = phInter > 0 && qPhon.size > 0 ? phInter / qPhon.size : 0;
 
       const combined = bm25 + ngramSim * 3.5 + phonSim * 2.2;
       if (combined < minScore) continue;
 
-      scored.push({
-        score: combined,
-        hit: {
-          docId: doc.docId,
-          title: doc.title,
-          category: docCat,
-          score: Math.round(combined * 10000) / 10000,
-          content: doc.content,
-          matchedTerms: matched,
-          metadata: doc.metadata || {},
-          snippet: bestSnippet(doc.content, qToks),
-        },
-      });
+      scoredRaw.push({ score: combined, idx, matched: matchedMap.get(idx) || [] });
     }
 
-    scored.sort((a, b) => b.score - a.score);
-    return scored.slice(0, Math.max(1, topK)).map((s) => s.hit);
+    scoredRaw.sort((a, b) => (b.score !== a.score ? b.score - a.score : a.idx - b.idx));
+    return scoredRaw.slice(0, Math.max(1, topK)).map(({ score, idx, matched }) => {
+      const doc = this.documents[idx];
+      const docCat = doc.category || 'general';
+      return {
+        docId: doc.docId,
+        title: doc.title,
+        category: docCat,
+        score: Math.round(score * 10000) / 10000,
+        content: doc.content,
+        matchedTerms: matched,
+        metadata: doc.metadata || {},
+        snippet: bestSnippet(doc.content, qToks),
+      };
+    });
   }
 }
 
 let _defaultRag: DarjaRAG | null = null;
 
-/** Return the first existing optional data/packs directory (repo-root first).
- *  data/packs/ holds locally-imported open-source packs and is gitignored, so
- *  this is usually absent (clean CI / fresh install) and returns []. */
+/** Return existing optional data/packs directories safely. */
 function packsDirs(): string[] {
-  for (const candidate of [
-    path.join(__dirname, '..', '..', '..', 'data', 'packs'),
-    path.join(__dirname, '..', 'data', 'packs'),
-  ]) {
-    if (fs.existsSync(candidate)) return [candidate];
+  const envDir = process.env.DARJA_PACKS_DIR;
+  if (envDir && fs.existsSync(envDir)) return [envDir];
+  const pkgPacks = path.join(__dirname, '..', 'data', 'packs');
+  if (fs.existsSync(pkgPacks)) return [pkgPacks];
+  const repoRoot = path.join(__dirname, '..', '..', '..');
+  if (fs.existsSync(path.join(repoRoot, 'scripts', 'sync_data.py'))) {
+    const repoPacks = path.join(repoRoot, 'data', 'packs');
+    if (fs.existsSync(repoPacks)) return [repoPacks];
   }
   return [];
 }

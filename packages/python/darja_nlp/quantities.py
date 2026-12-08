@@ -94,14 +94,16 @@ _CLOTHING_SIZES = [
     re.compile(r'\b(xxxl|3xl)\b', re.IGNORECASE),
     re.compile(r'\b(xxl|2xl)\b', re.IGNORECASE),
     re.compile(r'\b(xl)\b', re.IGNORECASE),
-    re.compile(r'\b(l)\b', re.IGNORECASE),
-    re.compile(r'\b(m)\b', re.IGNORECASE),
-    re.compile(r'\b(s)\b', re.IGNORECASE),
     re.compile(r'\b(xs)\b', re.IGNORECASE),
 ]
 
+_SINGLE_LETTER_CLOTHING_SIZE = re.compile(
+    r'(?:^|\s|[^\w\u0600-\u06FF])(?:و|ب|ف)?(?:la\s*taille|taille|size|مقاس|قياس|طاي|لاطاي)\s*[:#-]?\s*(s|m|l)\b',
+    re.IGNORECASE,
+)
+
 _SHOE_SIZE_PATTERN = re.compile(
-    r'(?:pointure|taille|مقاس|نمرة|la\s*taille|pntr)?\s*([3-4][0-9])\b',
+    r'(?:^|\s|[^\w\u0600-\u06FF])(?:و|ب|ف)?(?:pointure|pntr|la\s*taille|taille|size|مقاس|قياس|نمرة|نمره|بوانتير|بونتير|طاي|لاطاي)\s*[:#-]?\s*([3-4][0-9])\b',
     re.IGNORECASE,
 )
 
@@ -189,7 +191,7 @@ def extract_product_attributes(text: str) -> ProductAttributes:
             added_sizes.add(val_str)
             sizes.append(val_str)
 
-    # Clothing sizes (XS to 3XL)
+    # Clothing sizes (XS to 3XL + context-guarded S/M/L)
     for pat in _CLOTHING_SIZES:
         match = pat.search(text)
         if match:
@@ -197,5 +199,11 @@ def extract_product_attributes(text: str) -> ProductAttributes:
             if s_val not in added_sizes:
                 added_sizes.add(s_val)
                 sizes.append(s_val)
+
+    for match in _SINGLE_LETTER_CLOTHING_SIZE.finditer(text):
+        s_val = match.group(1).upper()
+        if s_val not in added_sizes:
+            added_sizes.add(s_val)
+            sizes.append(s_val)
 
     return ProductAttributes(colors=colors, sizes=sizes)

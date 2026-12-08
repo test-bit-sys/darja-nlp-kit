@@ -1,0 +1,136 @@
+{
+  "name": "Algerian COD Order Automation & Retour Shield (darja-nlp-kit)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "algerian-cod-order",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "1",
+      "name": "Incoming WhatsApp/Messenger Order Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [220, 320]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:8080/api/order",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": \"{{ $json.body.message || $json.body.text }}\",\n  \"from_wilaya\": \"16\",\n  \"default_carrier\": \"yalidine\",\n  \"product_price_dzd\": {{ $json.body.product_price_dzd || 3500 }},\n  \"product_name\": \"{{ $json.body.product_name || 'Article' }}\"\n}",
+        "options": {}
+      },
+      "id": "2",
+      "name": "darja-nlp-kit Extract COD Order & Risk",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [470, 320]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.ready_for_dispatch }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "3",
+      "name": "Ready for Carrier Dispatch?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [720, 320]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.yalidine.app/v1/parcels/",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify([$json.carrier_payloads.yalidine]) }}",
+        "options": {}
+      },
+      "id": "4",
+      "name": "Dispatch Parcel to Yalidine API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [990, 180]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.risk_level }}",
+              "operation": "equal",
+              "value2": "HIGH"
+            }
+          ]
+        }
+      },
+      "id": "5",
+      "name": "High Risk / Escalation?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [990, 440]
+    },
+    {
+      "parameters": {
+        "chatId": "-100123456789",
+        "text": "=⚠️ [تنبيه طلبية مشبوهة / تصعيد]\nالرسالة: {{ $json.raw_text }}\nدرجة الخطر: {{ $json.risk_level }} ({{ $json.risk_score }})\nالمؤشرات: {{ ($json.risk_flags || []).join(', ') }}\nالهاتف: {{ $json.phone || 'غير موجود' }}",
+        "additionalFields": {}
+      },
+      "id": "6",
+      "name": "Alert Store Manager on Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [1260, 340]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:8080/api/chat",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": \"{{ $('Incoming WhatsApp/Messenger Order Webhook').item.json.body.message || $('Incoming WhatsApp/Messenger Order Webhook').item.json.body.text }}\",\n  \"session_id\": \"{{ $('Incoming WhatsApp/Messenger Order Webhook').item.json.body.from || $('Incoming WhatsApp/Messenger Order Webhook').item.json.body.phone || 'guest' }}\",\n  \"persona\": \"merchant\"\n}",
+        "options": {}
+      },
+      "id": "7",
+      "name": "Stateful Darja Follow-up (/api/chat)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1260, 560]
+    }
+  ],
+  "connections": {
+    "Incoming WhatsApp/Messenger Order Webhook": {
+      "main": [
+        [{ "node": "darja-nlp-kit Extract COD Order & Risk", "type": "main", "index": 0 }]
+      ]
+    },
+    "darja-nlp-kit Extract COD Order & Risk": {
+      "main": [
+        [{ "node": "Ready for Carrier Dispatch?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Ready for Carrier Dispatch?": {
+      "main": [
+        [{ "node": "Dispatch Parcel to Yalidine API", "type": "main", "index": 0 }],
+        [{ "node": "High Risk / Escalation?", "type": "main", "index": 0 }]
+      ]
+    },
+    "High Risk / Escalation?": {
+      "main": [
+        [{ "node": "Alert Store Manager on Telegram", "type": "main", "index": 0 }],
+        [{ "node": "Stateful Darja Follow-up (/api/chat)", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {}
+}

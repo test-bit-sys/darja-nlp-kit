@@ -70,11 +70,21 @@ _ESCALATION_FUZZY_TARGETS = [
 ]
 
 
+def _matches_trigger(trigger: str, cand: str) -> bool:
+    if trigger not in cand:
+        return False
+    esc = re.escape(trigger)
+    if re.search(r'[a-zA-Z]', trigger):
+        return bool(re.search(rf'(?<![a-zA-Z0-9]){esc}(?![a-zA-Z0-9])', cand))
+    return bool(re.search(rf'(?<![\u0600-\u06FFa-zA-Z0-9])(?:وال|بال|ال|لل|و|ف|ب|ل)?{esc}(?![\u0600-\u06FFa-zA-Z0-9])', cand))
+
+
 def _find_trigger_matches(triggers: List[str], candidates: List[str]) -> List[str]:
     hits: List[str] = []
     for t in triggers:
-        tl = normalize(t.lower())
-        if any(tl in c or t.lower() in c for c in candidates):
+        t_low = t.lower()
+        tl = normalize(t_low)
+        if any(_matches_trigger(tl, c) or _matches_trigger(t_low, c) for c in candidates):
             hits.append(t)
     return hits
 

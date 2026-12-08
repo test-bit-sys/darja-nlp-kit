@@ -5,14 +5,14 @@ const TA_MARBUTA = /\u0629/g;
 const ALEF_MAQSURA = /\u0649/g;
 const TASHKEEL = /[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06DC\u06DF-\u06E4\u06E7\u06E8\u06EA-\u06ED]/g;
 const TATWEEL = /\u0640/g;
-const ARABIC_ELONGATION = /(.)\1{2,}/g;
+const ARABIC_ELONGATION = /([\u0621-\u065F\u0670-\u06D3\u06FA-\u06FF])\1{2,}/g;
 const LATIN_ELONGATION = /([a-zA-Z])\1{2,}/g;
 const MULTI_SPACE = /\s+/g;
 const MULTI_PUNCT = /([!?.]){2,}/g;
 
 const VALID_DOUBLES = new Set([
   'll', 'ss', 'mm', 'nn', 'dd', 'tt', 'rr', 'ff', 'cc', 'pp', 'bb', 'gg', 'zz',
-  'ee', 'oo', 'aa'
+  'ee', 'oo'
 ]);
 
 function reduceArabicElongation(text: string): string {
