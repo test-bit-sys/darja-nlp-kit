@@ -272,7 +272,9 @@ export function startServer(options: ServerOptions = {}): http.Server {
           return;
         }
         if (declaredLen > MAX_BODY_BYTES) {
+          res.setHeader('Connection', 'close');
           sendError(`Request body exceeds ${MAX_BODY_BYTES} bytes`, 413);
+          req.resume();
           return;
         }
       }
