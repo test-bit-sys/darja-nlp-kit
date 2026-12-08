@@ -169,6 +169,16 @@ from .orders import (
     RiskLevel,
     extract_order_payload,
 )
+from .procedures import (
+    VALID_SERVICE_KINDS,
+    get_procedures_data,
+    get_services_data,
+    list_procedure_categories,
+    lookup_procedure,
+    get_required_documents,
+    find_delivery_stopdesks,
+    find_algerian_services,
+)
 from .server import start_server
 
 __version__ = '1.0.0'
@@ -312,5 +322,13 @@ __all__ = [
     'OrderPayload',
     'RiskLevel',
     'extract_order_payload',
+    'VALID_SERVICE_KINDS',
+    'get_procedures_data',
+    'get_services_data',
+    'list_procedure_categories',
+    'lookup_procedure',
+    'get_required_documents',
+    'find_delivery_stopdesks',
+    'find_algerian_services',
     'start_server',
 ]

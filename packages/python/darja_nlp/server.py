@@ -58,6 +58,14 @@ from .crowd import (
     submission_to_dict,
 )
 from .crowd_ui import CROWD_HTML
+from .procedures import (
+    find_algerian_services,
+    find_delivery_stopdesks,
+    get_procedures_data,
+    get_required_documents,
+    get_services_data,
+    lookup_procedure,
+)
 from .chat import DarjaChat
 from .orders import extract_order_payload
 
@@ -248,6 +256,30 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
             self._send_json(get_memes_data())
         elif path == "/api/franco":
             self._send_json(get_franco_darja_data())
+        elif path == "/api/procedures":
+            qs = parse_qs(parsed.query)
+            q = (qs.get("q") or qs.get("query") or [""])[0].strip()
+            cat = (qs.get("category") or [None])[0]
+            top_k = int((qs.get("top_k") or ["10"])[0]) if (qs.get("top_k") or ["10"])[0].isdigit() else 10
+            if q:
+                matches = lookup_procedure(q, top_k=top_k, category=cat)
+                self._send_json({"query": q, "count": len(matches), "procedures": matches})
+            else:
+                data = get_procedures_data()
+                procs = [p for p in data.get("procedures", []) if not cat or p.get("category") == cat]
+                self._send_json({"count": len(procs), "categories": data.get("categories", {}), "procedures": procs})
+        elif path == "/api/services":
+            qs = parse_qs(parsed.query)
+            kind = (qs.get("kind") or [""])[0].strip()
+            w_str = (qs.get("wilaya") or qs.get("wilaya_code") or [""])[0].strip()
+            w_code = int(w_str) if w_str.isdigit() else None
+            q = (qs.get("q") or qs.get("query") or [""])[0].strip() or None
+            lim = int((qs.get("limit") or ["20"])[0]) if (qs.get("limit") or ["20"])[0].isdigit() else 20
+            if not kind:
+                self._send_json({"counts": get_services_data().get("counts", {}), "attribution": get_services_data().get("attribution", {})})
+            else:
+                res = find_algerian_services(kind, wilaya_code=w_code, query=q, limit=lim)
+                self._send_json({"kind": kind, "count": len(res), "results": res})
         elif path == "/crowd":
             self._set_cors_headers(200, "text/html; charset=utf-8")
             self.wfile.write(CROWD_HTML.encode("utf-8"))
@@ -429,6 +461,29 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
                 voter_id=body.get("voter_id"),
             )
             self._send_json(res, status=400 if "error" in res else 200)
+            return
+
+        if path == "/api/procedures":
+            q = str(body.get("query") or body.get("text") or "").strip()
+            cat = body.get("category")
+            top_k = int(body.get("top_k", 5))
+            if top_k == 1 and q and not cat:
+                self._send_json(get_required_documents(q))
+            else:
+                matches = lookup_procedure(q, top_k=top_k, category=cat)
+                self._send_json({"query": q, "count": len(matches), "procedures": matches})
+            return
+
+        if path == "/api/services":
+            kind = str(body.get("kind") or "delivery_stopdesks")
+            w_code = int(body["wilaya_code"]) if body.get("wilaya_code") is not None else None
+            q = str(body.get("query") or "") or None
+            lim = int(body.get("limit", 20))
+            if kind == "delivery_stopdesks" and body.get("carrier"):
+                res = find_delivery_stopdesks(wilaya_code=w_code, carrier=str(body["carrier"]), query=q, limit=lim)
+            else:
+                res = find_algerian_services(kind, wilaya_code=w_code, query=q, limit=lim)
+            self._send_json({"kind": kind, "count": len(res), "results": res})
             return
 
         if path == "/api/society":

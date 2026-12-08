@@ -32,6 +32,8 @@ def main() -> None:
         'dialogue_kb.json',
         'dz_knowledge_kb.json',
         'algerian_society.json',
+        'algerian_procedures.json',
+        'algerian_services.json',
         'algerian_communes.json',
         'algerian_names.json',
         'sentiment_model.json',
@@ -50,6 +52,7 @@ def main() -> None:
         'emotion_model.json',
         'intent_model.json',
         'algerian_communes.json',
+        'algerian_services.json',
     }
 
     for target_dir in targets:

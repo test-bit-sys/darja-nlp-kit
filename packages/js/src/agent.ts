@@ -6,6 +6,13 @@ import { profileCodeSwitching } from './codeswitch';
 import { extractEntities, getWilayaByCode } from './entities';
 import { extractNer, redactPii } from './ner';
 import { extractOrderPayload } from './orders';
+import {
+  findAlgerianServices,
+  findDeliveryStopdesks,
+  getRequiredDocuments,
+  lookupProcedure,
+  ServiceKind,
+} from './procedures';
 import { detectDialect } from './dialect';
 import { identifyIntent } from './intent';
 import { detectEscalation } from './escalation';
@@ -700,6 +707,41 @@ export function getOpenAiToolDefinitions(): Array<Record<string, unknown>> {
         },
       },
     },
+    {
+      type: 'function',
+      function: {
+        name: 'lookup_algerian_procedure',
+        description:
+          'Look up required documents, fees/timbres, official .gov.dz portal, and Darja steps for any Algerian administrative procedure (passport, CNIB, carte grise, minha, CNRC, AADL, Schengen visa, Chifa, etc.).',
+        parameters: {
+          type: 'object',
+          properties: {
+            query: { type: 'string', description: 'Procedure or document name in Arabic, Darja, Arabizi, or French.' },
+            category: { type: 'string', description: 'Optional category filter.' },
+            top_k: { type: 'integer', description: 'Max procedures to return (default 3).' },
+          },
+          required: ['query'],
+        },
+      },
+    },
+    {
+      type: 'function',
+      function: {
+        name: 'find_algerian_services',
+        description:
+          'Search integrated MIT GeoAlgeria Algerian infrastructure & services: delivery_stopdesks (650 COD agencies), airports (36), higher_education (171), bus_stations (74), anem_agencies (331), banks (21), emergency_and_ussd (31), official_portals (32), open_source_projects.',
+        parameters: {
+          type: 'object',
+          properties: {
+            kind: { type: 'string', description: 'Service type (e.g. delivery_stopdesks, airports, higher_education, anem_agencies, banks, emergency_and_ussd, official_portals).' },
+            wilaya_code: { type: 'integer', description: 'Optional Algerian wilaya code (1..69).' },
+            query: { type: 'string', description: 'Optional text search filter.' },
+            limit: { type: 'integer', description: 'Maximum results (default 10).' },
+          },
+          required: ['kind'],
+        },
+      },
+    },
   ];
 }
 
@@ -950,6 +992,29 @@ export function executeAgentTool(name: string, args: Record<string, any> = {}): 
       risk_flags: ord.riskFlags,
       carrier_payloads: ord.carrierPayloads,
     };
+  }
+
+  if (name === 'lookup_algerian_procedure') {
+    const q = String(args.query || args.text || '');
+    const cat = args.category ? String(args.category) : undefined;
+    const topK = args.top_k !== undefined ? Number(args.top_k) : 3;
+    if (topK === 1 && !cat) {
+      return getRequiredDocuments(q) as unknown as Record<string, any>;
+    }
+    const matches = lookupProcedure(q, { topK, category: cat });
+    return { query: q, count: matches.length, procedures: matches };
+  }
+
+  if (name === 'find_algerian_services') {
+    const kind = String(args.kind || 'delivery_stopdesks') as ServiceKind;
+    const wilayaCode = args.wilaya_code !== undefined && args.wilaya_code !== null ? Number(args.wilaya_code) : undefined;
+    const query = args.query ? String(args.query) : undefined;
+    const limit = args.limit !== undefined ? Number(args.limit) : 10;
+    const results =
+      kind === 'delivery_stopdesks' && args.carrier
+        ? findDeliveryStopdesks({ wilayaCode, carrier: String(args.carrier), query, limit })
+        : findAlgerianServices(kind, { wilayaCode, query, limit });
+    return { kind, count: results.length, results };
   }
 
   return { error: `Unknown darja-nlp tool: ${name}` };

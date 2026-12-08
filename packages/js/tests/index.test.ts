@@ -15,6 +15,15 @@ import { profileCodeSwitching } from '../src/codeswitch';
 import { analyzeEmotion, EMOTION_CLASSES } from '../src/emotion';
 import { extractNer, redactPii } from '../src/ner';
 import { extractOrderPayload } from '../src/orders';
+import {
+  getProceduresData,
+  getServicesData,
+  listProcedureCategories,
+  lookupProcedure,
+  getRequiredDocuments,
+  findDeliveryStopdesks,
+  findAlgerianServices,
+} from '../src/procedures';
 import { tokenize, removeStopwords, isStopword } from '../src/stopwords';
 import { analyzeSentiment, detectSarcasm } from '../src/sentiment';
 import { extractEntities, getWilayas, getWilayaByCode } from '../src/entities';
@@ -777,7 +786,10 @@ describe('Cultural Knowledge and Slang Detection', () => {
 
   it('should return OpenAI tool definitions including cultural and society detection', () => {
     const tools = getOpenAiToolDefinitions();
-    assert.equal(tools.length, 19);
+    assert.equal(tools.length, 21);
+    const toolNames = tools.map((t: any) => t.function.name);
+    assert.ok(toolNames.includes('lookup_algerian_procedure'));
+    assert.ok(toolNames.includes('find_algerian_services'));
     const names = tools.map((t: any) => t.function.name);
     assert.ok(names.includes('extract_order_payload'));
     assert.ok(names.includes('parse_algerian_message'));
@@ -1702,5 +1714,46 @@ describe('Hardening, NLP Boundary Fixes, CCP/RIP Checksums & Server Guards', () 
     assert.equal(cRes.hasCulturalReference, true);
     assert.ok((cRes.traditions || []).length >= 2);
     assert.ok((cRes.traditions || []).some((m) => m.canonicalName.includes('الشدة التلمسانية')));
+  });
+
+  it('should lookup 85+ Algerian administrative procedures and integrated MIT GeoAlgeria services', () => {
+    const pdata = getProceduresData();
+    assert.ok((pdata.procedures || []).length >= 80);
+    assert.equal(Object.keys(listProcedureCategories()).length, 11);
+
+    const pPass = getRequiredDocuments('باسبور قاصر');
+    assert.equal(pPass.found, true);
+    assert.equal(pPass.id, 'proc_passport_minor');
+    assert.ok(pPass.documents_required.length >= 5);
+
+    const pCg = lookupProcedure('carte grise سيارة مستعملة', { topK: 2 });
+    assert.ok(pCg.length >= 1 && pCg[0].id === 'proc_carte_grise_used');
+
+    const pMinha = getRequiredDocuments('منحة البطالة');
+    assert.equal(pMinha.found, true);
+    assert.equal(pMinha.online_portal, 'https://minha.anem.dz');
+
+    const sdata = getServicesData();
+    assert.ok((sdata.delivery_stopdesks || []).length >= 600);
+    assert.ok((sdata.anem_agencies || []).length >= 300);
+    assert.ok((sdata.higher_education || []).length >= 150);
+    assert.ok((sdata.airports || []).length >= 30);
+    assert.ok((sdata.banks || []).length >= 20);
+
+    const desks16 = findDeliveryStopdesks({ wilayaCode: 16, limit: 10 });
+    assert.ok(desks16.length >= 1 && desks16.every((d) => d.wilaya_code === 16));
+
+    const ussd = findAlgerianServices('emergency_and_ussd', { query: '*600#' });
+    assert.ok(ussd.length >= 1 && ussd[0].provider === 'Mobilis');
+
+    const oss = findAlgerianServices('open_source_projects', { query: 'geoalgeria' });
+    assert.ok(oss.length >= 1 && oss[0].license === 'MIT');
+
+    const tProc = executeAgentTool('lookup_algerian_procedure', { query: 'بطاقة المقاول الذاتي', top_k: 1 });
+    assert.equal(tProc.found, true);
+    assert.equal(tProc.id, 'proc_auto_entrepreneur');
+
+    const tSrv = executeAgentTool('find_algerian_services', { kind: 'airports', wilaya_code: 16 });
+    assert.ok(tSrv.count >= 1);
   });
 });

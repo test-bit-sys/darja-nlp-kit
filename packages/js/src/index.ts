@@ -85,6 +85,17 @@ export type {
 } from './society';
 export { extractOrderPayload } from './orders';
 export type { OrderPayload, OrderExtractOptions, OrderRiskLevel } from './orders';
+export {
+  VALID_SERVICE_KINDS,
+  getProceduresData,
+  getServicesData,
+  listProcedureCategories,
+  lookupProcedure,
+  getRequiredDocuments,
+  findDeliveryStopdesks,
+  findAlgerianServices,
+} from './procedures';
+export type { ServiceKind, AlgerianProcedure, RequiredDocumentsResult } from './procedures';
 export { startServer } from './server';
 export type { ServerOptions } from './server';
 export type {

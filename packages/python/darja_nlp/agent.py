@@ -22,6 +22,12 @@ from .codeswitch import profile_code_switching
 from .entities import extract_entities, get_wilaya_by_code
 from .ner import extract_ner, redact_pii
 from .orders import extract_order_payload
+from .procedures import (
+    find_algerian_services,
+    find_delivery_stopdesks,
+    get_required_documents,
+    lookup_procedure,
+)
 from .phonetic import darja_phonetic_key, darja_similarity
 from .dialect import detect_dialect
 from .intent import identify_intent, IntentType
@@ -694,6 +700,39 @@ def get_openai_tool_definitions() -> List[Dict[str, Any]]:
                     "required": ["text"]
                 }
             }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "lookup_algerian_procedure",
+                "description": "Look up required documents, fees/timbres, official .gov.dz portal, and Darja steps for any Algerian administrative procedure (passport, CNIB, carte grise, minha, CNRC, AADL, Schengen visa, Chifa, etc.).",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "query": {"type": "string", "description": "Procedure or document name in Arabic, Darja, Arabizi, or French."},
+                        "category": {"type": "string", "description": "Optional category filter."},
+                        "top_k": {"type": "integer", "description": "Max procedures to return (default 3)."}
+                    },
+                    "required": ["query"]
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "find_algerian_services",
+                "description": "Search integrated MIT GeoAlgeria Algerian infrastructure & services: delivery_stopdesks (650 COD agencies), airports (36), higher_education (171), bus_stations (74), anem_agencies (331), banks (21), emergency_and_ussd (31), official_portals (32), open_source_projects.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "kind": {"type": "string", "description": "Service type (e.g. delivery_stopdesks, airports, higher_education, anem_agencies, banks, emergency_and_ussd, official_portals)."},
+                        "wilaya_code": {"type": "integer", "description": "Optional Algerian wilaya code (1..69)."},
+                        "query": {"type": "string", "description": "Optional text search filter."},
+                        "limit": {"type": "integer", "description": "Maximum results (default 10)."}
+                    },
+                    "required": ["kind"]
+                }
+            }
         }
     ]
 
@@ -908,6 +947,26 @@ def execute_agent_tool(name: str, arguments: Optional[Dict[str, Any]] = None) ->
             product_name=str(args.get("product_name", "")),
         )
         return order.to_dict()
+
+    if name == "lookup_algerian_procedure":
+        q = str(args.get("query") or args.get("text") or "")
+        cat = args.get("category")
+        top_k = int(args.get("top_k", 3))
+        if top_k == 1 and not cat:
+            return get_required_documents(q)
+        matches = lookup_procedure(q, top_k=top_k, category=cat)
+        return {"query": q, "count": len(matches), "procedures": matches}
+
+    if name == "find_algerian_services":
+        kind = str(args.get("kind") or "delivery_stopdesks")
+        w = int(args["wilaya_code"]) if args.get("wilaya_code") is not None else None
+        q = str(args.get("query") or "") or None
+        lim = int(args.get("limit", 10))
+        if kind == "delivery_stopdesks" and args.get("carrier"):
+            items = find_delivery_stopdesks(wilaya_code=w, carrier=str(args["carrier"]), query=q, limit=lim)
+        else:
+            items = find_algerian_services(kind, wilaya_code=w, query=q, limit=lim)
+        return {"kind": kind, "count": len(items), "results": items}
 
     return {"error": f"Unknown darja-nlp tool: {name}"}
 

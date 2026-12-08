@@ -29,6 +29,15 @@ import {
 import { respondToDarja, DialoguePersona, DialogueScript, DialogueStrategy } from './dialogue';
 import { DarjaChat } from './chat';
 import { extractOrderPayload } from './orders';
+import {
+  findAlgerianServices,
+  findDeliveryStopdesks,
+  getProceduresData,
+  getRequiredDocuments,
+  getServicesData,
+  lookupProcedure,
+  ServiceKind,
+} from './procedures';
 import { detectProfanity, censorProfanity } from './profanity';
 import { buildAgentContext, formatAgentSystemPrompt } from './agent';
 import { analyze as runPipelineAnalyze } from './pipeline';
@@ -259,6 +268,37 @@ export function startServer(options: ServerOptions = {}): http.Server {
         return;
       }
 
+      if (pathname === '/api/procedures') {
+        const q = (urlObj.searchParams.get('q') || urlObj.searchParams.get('query') || '').trim();
+        const cat = urlObj.searchParams.get('category') || undefined;
+        const topK = parseInt(urlObj.searchParams.get('top_k') || '10', 10) || 10;
+        if (q) {
+          const matches = lookupProcedure(q, { topK, category: cat });
+          sendJson({ query: q, count: matches.length, procedures: matches });
+        } else {
+          const data = getProceduresData();
+          const procs = (data.procedures || []).filter((p: any) => !cat || p.category === cat);
+          sendJson({ count: procs.length, categories: data.categories || {}, procedures: procs });
+        }
+        return;
+      }
+
+      if (pathname === '/api/services') {
+        const kind = (urlObj.searchParams.get('kind') || '').trim() as ServiceKind;
+        const wStr = (urlObj.searchParams.get('wilaya') || urlObj.searchParams.get('wilaya_code') || '').trim();
+        const wilayaCode = /^\d+$/.test(wStr) ? parseInt(wStr, 10) : undefined;
+        const query = (urlObj.searchParams.get('q') || urlObj.searchParams.get('query') || '').trim() || undefined;
+        const limit = parseInt(urlObj.searchParams.get('limit') || '20', 10) || 20;
+        if (!kind) {
+          const s = getServicesData();
+          sendJson({ counts: s.counts || {}, attribution: s.attribution || {} });
+        } else {
+          const results = findAlgerianServices(kind, { wilayaCode, query, limit });
+          sendJson({ kind, count: results.length, results });
+        }
+        return;
+      }
+
       sendError('Endpoint not found', 404);
       return;
     }
@@ -389,6 +429,32 @@ export function startServer(options: ServerOptions = {}): http.Server {
             return;
           }
           sendJson(resolveAlgerianCommune(query));
+          return;
+        }
+
+        if (pathname === '/api/procedures') {
+          const q = String(body.query || body.text || '').trim();
+          const cat = body.category ? String(body.category) : undefined;
+          const topK = body.top_k !== undefined ? Number(body.top_k) : 5;
+          if (topK === 1 && q && !cat) {
+            sendJson(getRequiredDocuments(q));
+          } else {
+            const matches = lookupProcedure(q, { topK, category: cat });
+            sendJson({ query: q, count: matches.length, procedures: matches });
+          }
+          return;
+        }
+
+        if (pathname === '/api/services') {
+          const kind = String(body.kind || 'delivery_stopdesks') as ServiceKind;
+          const wilayaCode = body.wilaya_code !== undefined && body.wilaya_code !== null ? Number(body.wilaya_code) : undefined;
+          const query = body.query ? String(body.query) : undefined;
+          const limit = body.limit !== undefined ? Number(body.limit) : 20;
+          const results =
+            kind === 'delivery_stopdesks' && body.carrier
+              ? findDeliveryStopdesks({ wilayaCode, carrier: String(body.carrier), query, limit })
+              : findAlgerianServices(kind, { wilayaCode, query, limit });
+          sendJson({ kind, count: results.length, results });
           return;
         }
 

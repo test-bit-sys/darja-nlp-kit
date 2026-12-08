@@ -35,6 +35,8 @@ def main() -> None:
     franco_data = _load_json(data_dir / 'franco_darja.json', {'words': []})
     society_data = _load_json(data_dir / 'algerian_society.json', {})
     knowledge_kb_data = _load_json(data_dir / 'dz_knowledge_kb.json', {'entries': []})
+    procedures_data = _load_json(data_dir / 'algerian_procedures.json', {'categories': {}, 'procedures': []})
+    services_data = _load_json(data_dir / 'algerian_services.json', {'counts': {}})
 
     stats_counts = {
         'wilayas': len(wilayas_data),
@@ -48,6 +50,16 @@ def main() -> None:
         'memes': len(memes_data.get('memes', [])),
         'tamazight': len(society_data.get('tamazight_terms', [])),
         'guides': len(knowledge_kb_data.get('entries', [])),
+        'procedures': len(procedures_data.get('procedures', [])),
+        'stopdesks': len(services_data.get('delivery_stopdesks', [])),
+        'anem': len(services_data.get('anem_agencies', [])),
+        'uni_geo': len(services_data.get('higher_education', [])),
+        'airports': len(services_data.get('airports', [])),
+        'bus_stations': len(services_data.get('bus_stations', [])),
+        'banks': len(services_data.get('banks', [])),
+        'ussd': len(services_data.get('emergency_and_ussd', [])),
+        'portals': len(services_data.get('official_portals', [])),
+        'oss': len(services_data.get('open_source_projects', [])),
         'institutions': len(society_data.get('institutions', [])),
         'universities': len(society_data.get('universities', [])),
         'clubs': len(society_data.get('football_clubs', [])),
@@ -726,10 +738,11 @@ def main() -> None:
       </a>
       <nav class="nav-tabs" aria-label="الأقسام الرئيسية">
         <button type="button" class="nav-btn active" data-ws="studio" onclick="switchWorkspace('studio')">🔬 المختبر الحي</button>
+        <button type="button" class="nav-btn" data-ws="procedures" onclick="switchWorkspace('procedures')">📋 الوثائق والخدمات <span class="nav-badge">__COUNT_PROCS__</span></button>
         <button type="button" class="nav-btn" data-ws="orders" onclick="switchWorkspace('orders')">📦 طلبيات COD</button>
         <button type="button" class="nav-btn" data-ws="crowd" onclick="switchWorkspace('crowd')">🎮 تحدّي المجتمع <span class="nav-badge">PLAY</span></button>
         <button type="button" class="nav-btn" data-ws="encyclopedia" onclick="switchWorkspace('encyclopedia')">📚 الموسوعة والأفعال</button>
-        <button type="button" class="nav-btn" data-ws="atlas" onclick="switchWorkspace('atlas')">🗺️ الـ 69 ولاية والكود</button>
+        <button type="button" class="nav-btn" data-ws="atlas" onclick="switchWorkspace('atlas')">🗺️ الـ 69 ولاية</button>
       </nav>
     </div>
   </header>
@@ -746,17 +759,17 @@ def main() -> None:
               مكتبة هندسية متكاملة تفهم الدارجة الجزائرية والأرابزي والفرانكو-دارجة والأمازيغية، تحمي أنظمتك من السخرية (التمنشير)، تستخرج طلبيات التوصيل COD نحو Yalidine وZR Express، وتجمع موسوعة حيّة للأفعال والعادات والمعالم عبر الـ 69 ولاية.
             </p>
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;">
-              <button type="button" class="btn btn-primary" onclick="switchWorkspace('crowd')">🎮 العب وساهم في تحدي دزاير</button>
-              <button type="button" class="btn btn-sand" onclick="switchWorkspace('encyclopedia')">⚡ تصفّح الـ 100 فعل والتراث</button>
-              <button type="button" class="btn btn-ink" onclick="switchWorkspace('orders')">📦 جرّب مستخرج COD</button>
+              <button type="button" class="btn btn-primary" onclick="switchWorkspace('procedures')">📋 دليل الوثائق والخدمات (__COUNT_PROCS__ إجراء)</button>
+              <button type="button" class="btn btn-ink" onclick="switchWorkspace('crowd')">🎮 العب وساهم في تحدي دزاير</button>
+              <button type="button" class="btn btn-sand" onclick="switchWorkspace('encyclopedia')">⚡ الـ 100 فعل والتراث</button>
             </div>
           </div>
           <div class="kpi-ledger">
             <div class="kpi-cell"><div class="kpi-num">__COUNT_WILAYAS__</div><div class="kpi-lbl">ولاية (01–69)</div></div>
+            <div class="kpi-cell"><div class="kpi-num">__COUNT_PROCS__</div><div class="kpi-lbl">إجراء ووثيقة</div></div>
+            <div class="kpi-cell"><div class="kpi-num">__COUNT_STOPDESKS__</div><div class="kpi-lbl">مكتب توصيل</div></div>
             <div class="kpi-cell"><div class="kpi-num">__COUNT_VERBS__</div><div class="kpi-lbl">فعل مصرّف</div></div>
             <div class="kpi-cell"><div class="kpi-num">__COUNT_TRADITIONS__</div><div class="kpi-lbl">عادة وتراث</div></div>
-            <div class="kpi-cell"><div class="kpi-num">__COUNT_LANDMARKS__</div><div class="kpi-lbl">معلم وموقع</div></div>
-            <div class="kpi-cell"><div class="kpi-num">__COUNT_GUIDES__</div><div class="kpi-lbl">دليل عملي</div></div>
           </div>
         </article>
 
@@ -830,6 +843,44 @@ def main() -> None:
           <div id="out-culture-box" style="font-size:13.5px;"></div>
         </div>
       </div>
+    </section>
+
+    <!-- ================= WORKSPACE: PROCEDURES & OPEN SERVICES HUB ================= -->
+    <section id="ws-procedures" class="workspace">
+      <div class="card-heavy" style="margin-bottom:18px;">
+        <div class="panel-header">
+          <div>
+            <h2 class="serif" style="font-size:29px;">📋 الدليل الشامل للوثائق الإدارية والخدمات الجزائرية</h2>
+            <p style="font-size:13.5px;color:var(--muted);">اعرف الوثائق المطلوبة لاستخراج أي شيء في الجزائر (__COUNT_PROCS__ إجراء مع قائمة تحقق تفاعلية، الطوابع والرسوم، الشرح بالدارجة، والروابط الرسمية) + بيانات البنية التحتية المدمجة من مشاريع جزائرية مفتوحة المصدر (GeoAlgeria MIT، Leblad، Kuliya).</p>
+          </div>
+          <span class="tag tag-emerald mono">lookupProcedure() + GeoAlgeria MIT</span>
+        </div>
+
+        <div class="subtabs" id="proc-mode-tabs">
+          <button type="button" class="subtab active" data-pmode="docs" onclick="switchProcMode('docs', this)">🧾 الوثائق والإجراءات (__COUNT_PROCS__)</button>
+          <button type="button" class="subtab" data-pmode="stopdesks" onclick="switchProcMode('stopdesks', this)">🚚 مكاتب التوصيل COD (__COUNT_STOPDESKS__)</button>
+          <button type="button" class="subtab" data-pmode="ussd" onclick="switchProcMode('ussd', this)">🚨 الطوارئ وأكواد USSD (__COUNT_USSD__)</button>
+          <button type="button" class="subtab" data-pmode="portals" onclick="switchProcMode('portals', this)">🌐 البوابات الحكومية (__COUNT_PORTALS__)</button>
+          <button type="button" class="subtab" data-pmode="banks" onclick="switchProcMode('banks', this)">🏦 البنوك (__COUNT_BANKS__)</button>
+          <button type="button" class="subtab" data-pmode="uni" onclick="switchProcMode('uni', this)">🎓 الجامعات (__COUNT_UNI_GEO__)</button>
+          <button type="button" class="subtab" data-pmode="anem" onclick="switchProcMode('anem', this)">💼 وكالات ANEM (__COUNT_ANEM__)</button>
+          <button type="button" class="subtab" data-pmode="transport" onclick="switchProcMode('transport', this)">✈️ المطارات والمحطات</button>
+          <button type="button" class="subtab" data-pmode="oss" onclick="switchProcMode('oss', this)">⚡ مشاريع الجزائر المفتوحة (__COUNT_OSS__)</button>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <input type="search" id="proc-search" placeholder="ابحث بالدارجة أو العربية أو الفرنسية (مثال: باسبور، بطاقة رمادية، منحة البطالة، سجل تجاري، فيزا، عدل 3، *600#، وهران)..." oninput="renderProceduresHub()" style="flex:1;min-width:240px;" />
+          <select id="proc-cat-filter" onchange="renderProceduresHub()" style="max-width:260px;">
+            <option value="">كل الفئات (11 فئة)</option>
+          </select>
+          <select id="proc-wilaya-filter" onchange="renderProceduresHub()" style="max-width:220px;display:none;">
+            <option value="">كل الولايات (01–69)</option>
+          </select>
+        </div>
+        <div id="proc-count-bar" style="font-size:12.5px;color:var(--muted);"></div>
+      </div>
+
+      <div id="proc-results"></div>
     </section>
 
     <!-- ================= WORKSPACE 2: COD ORDER LAB ================= -->
@@ -1101,6 +1152,8 @@ $ darja-nlp mcp</pre>
       franco: __FRANCO_JSON__,
       society: __SOCIETY_JSON__,
       guides: __GUIDES_JSON__,
+      procedures: __PROCEDURES_JSON__,
+      services: __SERVICES_JSON__,
     };
 
     const REPO_URL = 'https://github.com/test-bit-sys/darja-nlp-kit';
@@ -1125,6 +1178,7 @@ $ darja-nlp mcp</pre>
       if (target) target.classList.add('active');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       if (name === 'encyclopedia') renderEncyclopedia();
+      if (name === 'procedures') renderProceduresHub();
       if (name === 'atlas') renderAtlas();
       if (name === 'orders') runCodExtraction();
       if (name === 'crowd') renderCrowdAll();
@@ -1384,7 +1438,16 @@ $ darja-nlp mcp</pre>
       if (cult.verbs.length) {
         blocks.push(`<div><strong>⚡ أفعال دارجية:</strong> ${cult.verbs.slice(0, 4).map(v => `<span class="tag tag-neutral">${esc(v.verb_ar)} → ${esc(v.msa_ar)} (${esc(v.present_ana)})</span>`).join(' ')}</div>`);
       }
-      if (cult.guides.length) {
+      const pMatch = (DATA.procedures.procedures || []).find(p =>
+        (p.keywords || []).some(k => norm.includes(normalizeDarja(k).toLowerCase()))
+      );
+      if (pMatch) {
+        blocks.push(`<div style="background:var(--emerald-soft);border-right:3px solid var(--emerald);padding:9px 11px;border-radius:6px;margin-top:6px;">
+          <strong>🧾 إجراء ووثائق مطابقة: ${esc(pMatch.title_ar)}</strong>
+          <div style="font-size:12px;color:var(--ink-soft);margin:4px 0;">${esc(pMatch.darja_guide)}</div>
+          <div style="font-size:11.5px;color:var(--emerald);font-weight:700;">الوثائق (${(pMatch.documents_required || []).length}): ${esc((pMatch.documents_required || []).slice(0, 3).join(' • '))}...</div>
+        </div>`);
+      } else if (cult.guides.length) {
         const g = cult.guides[0];
         blocks.push(`<div style="background:var(--paper);border-right:3px solid var(--emerald);padding:8px 10px;border-radius:6px;margin-top:6px;">
           <strong>📋 دليل مطابق: ${esc(g.title_ar)}</strong><br/>
@@ -1973,6 +2036,213 @@ $ darja-nlp mcp</pre>
       `).join('');
     }
 
+    // ===================== PROCEDURES & GEOALGERIA OPEN SERVICES HUB =====================
+    let currentProcMode = 'docs';
+    let procFiltersInit = false;
+
+    function initProcFilters() {
+      if (procFiltersInit) return;
+      procFiltersInit = true;
+      const catSel = document.getElementById('proc-cat-filter');
+      Object.entries(DATA.procedures.categories || {}).forEach(([k, v]) => {
+        const opt = document.createElement('option');
+        opt.value = k;
+        opt.textContent = v;
+        catSel.appendChild(opt);
+      });
+      const wSel = document.getElementById('proc-wilaya-filter');
+      (DATA.wilayas || []).forEach(w => {
+        const opt = document.createElement('option');
+        opt.value = String(w.code);
+        opt.textContent = `${w.code_str} — ${w.name_ar}`;
+        wSel.appendChild(opt);
+      });
+    }
+
+    function switchProcMode(mode, btn) {
+      currentProcMode = mode;
+      document.querySelectorAll('#proc-mode-tabs .subtab').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      document.getElementById('proc-cat-filter').style.display = mode === 'docs' ? 'block' : 'none';
+      document.getElementById('proc-wilaya-filter').style.display = ['stopdesks', 'uni', 'anem', 'transport'].includes(mode) ? 'block' : 'none';
+      renderProceduresHub();
+    }
+
+    function toggleDocCheck(procId, idx, total) {
+      const box = document.getElementById(`pchk-${procId}`);
+      if (!box) return;
+      const checked = box.querySelectorAll('input[type="checkbox"]:checked').length;
+      const badge = document.getElementById(`pprog-${procId}`);
+      if (badge) {
+        badge.textContent = checked === total ? `✅ ملفك كامل (${checked}/${total})` : `تم تجهيز ${checked} / ${total}`;
+        badge.className = checked === total ? 'tag tag-emerald' : 'tag tag-ochre';
+      }
+    }
+
+    function renderProceduresHub() {
+      initProcFilters();
+      const q = normalizeDarja(document.getElementById('proc-search').value || '').toLowerCase();
+      const qAr = normalizeDarja(arabiziToArabic(document.getElementById('proc-search').value || '')).toLowerCase();
+      const cat = document.getElementById('proc-cat-filter').value;
+      const wVal = document.getElementById('proc-wilaya-filter').value;
+      const wCode = wVal ? Number(wVal) : null;
+      const out = document.getElementById('proc-results');
+      const bar = document.getElementById('proc-count-bar');
+      const hit = (obj) => {
+        if (!q) return true;
+        const s = normalizeDarja(JSON.stringify(obj)).toLowerCase();
+        return s.includes(q) || (qAr && s.includes(qAr));
+      };
+
+      if (currentProcMode === 'docs') {
+        const items = (DATA.procedures.procedures || []).filter(p => (!cat || p.category === cat) && hit(p));
+        bar.textContent = `عرض ${items.length} إجراءً وملف وثائق من أصل ${(DATA.procedures.procedures || []).length} — ضع علامة ✓ على الوثائق التي جهّزتها`;
+        out.innerHTML = `<div class="grid-2">${items.map(p => {
+          const docs = p.documents_required || [];
+          return `
+            <article class="card" id="pchk-${esc(p.id)}">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;">
+                <div>
+                  <span class="tag tag-cobalt" style="margin-bottom:4px;">${esc(p.category_ar)}</span>
+                  <h3 class="serif" style="font-size:21px;line-height:1.3;">${esc(p.title_ar)}</h3>
+                  <div class="mono" style="font-size:11px;color:var(--muted);">${esc(p.title_fr)}</div>
+                </div>
+                <span class="tag tag-ochre" id="pprog-${esc(p.id)}">0 / ${docs.length}</span>
+              </div>
+              <div style="background:var(--paper);border-right:3px solid var(--emerald);padding:8px 10px;border-radius:6px;font-size:13px;margin:8px 0;">
+                ${esc(p.darja_guide)}
+              </div>
+              <div style="font-size:12px;color:var(--ink-soft);display:grid;gap:3px;margin-bottom:10px;">
+                <div><strong>📍 مكان الإيداع:</strong> ${esc(p.where_to_apply)}</div>
+                <div><strong>💰 الرسوم/الطوابع:</strong> ${esc(p.fees_dzd)}</div>
+                <div><strong>⏱️ المدة التقديرية:</strong> ${esc(p.estimated_time)}</div>
+              </div>
+              <strong style="font-size:12.5px;display:block;margin-bottom:6px;">📄 الوثائق المطلوبة (قائمة تحقق تفاعلية):</strong>
+              <div style="display:grid;gap:5px;margin-bottom:10px;">
+                ${docs.map((d, i) => `
+                  <label style="display:flex;align-items:flex-start;gap:7px;font-size:12.5px;cursor:pointer;background:var(--paper);padding:5px 8px;border-radius:6px;border:1px solid var(--line);">
+                    <input type="checkbox" style="width:15px;height:15px;margin-top:3px;accent-color:var(--emerald);" onchange="toggleDocCheck('${esc(p.id)}', ${i}, ${docs.length})" />
+                    <span>${esc(d)}</span>
+                  </label>
+                `).join('')}
+              </div>
+              ${p.pro_tips && p.pro_tips.length ? `<div style="font-size:11.5px;color:var(--ochre);margin-bottom:8px;">💡 ${esc(p.pro_tips[0])}</div>` : ''}
+              ${p.online_portal ? `<a class="btn btn-primary btn-sm" href="${esc(p.online_portal)}" target="_blank" rel="noopener">🌐 فتح البوابة الرسمية ↗</a>` : ''}
+            </article>
+          `;
+        }).join('')}</div>`;
+      } else if (currentProcMode === 'stopdesks') {
+        const items = (DATA.services.delivery_stopdesks || []).filter(d => (!wCode || d.wilaya_code === wCode) && hit(d));
+        bar.textContent = `عرض ${Math.min(items.length, 90)} من أصل ${items.length} مكتب توصيل COD حقيقي (المصدر: @geoalgeria/livraison — MIT)`;
+        out.innerHTML = `<div class="enc-grid">${items.slice(0, 90).map(d => `
+          <div class="enc-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:15px;">${esc(d.name)}</strong>
+              <span class="tag tag-emerald mono">${esc(String(d.carrier || '').toUpperCase())}</span>
+            </div>
+            <div style="font-size:12px;color:var(--cobalt);font-weight:700;">📍 ولاية ${String(d.wilaya_code || '').padStart(2, '0')} ${d.commune ? '— ' + esc(d.commune) : ''}</div>
+            ${d.address ? `<div style="font-size:12px;color:var(--muted);">${esc(d.address)}</div>` : ''}
+          </div>
+        `).join('')}</div>`;
+      } else if (currentProcMode === 'ussd') {
+        const items = (DATA.services.emergency_and_ussd || []).filter(hit);
+        bar.textContent = `عرض ${items.length} رقم طوارئ، خدمة عمومية، وكود USSD للمتعاملين في الجزائر`;
+        out.innerHTML = `<div class="enc-grid">${items.map(u => `
+          <div class="enc-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="atlas-code" style="font-size:16px;background:${u.category === 'emergency' ? 'var(--terracotta)' : 'var(--ink)'};">${esc(u.code)}</span>
+              <span class="tag tag-neutral">${esc(u.provider)}</span>
+            </div>
+            <strong style="font-size:15px;">${esc(u.name_ar)}</strong>
+            <div style="font-size:12px;color:var(--muted);">${esc(u.notes)} • <strong>${esc(u.cost)}</strong></div>
+          </div>
+        `).join('')}</div>`;
+      } else if (currentProcMode === 'portals') {
+        const items = (DATA.services.official_portals || []).filter(hit);
+        bar.textContent = `عرض ${items.length} بوابة رسمية وخدمة رقمية جزائرية (.gov.dz / .dz)`;
+        out.innerHTML = `<div class="enc-grid">${items.map(p => `
+          <div class="enc-card">
+            <span class="tag tag-cobalt" style="width:fit-content;">${esc(p.ministry)}</span>
+            <strong style="font-size:15px;">${esc(p.name_ar)}</strong>
+            <a href="${esc(p.url)}" target="_blank" rel="noopener" class="mono" style="font-size:12px;color:var(--emerald);word-break:break-all;">${esc(p.url)} ↗</a>
+          </div>
+        `).join('')}</div>`;
+      } else if (currentProcMode === 'banks') {
+        const items = (DATA.services.banks || []).filter(hit);
+        bar.textContent = `عرض ${items.length} بنكاً ومؤسسة مالية معتمدة في الجزائر (المصدر: @geoalgeria/banques — MIT)`;
+        out.innerHTML = `<div class="enc-grid">${items.map(b => `
+          <div class="enc-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:15px;">${esc(b.name)}</strong>
+              ${b.code ? `<span class="tag tag-ochre mono">Code ${esc(b.code)}</span>` : ''}
+            </div>
+            <div style="font-size:12px;color:var(--muted);">${esc(b.type || 'bank')}</div>
+            ${b.website ? `<a href="${esc(b.website)}" target="_blank" rel="noopener" class="mono" style="font-size:11.5px;color:var(--emerald);word-break:break-all;">${esc(b.website)} ↗</a>` : ''}
+          </div>
+        `).join('')}</div>`;
+      } else if (currentProcMode === 'uni') {
+        const items = (DATA.services.higher_education || []).filter(u => (!wCode || u.wilaya_code === wCode) && hit(u));
+        bar.textContent = `عرض ${items.length} جامعة ومدرسة عليا ومركزاً جامعياً (المصدر: @geoalgeria/enseignement-superieur — MIT)`;
+        out.innerHTML = `<div class="enc-grid">${items.map(u => `
+          <div class="enc-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:14.5px;">${esc(u.name_ar || u.name)}</strong>
+              <span class="tag tag-cobalt mono">${String(u.wilaya_code || '').padStart(2, '0')}</span>
+            </div>
+            <div style="font-size:12px;color:var(--muted);">${esc(u.name)}</div>
+            ${u.website ? `<a href="${esc(u.website)}" target="_blank" rel="noopener" class="mono" style="font-size:11.5px;color:var(--emerald);">${esc(u.website)} ↗</a>` : ''}
+          </div>
+        `).join('')}</div>`;
+      } else if (currentProcMode === 'anem') {
+        const items = (DATA.services.anem_agencies || []).filter(a => (!wCode || a.wilaya_code === wCode) && hit(a));
+        bar.textContent = `عرض ${Math.min(items.length, 90)} من أصل ${items.length} وكالة تشغيل ANEM/ALEM (المصدر: @geoalgeria/emploi — MIT)`;
+        out.innerHTML = `<div class="enc-grid">${items.slice(0, 90).map(a => `
+          <div class="enc-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:14.5px;">${esc(a.name)}</strong>
+              <span class="tag tag-emerald mono">${esc(a.type)} • ${String(a.wilaya_code || '').padStart(2, '0')}</span>
+            </div>
+            ${a.address ? `<div style="font-size:12px;color:var(--muted);">${esc(a.address)}</div>` : ''}
+          </div>
+        `).join('')}</div>`;
+      } else if (currentProcMode === 'transport') {
+        const airs = (DATA.services.airports || []).filter(a => (!wCode || a.wilaya_code === wCode) && hit(a));
+        const buses = (DATA.services.bus_stations || []).filter(b => (!wCode || b.wilaya_code === wCode) && hit(b));
+        bar.textContent = `عرض ${airs.length} مطاراً جزائرياً + ${buses.length} محطة برية SOGRAL (المصدر: @geoalgeria — MIT)`;
+        out.innerHTML = `<div class="enc-grid">${airs.map(a => `
+          <div class="enc-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:14.5px;">✈️ ${esc(a.name)}</strong>
+              <span class="tag tag-cobalt mono">${esc(a.iata || a.icao || 'DZ')}</span>
+            </div>
+            <div style="font-size:12px;color:var(--muted);">ولاية ${String(a.wilaya_code || '').padStart(2, '0')} • ICAO: ${esc(a.icao || '—')}</div>
+          </div>
+        `).join('')}${buses.map(b => `
+          <div class="enc-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong style="font-size:14.5px;">🚌 محطة ${esc(b.name)}</strong>
+              <span class="tag tag-ochre mono">${String(b.wilaya_code || '').padStart(2, '0')}</span>
+            </div>
+            <div style="font-size:12px;color:var(--muted);">${esc(b.commune || '')}</div>
+          </div>
+        `).join('')}</div>`;
+      } else if (currentProcMode === 'oss') {
+        const items = (DATA.services.open_source_projects || []).filter(hit);
+        bar.textContent = `منظومة المشاريع الجزائرية المفتوحة المصدر المدمجة والمدعومة في darja-nlp-kit (${items.length} مشروعاً)`;
+        out.innerHTML = `<div class="enc-grid">${items.map(o => `
+          <div class="enc-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <strong style="font-size:16px;">${esc(o.name)}</strong>
+              <span class="tag ${o.integrated_in_kit ? 'tag-emerald' : 'tag-neutral'}">${o.integrated_in_kit ? '✓ مدمج' : esc(o.license)}</span>
+            </div>
+            <div class="mono" style="font-size:11.5px;color:var(--ochre);">${esc(o.license)} • ${esc(o.records)}</div>
+            <p style="font-size:13px;color:var(--ink-soft);">${esc(o.description_ar)}</p>
+            <a href="${esc(o.repo)}" target="_blank" rel="noopener" class="mono" style="font-size:11.5px;color:var(--cobalt);">${esc(o.repo)} ↗</a>
+          </div>
+        `).join('')}</div>`;
+      }
+    }
+
     // ===================== BOOTSTRAP =====================
     async function probeCrowdBackend() {
       try {
@@ -2005,6 +2275,14 @@ $ darja-nlp mcp</pre>
         '__COUNT_SLANG__': str(stats_counts['slang']),
         '__COUNT_MEMES__': str(stats_counts['memes']),
         '__COUNT_GUIDES__': str(stats_counts['guides']),
+        '__COUNT_PROCS__': str(stats_counts['procedures']),
+        '__COUNT_STOPDESKS__': str(stats_counts['stopdesks']),
+        '__COUNT_ANEM__': str(stats_counts['anem']),
+        '__COUNT_UNI_GEO__': str(stats_counts['uni_geo']),
+        '__COUNT_BANKS__': str(stats_counts['banks']),
+        '__COUNT_USSD__': str(stats_counts['ussd']),
+        '__COUNT_PORTALS__': str(stats_counts['portals']),
+        '__COUNT_OSS__': str(stats_counts['oss']),
         '__STOPWORDS_JSON__': _compact_json(stopwords_data),
         '__LEXICON_JSON__': _compact_json(lexicon_data),
         '__ARABIZI_JSON__': _compact_json(arabizi_rules),
@@ -2018,6 +2296,8 @@ $ darja-nlp mcp</pre>
         '__FRANCO_JSON__': _compact_json(franco_data),
         '__SOCIETY_JSON__': _compact_json(society_data),
         '__GUIDES_JSON__': _compact_json(knowledge_kb_data),
+        '__PROCEDURES_JSON__': _compact_json(procedures_data),
+        '__SERVICES_JSON__': _compact_json(services_data),
     }
 
     html = template

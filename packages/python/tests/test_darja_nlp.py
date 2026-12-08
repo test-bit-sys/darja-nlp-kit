@@ -672,9 +672,11 @@ class TestCulturalKnowledge:
 
     def test_openai_tool_definitions(self) -> None:
         tools = get_openai_tool_definitions()
-        assert len(tools) == 19
+        assert len(tools) == 21
         names = [t["function"]["name"] for t in tools]
         assert "extract_order_payload" in names
+        assert "lookup_algerian_procedure" in names
+        assert "find_algerian_services" in names
         assert "parse_algerian_message" in names
         assert "get_wilaya_details" in names
         assert "check_human_escalation" in names
@@ -1783,6 +1785,56 @@ class TestHardeningAndRegressionFixes:
         deck = store.get_game_deck(limit=6)
         assert len(deck) >= 4
         assert "تحدي دزاير" in CROWD_HTML and "game-stage" in CROWD_HTML and "darja_verb" in CROWD_HTML
+
+    def test_algerian_procedures_and_geoalgeria_services_integration(self) -> None:
+        from darja_nlp import (
+            find_algerian_services,
+            find_delivery_stopdesks,
+            get_procedures_data,
+            get_required_documents,
+            get_services_data,
+            list_procedure_categories,
+            lookup_procedure,
+        )
+
+        # 80+ administrative procedures across 11 categories
+        pdata = get_procedures_data()
+        assert len(pdata.get("procedures", [])) >= 80
+        assert len(list_procedure_categories()) == 11
+
+        p_pass = get_required_documents("باسبور قاصر")
+        assert p_pass["found"] is True and p_pass["id"] == "proc_passport_minor"
+        assert len(p_pass["documents_required"]) >= 5
+
+        p_cg = lookup_procedure("carte grise سيارة مستعملة", top_k=2)
+        assert p_cg and p_cg[0]["id"] == "proc_carte_grise_used"
+
+        p_minha = get_required_documents("منحة البطالة")
+        assert p_minha["found"] is True and p_minha["online_portal"] == "https://minha.anem.dz"
+
+        # MIT GeoAlgeria integrated infrastructure + USSD + portals + OSS registry
+        sdata = get_services_data()
+        assert len(sdata.get("delivery_stopdesks", [])) >= 600
+        assert len(sdata.get("anem_agencies", [])) >= 300
+        assert len(sdata.get("higher_education", [])) >= 150
+        assert len(sdata.get("airports", [])) >= 30
+        assert len(sdata.get("banks", [])) >= 20
+
+        desks_16 = find_delivery_stopdesks(wilaya_code=16, limit=10)
+        assert len(desks_16) >= 1 and all(d["wilaya_code"] == 16 for d in desks_16)
+
+        ussd = find_algerian_services("emergency_and_ussd", query="*600#")
+        assert ussd and ussd[0]["provider"] == "Mobilis"
+
+        oss = find_algerian_services("open_source_projects", query="geoalgeria")
+        assert oss and oss[0]["license"] == "MIT"
+
+        # Agent / MCP tools parity
+        t_proc = execute_agent_tool("lookup_algerian_procedure", {"query": "بطاقة المقاول الذاتي", "top_k": 1})
+        assert t_proc["found"] is True and t_proc["id"] == "proc_auto_entrepreneur"
+        t_srv = execute_agent_tool("find_algerian_services", {"kind": "airports", "wilaya_code": 16})
+        assert t_srv["count"] >= 1
+
 
 
 
