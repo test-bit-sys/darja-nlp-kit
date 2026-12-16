@@ -86,6 +86,14 @@ def main() -> None:
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>darja-nlp-kit v0.1 | دار الدارجة — نواة وبحيرة الذكاء الاصطناعي الجزائري</title>
   <meta name="description" content="المكتبة الجزائرية المفتوحة المصدر (الإصدار v0.1.0 — Python & TypeScript بصفر تبعيات، 27 أداة MCP): معالجة الدارجة والأمازيغية، 69 ولاية، __COUNT_PROCS__ إجراء إداري، __COUNT_LAW__ دليل قانوني، __COUNT_VERBS__ فعل مصرّف، بحيرة المعرفة (+__COUNT_LAKE_DOCS__ سجل)، ومحرك جمع بيانات تحدي الـ 69 ولاية." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="darja-nlp-kit v0.1.0 | دار الدارجة — نواة وبحيرة الذكاء الاصطناعي الجزائري" />
+  <meta property="og:description" content="مكتبة جزائرية مفتوحة المصدر بـ 0 تبعيات (Python & TypeScript، 27 أداة MCP)، تغطية 69 ولاية، مستخرج طلبيات COD، وتحدّي الـ 69 ولاية لجمع البيانات." />
+  <meta property="og:url" content="https://test-bit-sys.github.io/darja-nlp-kit/" />
+  <meta property="og:image" content="https://test-bit-sys.github.io/darja-nlp-kit/logo.jpg?v=5" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="darja-nlp-kit v0.1.0 — Sovereign Algerian NLP & 69-Wilaya Data Engine" />
+  <meta name="twitter:image" content="https://test-bit-sys.github.io/darja-nlp-kit/logo.jpg?v=5" />
   <link rel="icon" type="image/jpeg" href="logo.jpg?v=5" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
