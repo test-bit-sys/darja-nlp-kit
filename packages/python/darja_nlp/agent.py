@@ -34,6 +34,7 @@ from .knowledge_graph import (
     lookup_algerian_law,
     unified_algerian_query,
 )
+from .lake import get_lake_stats, search_knowledge_lake
 from .phonetic import darja_phonetic_key, darja_similarity
 from .dialect import detect_dialect
 from .intent import identify_intent, IntentType
@@ -788,7 +789,7 @@ def get_openai_tool_definitions() -> List[Dict[str, Any]]:
             "type": "function",
             "function": {
                 "name": "unified_algerian_query",
-                "description": "Unified Super-RAG query across ALL Algerian knowledge layers (procedures, law, history, geography, regional dialects, medical Darja, wilaya profiles, USSD codes, verbs) for grounded zero-hallucination answers.",
+                "description": "Unified Super-RAG query across ALL Algerian knowledge layers (procedures, law, history, geography, regional dialects, medical Darja, wilaya profiles, USSD codes, verbs, and the SQLite FTS5 Knowledge Lake) ranked via Reciprocal Rank Fusion.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -797,6 +798,31 @@ def get_openai_tool_definitions() -> List[Dict[str, Any]]:
                     },
                     "required": ["query"]
                 }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "search_algerian_knowledge_lake",
+                "description": "Search the massive indexed SQLite FTS5 + DarjaPhonex + RRF Algerian Knowledge Lake (100,000+ records across GeoAlgeria 31 sectors, Algerian Law/Civil Code/Constitution/PLF, 4,627 official Algerian medicines, ASJP CERIST academic abstracts, Wikipedia AR/KAB/FR, and Tamazight).",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "query": {"type": "string", "description": "Search query in Arabic, Darja, Arabizi, French, or Tamazight."},
+                        "domain": {"type": "string", "description": "Optional canonical domain filter (e.g. law_legislation, health_medicine, education_science, geography_infra, tamazight_amazigh, culture_heritage, economy_finance)."},
+                        "wilaya_code": {"type": "integer", "description": "Optional Algerian wilaya code filter (1..69)."},
+                        "top_k": {"type": "integer", "description": "Max hits to return (default 8)."}
+                    },
+                    "required": ["query"]
+                }
+            }
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "get_algerian_lake_stats",
+                "description": "Return full inventory statistics of the local Algerian Knowledge Lake (total indexed records, 69-wilaya coverage, domains, sources, languages, quality tiers).",
+                "parameters": {"type": "object", "properties": {}}
             }
         }
     ]
@@ -1048,6 +1074,21 @@ def execute_agent_tool(name: str, arguments: Optional[Dict[str, Any]] = None) ->
 
     if name == "unified_algerian_query":
         return unified_algerian_query(str(args.get("query") or args.get("text") or ""), top_k=int(args.get("top_k", 5)))
+
+    if name == "search_algerian_knowledge_lake":
+        q = str(args.get("query") or args.get("text") or "")
+        w = int(args["wilaya_code"]) if args.get("wilaya_code") is not None else None
+        hits = search_knowledge_lake(
+            q,
+            top_k=int(args.get("top_k", 8)),
+            domain=args.get("domain"),
+            wilaya_code=w,
+            source=args.get("source"),
+        )
+        return {"query": q, "count": len(hits), "results": hits}
+
+    if name == "get_algerian_lake_stats":
+        return get_lake_stats()
 
     return {"error": f"Unknown darja-nlp tool: {name}"}
 

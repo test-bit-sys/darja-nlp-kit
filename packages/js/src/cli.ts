@@ -38,6 +38,7 @@ import { analyzeAlgerianSociety, getAlgerianHolidays, parseAlgerianRipCcp } from
 import { startServer } from './server';
 import { extractOrderPayload } from './orders';
 import { convertAlgerianCurrency, estimateAlgerianShipping, resolveAlgerianCommune } from './tools_dz';
+import { getLakeStats, searchKnowledgeLake } from './lake';
 import { SentimentMode } from './types';
 
 function printHelp() {
@@ -118,7 +119,7 @@ function parseArgs(args: string[]) {
         '--port', '--host', '--store', '--mode', '--persona', '--script', '--strategy',
         '--provider', '--model', '--api-key', '--base-url', '--client', '--out',
         '--other', '--compare', '--category', '--top-k', '--from-wilaya', '--carrier',
-        '--weight', '--month', '--day', '--price', '--product',
+        '--weight', '--month', '--day', '--price', '--product', '--domain', '--wilaya',
       ].includes(arg) &&
       i + 1 < args.length
     ) {
@@ -850,6 +851,40 @@ async function main() {
           console.log(`COD Total  : ${ord.codTotalDzd.toLocaleString()} DZD (Shipping est: ${ord.shippingEstimateDzd || 0} DZD)`);
         }
         if (ord.riskFlags.length > 0) console.log(`Risk Flags : ${ord.riskFlags.join(', ')}`);
+      }
+      break;
+    }
+
+    case 'lake-stats': {
+      const stats = getLakeStats();
+      if (flags.json) {
+        console.log(JSON.stringify(stats, null, 2));
+      } else {
+        console.log('=== Algerian Knowledge Lake & AI Data Factory ===');
+        console.log(`Version : ${stats.version} | Built: ${stats.built_at || 'N/A'}`);
+        console.log(`Indexed : ${stats.total_docs.toLocaleString()} records across ${stats.wilayas_covered} wilayas (${stats.db_size_mb} MB DB)`);
+        if (stats.ai_factory_summary?.total_ai_training_rows) {
+          console.log(`AI Rows : ${Number(stats.ai_factory_summary.total_ai_training_rows).toLocaleString()} clean rows (~${Math.round(Number(stats.ai_factory_summary.total_est_tokens || 0) / 1e6)}M tokens)`);
+        }
+      }
+      break;
+    }
+
+    case 'lake-search': {
+      if (!text) {
+        console.error('Error: Please provide a search query.');
+        process.exit(1);
+      }
+      const topK = flags['top-k'] ? parseInt(String(flags['top-k']), 10) : 8;
+      const domain = typeof flags.domain === 'string' ? flags.domain : undefined;
+      const wilayaCode = flags.wilaya ? parseInt(String(flags.wilaya), 10) : undefined;
+      const hits = searchKnowledgeLake(text, { topK, domain, wilayaCode });
+      if (flags.json) {
+        console.log(JSON.stringify({ query: text, count: hits.length, hits }, null, 2));
+      } else {
+        for (const h of hits) {
+          console.log(`[${h.domain}] ${h.title} (score=${h.score}) -> ${h.snippet}`);
+        }
       }
       break;
     }

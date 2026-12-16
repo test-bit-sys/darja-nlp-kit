@@ -404,29 +404,89 @@ def train_sentiment_model(heldout: Set[str]) -> Dict[str, Any]:
             if ls in oh_map:
                 add_sample(t, oh_map[ls], 1.2, reject_foreign=True)
 
-    # Non-leaky bilingual French / English / Arabizi sentiment anchors
+    # Non-leaky cross-register sentiment anchors (English, French, MSA, Arabizi, Darja)
+    # Improves multi-register robustness (Darja-FR-EN-MSA-Arabizi) without touching heldout benchmarks.
     bilingual_seeds = [
+        # French positive / negative / neutral
         ("le service est excellent et rapide merci beaucoup", 2),
         ("produit parfait tres bonne qualite je recommande vivement", 2),
         ("super boutique livraison rapide et serieux", 2),
-        ("very good product fast delivery great quality", 2),
+        ("tres satisfait de mon achat equipe professionnelle", 2),
+        ("magnifique accueil endroit propre et agreable", 2),
+        ("rapport qualite prix imbattable bravo a toute l equipe", 2),
+        ("tres bon prix et qualite excellente je suis ravi", 2),
+        ("excellente application tres utile et facile a utiliser", 2),
         ("catastrophe totale produit casse et service nul", 0),
         ("tres decu mauvaise qualite a eviter arnaque", 0),
-        ("terrible experience broken item waste of money", 0),
-        ("prix correct pour une qualite acceptable ni plus ni moins", 1),
+        ("delai beaucoup trop long personne ne repond au telephone", 0),
+        ("montant exagere pour une qualite mediocre quel regret", 0),
+        ("service client horrible impoli et zero professionnalisme", 0),
+        ("impossible de se connecter bug permanent perte de temps", 0),
+        ("cout correct pour une qualite acceptable ni plus ni moins", 1),
         ("le colis est arrive dans les delais prevus merci", 1),
+        ("horaires d ouverture de huit heures a seize heures tous les jours", 1),
+        ("le bureau de poste est situe en face de la mairie", 1),
+        ("document depose ce matin en attente de traitement administratif", 1),
+        # English positive / negative / neutral
+        ("very good product fast delivery great quality", 2),
+        ("amazing customer support really helpful and friendly staff", 2),
+        ("loved this place delicious food and warm hospitality", 2),
+        ("works smoothly and saves me a lot of time highly recommended", 2),
+        ("outstanding performance clean interface and reliable service", 2),
+        ("so happy with the results worth every penny", 2),
+        ("terrible experience broken item waste of money", 0),
+        ("worst service ever rude staff and endless delays", 0),
+        ("completely useless crashes all the time very disappointed", 0),
+        ("never buying from here again poor quality and overpriced", 0),
+        ("scam alert took my money and stopped replying", 0),
+        ("slow connection constant errors frustrating experience", 0),
+        ("the package arrived on tuesday afternoon at three pm", 1),
+        ("standard quality average price nothing special about it", 1),
+        ("the meeting is scheduled for next monday morning", 1),
+        ("available in three colors and two standard sizes", 1),
+        ("please check the official website for updated office hours", 1),
+        # MSA positive / negative / neutral
+        ("خدمة ممتازة واحترافية عالية أنصح الجميع بالتعامل معهم", 2),
+        ("تجربة رائعة جداً ومنتج ذو جودة عالية وسعر مناسب", 2),
+        ("أشكركم جزيل الشكر على الاستقبال الحسن وسرعة الاستجابة", 2),
+        ("تطبيق مفيد للغاية يسهل المعاملات اليومية للمواطن", 2),
+        ("تقدم ملحوظ وجودة تستحق الإشادة والتقدير", 2),
+        ("تجربة سيئة جداً وجودة رديئة لا أنصح بها إطلاقاً", 0),
+        ("تأخر كبير وإهمال واضح في التعامل مع شكاوى الزبائن", 0),
+        ("المنتج تالف تماماً ولا يطابق المواصفات المعلنة خسارة مال", 0),
+        ("أسعار مبالغ فيها مقابل خدمة متدنية ومخيبة للآمال", 0),
+        ("عطل متكرر وبطء شديد في الأداء يسبب الإحباط", 0),
         ("السلعة وصلت عادية السعر مقبول", 1),
+        ("يفتح المكتب أبوابه من الأحد إلى الخميس ابتداء من الثامنة صباحاً", 1),
+        ("الوثيقة المطلوبة هي شهادة الإقامة ونسخة بطاقة التعريف", 1),
+        ("الموعد محدد يوم الثلاثاء القادم في مقر الإدارة الولائية", 1),
+        ("يقع المعرض الدولي في قصر المعارض بالصنوبر البحري", 1),
+        # Arabizi positive / negative / neutral
+        ("service hayel w tawssil sari3 top bezzaf", 2),
+        ("mashaallah khadma nqiya w nass mtrabyin ya3tikom sa7a", 2),
+        ("produit chbab bezzaf w souma mliha baraka allah fikom", 2),
+        ("3jebni bezzaf top qualité w rapide", 2),
+        ("bravo l equipe khadma pro w fiable 100%", 2),
+        ("produit khasser w cnx thabila catastrophique", 0),
+        ("machi mlih ga3 khorda w ghalya bla fayda", 0),
+        ("ma 3jebnich retard kbir w ma yrodoch 3la tel", 0),
+        ("arnaque 3ini 3inek drahmi rahou batel 7chouma", 0),
+        ("service zero w ghalya bezaf ma tchehich", 0),
+        ("kraht men had lconnexion kol youm taqta3", 0),
+        ("lcommande weslet normal souma moyenne", 1),
+        ("kayan livraison l 69 wilayas w stop desk", 1),
+        ("lbureau yeftah men 8h l 16h kol youm", 1),
+        ("rani rayeh l la poste njbed lwarqa", 1),
+        # Darja Arabic clear anchors
         ("المنتوج هايل والتوصيل سريع يعطيكم الصحة", 2),
         ("خدمة كارثية السلعة مكسرة وعيب كبير", 0),
-        ("service hayel w tawssil sari3 top bezzaf", 2),
-        ("produit khasser w cnx thabila catastrophique", 0),
     ]
     for s_txt, s_lbl in bilingual_seeds:
-        add_sample(s_txt, s_lbl, 2.0, reject_foreign=False)
+        add_sample(s_txt, s_lbl, 2.5, reject_foreign=False)
 
     feat_cfg = {"use_c5": False, "use_emo_groups": True, "strip_mentions": True, "use_arabizi_shadow": True}
     counts_by_lbl = Counter(l for _, l, _ in samples)
-    vocab, vocab_idx, idf, doc_feats = build_chi2_vocab(samples, num_classes=3, max_vocab=24000, min_df=3, **feat_cfg)
+    vocab, vocab_idx, idf, doc_feats = build_chi2_vocab(samples, num_classes=3, max_vocab=26000, min_df=3, **feat_cfg)
     indptr, indices, data = vectorize_csr(doc_feats, vocab_idx, idf)
     labels_arr = np.array([l for _, l, _ in samples], dtype=np.int32)
     weights_arr = np.array([w for _, _, w in samples], dtype=np.float32)
@@ -513,37 +573,101 @@ def train_emotion_model(heldout: Set[str]) -> Dict[str, Any]:
 
     cnts = Counter(li for _, li in clean_rows)
     max_c = max(cnts.values())
-    cls_weights = {c: min(10.0, (max_c / max(1, cnts[c])) ** 0.62) for c in range(10)}
+    cls_weights = {c: min(8.0, (max_c / max(1, cnts[c])) ** 0.56) for c in range(10)}
     samples: List[Tuple[str, int, float]] = [(s, li, cls_weights[li]) for s, li in clean_rows]
 
-    # Authentic Algerian Darja & Arabizi emotion anchors (strictly non-leaky)
+    # Authentic Algerian Darja & Arabizi emotion anchors (strictly non-leaky; reinforces rare Plutchik classes)
     dz_emo_seeds = [
-        ("فرحان بزاف اليوم ماشاء الله روعة", 1), ("farhan bezzaf lyoum rahi hayla", 1),
-        ("يعطيكم الصحة فرحتوني بزاف", 1), ("ههههه قتلتني بالضحك هايلة هادي", 1),
-        ("حزين بزاف قلبي واجعني الله يصبرنا", 2), ("7zin bezzaf rani nebki", 2),
-        ("والله غير تبكي خسارة كبيرة ربي يرحمو", 2), ("galbi twaja3 za3ma khesara", 2),
-        ("زعفان بزاف كرهت من هاد الخدمة عيب عليكم", 3), ("z3fan bezzaf krahht menkom", 3),
-        ("مقلق وغاضب واش هاد الحقرة وسرقة", 3), ("wesh had l7agra 3ib 3likom", 3),
-        ("ان شاء الله ربي يسهلنا ويوفق الجميع", 4), ("nchallah rabi ysahel w yfaraj", 4),
-        ("دير النية ان شاء الله خير القدام", 4), ("dir niya nchallah khir", 4),
-        ("نحبكم بزاف يا ناس الخير ربي يحفظكم", 5), ("n7ebkom bezzaf merci rabi ya7fadkom", 5),
-        ("عجبني بزاف نموت على هاد الخدمة توب", 5), ("nabghik ya khouya ya3tik sa7a", 5),
-        ("حشومة وعار مسخرة وتبهديلة لا تطاق", 6), ("hchouma w bezzaf khorda tfou", 6),
-        ("تفو مقرفين بزاف بلا حيا ولا تربية", 6), ("m9erfin bezzaf bla 7ya", 6),
-        ("يعيف بزاف قرف وكارثة حاشاكم", 6), ("beurk m9aref w fdi7a kbira", 6),
-        ("والله صح مانيش مصدق يا لطيف واش صرا", 7), ("wallah ghir ghriba ma amantch", 7),
-        ("سبحان الله ما توقعتهاش كامل فاجأتوني", 7), ("waaaw chhal ghiriba hadi", 7),
-        ("يا جدك معقول هاد الشي صدمة كبيرة", 7), ("choque wallah kifach srat hadi", 7),
-        ("خايف بزاف ربي يسترنا من اللي جاي", 8), ("khayef bezzaf rabi yostor", 8),
-        ("مرعوب وقلقان بزاف على الوضعية", 8), ("rani mkhlo3 w khayef", 8),
-        ("خلعتني بزاف قلبي طاح من الخوف", 8), ("khla3tni rani mpaniki bezzaf", 8),
-        ("راني واثق فيكم عندكم المصداقية والاحترافية", 9), ("rani dayr fiha ti9a bezzaf", 9),
-        ("ثقة عمياء في الخدمة تاعكم ناس ثقة وأمانة", 9), ("nass thi9a w amana مضمونين", 9),
-        ("مضمون وموثوق مية بالمية نعتمد عليكم", 9), ("fiable 100% daymen m3akom thi9a", 9),
+        # NEUTRAL (0) — balanced factual/informational anchors
+        ("المكتب يفتح صباحاً على الساعة الثامنة ويغلق الرابعة مساءً", 0),
+        ("الوثائق المطلوبة هي شهادة الميلاد وبطاقة الإقامة", 0),
+        ("المباراة مبرمجة يوم الجمعة على ملعب خمسة جويلية", 0),
+        ("تقع ولاية قسنطينة في الشرق الجزائري وتعرف بمدينة الجسور", 0),
+        ("تنطلق الرحلة من مطار هواري بومدين في منتصف النهار", 0),
+        ("أعلنت الوزارة عن رزنامة التسجيلات الجامعية للسنة الجديدة", 0),
+        ("السعر المحدد في البطاقة هو ألف وخمسمائة دينار جزائري", 0),
+        ("تم تسليم الملف الإداري لدى مصلحة الحالة المدنية بالبلدية", 0),
+        ("lbureau yeftah ghodwa 3la 8h", 0),
+        ("la poste ferme a seize heures du dimanche au jeudi", 0),
+        # JOY (1)
+        ("مبروك النجاح فالباك فرحة كبيرة للعائلة كامل", 1),
+        ("farhan bezzaf lyoum rahi hayla", 1),
+        ("يعطيكم الصحة فرحتوني بزاف بهاد الخبر الزين", 1),
+        ("ههههه قتلتني بالضحك هايلة هادي النكتة", 1),
+        ("اليوم عيد وسعادة كبيرة الحمد لله ربحنا الماتش", 1),
+        ("mebrouk 3likom farha kbira w jaw hayel", 1),
+        # SADNESS (2)
+        ("حزين بزاف قلبي واجعني الله يصبرنا على الفراق", 2),
+        ("7zin bezzaf rani nebki 3la li rah", 2),
+        ("والله غير تبكي خسارة كبيرة ربي يرحمو ويغفرلو", 2),
+        ("galbi twaja3 za3ma khesara kbira", 2),
+        ("غاضني الحال بزاف دموعي سالو كي سمعت الخبر", 2),
+        ("ضاق خاطري والهم غلبني الله يفرج الهم", 2),
+        # ANGER (3)
+        ("زعفان بزاف كرهت من هاد الخدمة عيب عليكم", 3),
+        ("z3fan bezzaf krahht menkom w men had lmachakil", 3),
+        ("مقلق وغاضب واش هاد الحقرة وسرقة الناس", 3),
+        ("wesh had l7agra 3ib 3likom ma ta7achmoch", 3),
+        ("طلعولي الدم والسكر من الصباح وانا نستنى بلا فايدة", 3),
+        ("والله ما نسكت على حقي هادي مهزلة وظلم كبير", 3),
+        # OPTIMISM (4)
+        ("ان شاء الله ربي يسهلنا ويوفق الجميع فالخير", 4),
+        ("nchallah rabi ysahel w yfaraj 3lina", 4),
+        ("دير النية ان شاء الله خير القدام والأيام الجاية أحسن", 4),
+        ("dir niya nchallah khir w rabi yerzaqna", 4),
+        ("متفائل بزاف بالمستقبل ربي يفتح علينا أبواب الرزق", 4),
+        ("يا رب يسر أمورنا ووفق ولادنا فالامتحانات آمين", 4),
+        # LOVE (5)
+        ("نحبكم بزاف يا ناس الخير ربي يحفظكم ويخليكم", 5),
+        ("n7ebkom bezzaf merci rabi ya7fadkom", 5),
+        ("عجبني بزاف نموت على هاد الخدمة توب", 5),
+        ("nabghik ya khouya ya3tik sa7a 3la kolchi", 5),
+        ("الله يحفظلك ميمتك ويعطيها الصحة والعافية قلبي معاك", 5),
+        ("نعشق بلادي الجزائر وتراثها الأصيل بكل فخر", 5),
+        # DISGUST (6)
+        ("عيب وعار مسخرة وتبهديلة لا تطاق إطلاقاً", 6),
+        ("khorda w zbel tfou 3la had lmostawa", 6),
+        ("تفو مقرفين بزاف بلا حيا ولا تربية", 6),
+        ("m9erfin bezzaf bla 7ya w fdi7a", 6),
+        ("يعيف بزاف قرف وكارثة حاشاكم والوسخ في كل بلاصة", 6),
+        ("beurk m9aref w fdi7a kbira ma yatqbelch", 6),
+        ("تافهين وعفن مقزز ما يليقش حتى نسمعوه", 6),
+        ("رائحة كريهة ومكان متسخ يعيف النفس", 6),
+        # SURPRISE (7)
+        ("والله صح مانيش مصدق يا لطيف واش صرا اليوم", 7),
+        ("wallah ghir ghriba ma amantch 3iniya", 7),
+        ("سبحان الله ما توقعتهاش كامل فاجأتوني بالنتيجة", 7),
+        ("waaaw chhal ghriba hadi kifach srat", 7),
+        ("يا جدك معقول هاد الشي صدمة كبيرة ومفاجأة", 7),
+        ("choque wallah kifach srat hadi la surprise", 7),
+        ("تدهشت بزاف من السرعة والتطور غير متوقع", 7),
+        ("من نيتك صح هاد الخبر والله ما كنت عارف", 7),
+        # FEAR (8)
+        ("خايف بزاف ربي يسترنا من اللي جاي ويحفظنا", 8),
+        ("khayef bezzaf rabi yostor men had lkhatar", 8),
+        ("مرعوب وقلقان بزاف على الوضعية ربي يلطف", 8),
+        ("rani mkhlo3 w khayef men zenzla w rih", 8),
+        ("خلعتني بزاف قلبي طاح من الخوف والرعب", 8),
+        ("khla3tni rani mpaniki bezzaf rabi yahfedna", 8),
+        ("تخوف هاد الطريق فالليل والضباب خطر كبير", 8),
+        ("راني متخوف بزاف من النتيجة والامتحان غدوة", 8),
+        ("يا ربي سترك وحفظك الموقف راهو يخوّف صح", 8),
+        ("خوف شديد وهلع وسط السكان الله يحمي الجميع", 8),
+        # TRUST (9)
+        ("راني واثق فيكم عندكم المصداقية والاحترافية الكاملة", 9),
+        ("rani dayr fiha ti9a bezzaf nass serieu", 9),
+        ("ثقة عمياء في الخدمة تاعكم ناس ثقة وأمانة", 9),
+        ("nass thi9a w amana madmonin 100%", 9),
+        ("مضمون وموثوق مية بالمية نعتمد عليكم دائما", 9),
+        ("fiable 100% daymen m3akom thi9a kamla", 9),
+        ("أثق تماماً في كلامكم والتزامكم بالمواعيد", 9),
+        ("إنسان صادق وأمين نتعامل معاه بعينيا مغمضين", 9),
+        ("بكل ثقة واطمئنان نوصي الجميع بهاد المؤسسة", 9),
+        ("مصداقية عالية وشغل نظيف يستحق الثقة", 9),
     ]
     for txt, lbl in dz_emo_seeds:
         if norm_hash_key(txt) not in heldout and norm_hash_key(txt) not in em_held:
-            samples.append((txt, lbl, 4.0))
+            samples.append((txt, lbl, 2.2))
 
     # Tune post-hoc logit prior adjustment tau via 5-fold CV strictly on training samples
     emp_cnts = np.array([max(1, cnts.get(c, 1)) for c in range(10)], dtype=np.float32)
@@ -694,19 +818,26 @@ def train_intent_model(heldout: Set[str]) -> Dict[str, Any]:
                 if all(v >= 600 for v in per_cls_cap.values()):
                     break
 
-    qa_dir = RAW_DIR / "qa_corpus/DarjaCore__Algerian-Darja-QA/data"
-    if qa_dir.exists() and (per_cls_cap[0] < 350 or per_cls_cap[3] < 350):
-        for pq in sorted(qa_dir.glob("*.parquet"))[:3]:
-            df_q = pd.read_parquet(pq)
-            for q_raw in df_q["question"].dropna().astype(str):
-                txt = clean_social_text(q_raw)
-                if len(txt) < 8 or len(txt) > 200 or norm_hash_key(txt) in heldout:
+    # Use authentic Algerian forum posts instead of machine-translated Wikipedia QA
+    forum_pq = RAW_DIR / "forums/DarjaCore__algerian-darja-forum-posts/data/train-00000-of-00005.parquet"
+    if forum_pq.exists() and (per_cls_cap[0] < 450 or per_cls_cap[3] < 450):
+        df_f = pd.read_parquet(forum_pq, columns=["messages"])
+        for msgs in df_f["messages"]:
+            if not isinstance(msgs, (list, np.ndarray)):
+                continue
+            for m in msgs:
+                if not isinstance(m, dict):
                     continue
-                for cid in (0, 3, 4):
-                    if per_cls_cap[cid] < 500 and patterns[cid][1].search(txt):
-                        raw_pairs.append((txt, cid, 1.0))
+                txt = clean_social_text(str(m.get("content", "")))
+                if len(txt) < 10 or len(txt) > 200 or norm_hash_key(txt) in heldout:
+                    continue
+                for cid in (0, 1, 2, 3, 4):
+                    if per_cls_cap[cid] < 600 and patterns[cid][1].search(txt):
+                        raw_pairs.append((txt, cid, 1.1))
                         per_cls_cap[cid] += 1
                         break
+            if all(per_cls_cap[k] >= 550 for k in (0, 1, 2, 3, 4)):
+                break
 
     dz_rev = RAW_DIR / "sentiment/dz_algerian_reviews.csv"
     if dz_rev.exists():

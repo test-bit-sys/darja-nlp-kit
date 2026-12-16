@@ -29,6 +29,7 @@ import {
 import { respondToDarja, DialoguePersona, DialogueScript, DialogueStrategy } from './dialogue';
 import { DarjaChat } from './chat';
 import { extractOrderPayload } from './orders';
+import { getLakeStats, searchKnowledgeLake } from './lake';
 import {
   findAlgerianServices,
   findDeliveryStopdesks,
@@ -164,6 +165,9 @@ const HEALTH_ENDPOINTS = [
   'GET  /api/holidays',
   'GET  /api/memes',
   'GET  /api/franco',
+  'GET  /api/lake/stats',
+  'GET  /api/lake/search',
+  'POST /api/lake/search',
 ];
 
 export function startServer(options: ServerOptions = {}): http.Server {
@@ -217,6 +221,26 @@ export function startServer(options: ServerOptions = {}): http.Server {
           gastronomy_count: (cData.gastronomy || []).length,
           slang_count: (sData.expressions || []).length,
         });
+        return;
+      }
+
+      if (pathname === '/api/lake/stats') {
+        sendJson(getLakeStats());
+        return;
+      }
+
+      if (pathname === '/api/lake/search') {
+        const q = (urlObj.searchParams.get('q') || urlObj.searchParams.get('query') || '').trim();
+        if (!q) {
+          sendError('Missing query parameter: q', 400);
+          return;
+        }
+        const topK = parseInt(urlObj.searchParams.get('top_k') || '8', 10) || 8;
+        const domain = urlObj.searchParams.get('domain') || undefined;
+        const wcRaw = urlObj.searchParams.get('wilaya_code');
+        const wilayaCode = wcRaw ? parseInt(wcRaw, 10) : undefined;
+        const hits = searchKnowledgeLake(q, { topK, domain, wilayaCode });
+        sendJson({ query: q, count: hits.length, hits });
         return;
       }
 
@@ -922,6 +946,16 @@ export function startServer(options: ServerOptions = {}): http.Server {
             risk_flags: ord.riskFlags,
             carrier_payloads: ord.carrierPayloads,
           });
+          return;
+        }
+
+        if (pathname === '/api/lake/search') {
+          const q = String(body.query || body.q || text || '').trim();
+          const topK = body.top_k !== undefined ? Number(body.top_k) : 8;
+          const domain = body.domain ? String(body.domain) : undefined;
+          const wilayaCode = body.wilaya_code !== undefined && body.wilaya_code !== null ? Number(body.wilaya_code) : undefined;
+          const hits = searchKnowledgeLake(q, { topK, domain, wilayaCode });
+          sendJson({ query: q, count: hits.length, hits });
           return;
         }
 

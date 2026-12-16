@@ -38,6 +38,7 @@ def main() -> None:
         'algerian_encyclopedia.json',
         'algerian_communes.json',
         'algerian_names.json',
+        'lake_catalog.json',
         'sentiment_model.json',
         'emotion_model.json',
         'intent_model.json'

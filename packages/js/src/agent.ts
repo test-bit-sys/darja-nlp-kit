@@ -19,6 +19,7 @@ import {
   lookupAlgerianLaw,
   unifiedAlgerianQuery,
 } from './knowledge_graph';
+import { getLakeStats, searchKnowledgeLake } from './lake';
 import { detectDialect } from './dialect';
 import { identifyIntent } from './intent';
 import { detectEscalation } from './escalation';
@@ -810,6 +811,37 @@ export function getOpenAiToolDefinitions(): Array<Record<string, unknown>> {
         },
       },
     },
+    {
+      type: 'function',
+      function: {
+        name: 'search_algerian_knowledge_lake',
+        description:
+          'Search the Algerian Knowledge Lake across 16 sovereign domains (GeoAlgeria, JORADP Law, Official Medicines, ASJP CERIST Science, Wikipedia AR/KAB/FR, Tamazight, Procedures, Figures) with Darja synonym expansion and Weighted RRF.',
+        parameters: {
+          type: 'object',
+          properties: {
+            query: { type: 'string', description: 'Search query in Darja, Arabic, Arabizi, Tamazight, or French.' },
+            top_k: { type: 'integer', description: 'Maximum ranked hits to return (default 8).' },
+            domain: { type: 'string', description: 'Optional canonical domain filter (e.g. law_legislation, health_medicine, admin_procedures, tamazight_amazigh).' },
+            wilaya_code: { type: 'integer', description: 'Optional Algerian wilaya code (1..69).' },
+          },
+          required: ['query'],
+        },
+      },
+    },
+    {
+      type: 'function',
+      function: {
+        name: 'get_algerian_lake_stats',
+        description:
+          'Return live Algerian Knowledge Lake & AI Training Data Factory inventory stats (domains, total records, training tokens, quality & Law 18-07 PII guarantees).',
+        parameters: {
+          type: 'object',
+          properties: {},
+          required: [],
+        },
+      },
+    },
   ];
 }
 
@@ -1103,6 +1135,19 @@ export function executeAgentTool(name: string, args: Record<string, any> = {}): 
 
   if (name === 'unified_algerian_query') {
     return unifiedAlgerianQuery(String(args.query || args.text || ''), args.top_k !== undefined ? Number(args.top_k) : 5);
+  }
+
+  if (name === 'search_algerian_knowledge_lake') {
+    const q = String(args.query || args.text || '');
+    const topK = args.top_k !== undefined ? Number(args.top_k) : 8;
+    const domain = args.domain ? String(args.domain) : undefined;
+    const wilayaCode = args.wilaya_code !== undefined && args.wilaya_code !== null ? Number(args.wilaya_code) : undefined;
+    const hits = searchKnowledgeLake(q, { topK, domain, wilayaCode });
+    return { query: q, count: hits.length, hits };
+  }
+
+  if (name === 'get_algerian_lake_stats') {
+    return getLakeStats() as unknown as Record<string, any>;
   }
 
   return { error: `Unknown darja-nlp tool: ${name}` };

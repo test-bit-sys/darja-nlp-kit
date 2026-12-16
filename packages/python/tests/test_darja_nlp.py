@@ -672,8 +672,10 @@ class TestCulturalKnowledge:
 
     def test_openai_tool_definitions(self) -> None:
         tools = get_openai_tool_definitions()
-        assert len(tools) == 25
+        assert len(tools) == 27
         names = [t["function"]["name"] for t in tools]
+        assert "search_algerian_knowledge_lake" in names
+        assert "get_algerian_lake_stats" in names
         assert "extract_order_payload" in names
         assert "lookup_algerian_procedure" in names
         assert "find_algerian_services" in names
@@ -1886,9 +1888,111 @@ class TestHardeningAndRegressionFixes:
         # Unified Super-RAG query + Agent tools
         uq = unified_algerian_query("وش نحتاج باش نخرج باسبور قاصر في وهران؟", top_k=4)
         assert uq["wilaya_profile"] and uq["wilaya_profile"]["code"] == 31
+        assert uq["ranking_algorithm"] == "weighted_rrf"
         assert uq["sources"] and uq["top_answer"]
         assert execute_agent_tool("conjugate_darja_verb", {"verb": "راح"})["present"]["أنا"] == "نروح"
         assert execute_agent_tool("get_wilaya_profile", {"wilaya": "31"})["code"] == 31
+
+    def test_69_wilayas_landmarks_tamazight_figures_and_knowledge_lake_rrf(self, tmp_path) -> None:
+        import sqlite3
+        from darja_nlp import (
+            AlgerianKnowledgeLake,
+            get_cultural_data,
+            get_encyclopedia_data,
+            get_society_data,
+            search_algerian_encyclopedia,
+            unified_algerian_query,
+            execute_agent_tool,
+        )
+        from darja_nlp.lake import init_lake_schema
+        from darja_nlp.phonetic import darja_phonetic_key
+
+        # 1. All 69/69 wilayas have verified landmarks
+        lms = get_cultural_data().get("landmarks", [])
+        covered = {lm.get("wilaya_code") for lm in lms if lm.get("wilaya_code") is not None}
+        assert len(covered) == 69, f"Expected 69/69 wilayas covered, got {len(covered)}"
+        assert 59 in covered and 69 in covered
+
+        # 2. Balanced multi-variety Tamazight + Tifinagh
+        tz_terms = get_society_data().get("tamazight_terms", [])
+        variants = {t.get("variant", "") for t in tz_terms}
+        assert len(tz_terms) >= 110
+        assert any("Chaoui" in v for v in variants)
+        assert any("Mozabite" in v for v in variants)
+        assert any("Tuareg" in v for v in variants)
+        assert any("Chenoui" in v for v in variants)
+        assert any("Zenati" in v for v in variants)
+        assert any(t.get("tifinagh") for t in tz_terms)
+
+        # 3. Algerian Figures encyclopedia search
+        figs = get_encyclopedia_data().get("algerian_figures", [])
+        assert len(figs) >= 20
+        haba = search_algerian_encyclopedia("بلقاسم حبة", section="algerian_figures")
+        assert haba and "بلقاسم حبة" in haba[0]["name_ar"]
+
+        # 4. SQLite FTS5 + BM25 + DarjaPhonex + RRF Knowledge Lake (self-contained temp DB)
+        db_file = tmp_path / "test_lake.db"
+        conn = sqlite3.connect(str(db_file))
+        init_lake_schema(conn)
+        sample_docs = [
+            ("d1", "مستشفى مصطفى باشا الجامعي", "CHU Mustapha Pacha Alger", "health_medicine", "hospital", "geoalgeria/sante", "MIT", 16, "سيدي امحمد", "ar", 0.95, "gold", "المستشفى الجامعي الرئيسي في الجزائر العاصمة مصلحة الاستعجالات والجراحة", "{}"),
+            ("d2", "القانون المدني الجزائري المادة 124", "Code Civil Art 124", "law_legislation", "code_civil", "algerian_code_civil", "MIT", None, "", "ar", 0.98, "gold", "كل فعل أيا كان يرتكبه الشخص بخطئه ويسبب ضررا للغير يلزم من كان سببا في حدوثه بالتعويض", "{}"),
+            ("d3", "دواء باراسيتامول Doliprane 1000mg", "Paracetamol Doliprane", "health_medicine", "nomenclature_medicaments", "nomenclature_dz", "Public", None, "", "latin_fr", 0.96, "gold", "مسكن للألم وخافض للحرارة مسجل في النومونكلاتور الوطني الجزائري للأدوية", "{}"),
+            ("d4", "آثار تيمقاد الرومانية", "Timgad Batna UNESCO", "culture_heritage", "landmark_69", "darja_nlp_culture", "MIT", 5, "تيمقاد", "ar", 0.97, "gold", "مدينة أثرية رومانية في ولاية باتنة مصنفة تراثا عالميا لليونسكو", "{}"),
+        ]
+        conn.executemany(
+            "INSERT INTO docs (id,title,title_alt,domain,subdomain,source,license,wilaya_code,commune,lang,quality_score,tier,content,metadata_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            sample_docs,
+        )
+        conn.execute("INSERT INTO docs_fts(docs_fts) VALUES('rebuild');")
+        for rid, title, alt, comm in conn.execute("SELECT rowid, title, title_alt, commune FROM docs").fetchall():
+            for tok in f"{title} {alt} {comm}".split():
+                if len(tok) >= 3:
+                    pk = darja_phonetic_key(tok, strip_articles=True)
+                    if len(pk) >= 2:
+                        conn.execute("INSERT INTO phonetic_idx(phon_key, doc_rowid) VALUES (?, ?)", (pk, rid))
+        conn.commit()
+        conn.close()
+
+        lake = AlgerianKnowledgeLake(db_path=db_file)
+        assert lake.available is True
+        st = lake.stats()
+        assert st["total_docs"] == 4 and st["wilayas_covered"] == 2
+        hits_ar = lake.search("مستشفى مصطفى باشا", top_k=3, domain="health_medicine", wilaya_code=16)
+        assert hits_ar and hits_ar[0].doc_id == "d1"
+        hits_law = lake.search("المادة 124 تعويض ضرر", top_k=3, domain="law_legislation")
+        assert hits_law and hits_law[0].doc_id == "d2"
+        hits_az = lake.search("Doliprane paracetamol", top_k=3)
+        assert hits_az and hits_az[0].doc_id == "d3"
+        w5_sum = lake.wilaya_summary(5)
+        assert w5_sum["total_records"] == 1
+        lake.close()
+
+        # 5. Super-RAG RRF & MCP Lake tools execute cleanly
+        uq = unified_algerian_query("بلقاسم حبة", top_k=3)
+        assert uq["ranking_algorithm"] == "weighted_rrf" and uq["sources"]
+        assert "available" in execute_agent_tool("get_algerian_lake_stats", {})
+        assert "results" in execute_agent_tool("search_algerian_knowledge_lake", {"query": "الجزائر", "top_k": 2})
+
+        # 6. Core v3 expansion thresholds (procedures, law, verbs, encyclopedia, figures, society)
+        from darja_nlp.procedures import get_procedures_data
+        from darja_nlp.knowledge_graph import get_law_data, get_encyclopedia_data
+        from darja_nlp.cultural import get_darja_verbs_data
+
+        assert len(get_procedures_data().get("procedures", [])) >= 115
+        assert len(get_law_data().get("entries", [])) >= 65
+        assert len(get_darja_verbs_data().get("verbs", [])) >= 180
+        enc = get_encyclopedia_data()
+        assert len(enc.get("history_timeline", [])) >= 35
+        assert len(enc.get("geography_economy", [])) >= 25
+        assert len(enc.get("regional_equivalents", [])) >= 70
+        assert len(enc.get("medical_darja", [])) >= 60
+        assert len(enc.get("algerian_figures", [])) >= 45
+        soc = get_society_data()
+        assert len(soc.get("tamazight_terms", [])) >= 135
+        assert len(soc.get("institutions", [])) >= 65
+        assert len(soc.get("football_clubs", [])) >= 45
+
 
 
 

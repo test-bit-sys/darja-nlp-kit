@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "3.0.0",
   "description": "Structured Algerian Society Pack: Tamazight/Kabyle/Chaoui terms, major Algerian institutions, universities, football clubs, media, transport, and national holidays.",
   "tamazight_terms": [
     {
@@ -561,6 +561,434 @@
       "variant": "Pan-Amazigh",
       "meaning_ar": "غداً / المستقبل",
       "category": "time"
+    },
+    {
+      "term": "أمك ثليذ",
+      "latin": "amek tellid",
+      "tifinagh": "ⴰⵎⴻⴽ ⵜⴻⵍⵍⵉⴷ",
+      "variant": "Chaoui",
+      "meaning_ar": "كيف حالك؟ (بالشاوية الأوراسية)",
+      "category": "greeting"
+    },
+    {
+      "term": "أك يحفظ ربي",
+      "latin": "ak yahfed rebbi",
+      "tifinagh": "ⴰⴽ ⵢⴰⵃⴼⴻⴹ ⵕⴻⴱⴱⵉ",
+      "variant": "Chaoui",
+      "meaning_ar": "ربي يحفظك (دعاء بالشاوية)",
+      "category": "social"
+    },
+    {
+      "term": "ثادارث",
+      "latin": "thaddarth",
+      "tifinagh": "ⵜⴰⴷⴷⴰⵔⵜ",
+      "variant": "Chaoui",
+      "meaning_ar": "الدار / البيت (بالشاوية)",
+      "category": "daily"
+    },
+    {
+      "term": "ثاقجونت",
+      "latin": "taqjunt",
+      "tifinagh": "ⵜⴰⵇⵊⵓⵏⵜ",
+      "variant": "Chaoui",
+      "meaning_ar": "الكلبة / لفظ يومي شاوي",
+      "category": "daily"
+    },
+    {
+      "term": "تيمليليت",
+      "latin": "timlilit",
+      "tifinagh": "ⵜⵉⵎⵍⵉⵍⵉⵜ",
+      "variant": "Kabyle",
+      "meaning_ar": "اللقاء / الملتقى",
+      "category": "social"
+    },
+    {
+      "term": "تيدت",
+      "latin": "tidett",
+      "tifinagh": "ⵜⵉⴷⴻⵜⵜ",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الحقيقة / الصدق",
+      "category": "values"
+    },
+    {
+      "term": "أمنزو",
+      "latin": "amenzu",
+      "tifinagh": "ⴰⵎⴻⵏⵣⵓ",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الأول (مثل أمنزو ن ينّاير: أول يناير)",
+      "category": "calendar"
+    },
+    {
+      "term": "أيور",
+      "latin": "ayyur",
+      "tifinagh": "ⴰⵢⵢⵓⵔ",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "القمر / الشهر",
+      "category": "nature"
+    },
+    {
+      "term": "ماتّا أحوالك",
+      "latin": "matta ahwalek",
+      "tifinagh": "ⵎⴰⵜⵜⴰ ⴰⵃⵡⴰⵍⴻⴽ",
+      "variant": "Mozabite",
+      "meaning_ar": "كيف أحوالك؟ (بالمزابية - وادي ميزاب)",
+      "category": "greeting"
+    },
+    {
+      "term": "أغروم",
+      "latin": "aghrum",
+      "tifinagh": "ⴰⵖⵔⵓⵎ",
+      "variant": "Mozabite/Pan-Amazigh",
+      "meaning_ar": "الخبز / الكسرة التقليدية",
+      "category": "food"
+    },
+    {
+      "term": "تغردايت",
+      "latin": "taghardayt",
+      "tifinagh": "ⵜⴰⵖⴻⵔⴷⴰⵢⵜ",
+      "variant": "Mozabite",
+      "meaning_ar": "مدينة غرداية في وادي ميزاب",
+      "category": "geography"
+    },
+    {
+      "term": "تومزابت",
+      "latin": "tumzabt",
+      "tifinagh": "ⵜⵓⵎⵣⴰⴱⵜ",
+      "variant": "Mozabite",
+      "meaning_ar": "اللهجة الأمازيغية المزابية",
+      "category": "language"
+    },
+    {
+      "term": "أغرمان",
+      "latin": "igherman",
+      "tifinagh": "ⵉⵖⴻⵔⵎⴰⵏ",
+      "variant": "Mozabite",
+      "meaning_ar": "القصور / المدن المحصنة بوادي ميزاب",
+      "category": "architecture"
+    },
+    {
+      "term": "حلفاوي / عشيرة العزابة",
+      "latin": "halqa n izzaben",
+      "tifinagh": "ⵃⴰⵍⵇⴰ ⵏ ⵉⵣⵣⴰⴱⴻⵏ",
+      "variant": "Mozabite",
+      "meaning_ar": "مجلس العزابة الاجتماعي والتنظيمي في ميزاب",
+      "category": "society"
+    },
+    {
+      "term": "تمنيوكال",
+      "latin": "amenokal",
+      "tifinagh": "ⴰⵎⴻⵏⵓⴽⴰⵍ",
+      "variant": "Tuareg",
+      "meaning_ar": "الزعيم التقليدي في مجتمع الطوارق بالأهقار",
+      "category": "society"
+    },
+    {
+      "term": "أهقار",
+      "latin": "ahaggar",
+      "tifinagh": "ⴰⵀⴰⴳⴳⴰⵔ",
+      "variant": "Tuareg",
+      "meaning_ar": "جبال الأهقار بتمنراست",
+      "category": "geography"
+    },
+    {
+      "term": "تماشق / تماهق",
+      "latin": "tamahaq",
+      "tifinagh": "ⵜⴰⵎⴰⵀⴰⵇ",
+      "variant": "Tuareg",
+      "meaning_ar": "اللغة الأمازيغية التارقية في الأهقار والطاسيلي",
+      "category": "language"
+    },
+    {
+      "term": "إمزاد",
+      "latin": "imzad",
+      "tifinagh": "ⵉⵎⵣⴰⴷ",
+      "variant": "Tuareg",
+      "meaning_ar": "آلة موسيقية وترية تارقية مصنفة في اليونسكو (2013)",
+      "category": "culture"
+    },
+    {
+      "term": "تاسيلي",
+      "latin": "tassili",
+      "tifinagh": "ⵜⴰⵙⵉⵍⵉ",
+      "variant": "Tuareg",
+      "meaning_ar": "الهضبة الصخرية (طاسيلي ناجر)",
+      "category": "geography"
+    },
+    {
+      "term": "أهول / ماناك",
+      "latin": "manak tellid",
+      "tifinagh": "ⵎⴰⵏⴰⴽ ⵜⴻⵍⵍⵉⴷ",
+      "variant": "Tuareg",
+      "meaning_ar": "كيف حالك؟ (بالتارقية)",
+      "category": "greeting"
+    },
+    {
+      "term": "شيشنو / الشنوية",
+      "latin": "tachenwit",
+      "tifinagh": "ⵜⴰⵛⴻⵏⵡⵉⵜ",
+      "variant": "Chenoui",
+      "meaning_ar": "الأمازيغية الشنوية بجبل شنوة (تيبازة والشلف)",
+      "category": "language"
+    },
+    {
+      "term": "هاشنويت / شرشال",
+      "latin": "chenoua",
+      "tifinagh": "ⵛⴻⵏⵡⴰ",
+      "variant": "Chenoui",
+      "meaning_ar": "جبل ومنطقة شنوة الساحلية بتيبازة",
+      "category": "geography"
+    },
+    {
+      "term": "تازناتيت",
+      "latin": "tazenatit",
+      "tifinagh": "ⵜⴰⵣⴻⵏⴰⵜⵉⵜ",
+      "variant": "Zenati",
+      "meaning_ar": "الأمازيغية الزناتية في قورارة وتيميمون وتوات",
+      "category": "language"
+    },
+    {
+      "term": "أهليل",
+      "latin": "ahellil",
+      "tifinagh": "ⴰⵀⴻⵍⵍⵉⵍ",
+      "variant": "Zenati",
+      "meaning_ar": "تراث غنائي شعري جماعي في قورارة وتيميمون مصنف باليونسكو",
+      "category": "culture"
+    },
+    {
+      "term": "تيميمون / تيميمونين",
+      "latin": "timimoun",
+      "tifinagh": "ⵜⵉⵎⵉⵎⵓⵏ",
+      "variant": "Zenati",
+      "meaning_ar": "الواحة الحمراء بقورارة (ولاية 49)",
+      "category": "geography"
+    },
+    {
+      "term": "تاقوراريت",
+      "latin": "tagourarit",
+      "tifinagh": "ⵜⴰⴳⵓⵔⴰⵔⵉⵜ",
+      "variant": "Zenati",
+      "meaning_ar": "لهجة وثقافة إقليم قورارة الزناتي",
+      "category": "language"
+    },
+    {
+      "term": "أزرف",
+      "latin": "azref",
+      "tifinagh": "ⴰⵣⵔⴻⴼ",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الحق / القانون",
+      "category": "law"
+    },
+    {
+      "term": "تادامسا",
+      "latin": "tadamsa",
+      "tifinagh": "ⵜⴰⴷⴰⵎⵙⴰ",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الاقتصاد",
+      "category": "economy"
+    },
+    {
+      "term": "توسنا",
+      "latin": "tussna",
+      "tifinagh": "ⵜⵓⵙⵙⵏⴰ",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "العلم / المعرفة",
+      "category": "education"
+    },
+    {
+      "term": "تازمارت / تادوسي",
+      "latin": "tadawsa",
+      "tifinagh": "ⵜⴰⴷⴰⵡⵙⴰ",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الصحة",
+      "category": "health"
+    },
+    {
+      "term": "تاكفايت",
+      "latin": "takefayt",
+      "tifinagh": "ⵜⴰⴽⴻⴼⴰⵢⵜ",
+      "variant": "Chaoui",
+      "meaning_ar": "الحليب (بالشاوية)",
+      "category": "food"
+    },
+    {
+      "term": "إيردن",
+      "latin": "irden",
+      "tifinagh": "ⵉⵔⴷⴻⵏ",
+      "variant": "Chaoui/Pan-Amazigh",
+      "meaning_ar": "القمح",
+      "category": "agriculture"
+    },
+    {
+      "term": "تازارت",
+      "latin": "tazart",
+      "tifinagh": "ⵜⴰⵣⴰⵔⵜ",
+      "variant": "Kabyle/Chaoui",
+      "meaning_ar": "التين المجفف",
+      "category": "agriculture"
+    },
+    {
+      "term": "أزمور",
+      "latin": "azemmur",
+      "tifinagh": "ⴰⵣⴻⵎⵎⵓⵔ",
+      "variant": "Kabyle/Pan-Amazigh",
+      "meaning_ar": "الزيتون",
+      "category": "agriculture"
+    },
+    {
+      "term": "تيني",
+      "latin": "tini",
+      "tifinagh": "ⵜⵉⵏⵉ",
+      "variant": "Mozabite/Zenati",
+      "meaning_ar": "التمر",
+      "category": "agriculture"
+    },
+    {
+      "term": "سبيبة",
+      "latin": "sebiba",
+      "tifinagh": "ⵙⴻⴱⵉⴱⴰ",
+      "variant": "Tuareg",
+      "meaning_ar": "عيد السبيبة التاريخي بجانت (مصنف في اليونسكو 2014)",
+      "category": "culture"
+    },
+    {
+      "term": "ⵉⵟⵉⵊ / إيطيج",
+      "latin": "itij",
+      "variant": "Kabyle/Chaoui",
+      "meaning_ar": "الشمس",
+      "category": "nature"
+    },
+    {
+      "term": "ⴰⴳⴳⵓⵔ / أغور",
+      "latin": "aggur",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "القمر / الشهر",
+      "category": "nature"
+    },
+    {
+      "term": "ⴰⴳⴻⵏⵏⴰ / أيغنا",
+      "latin": "igenni",
+      "variant": "Kabyle/Mozabite",
+      "meaning_ar": "السماء",
+      "category": "nature"
+    },
+    {
+      "term": "ⵜⵉⵎⴻⵙ / تيمس",
+      "latin": "times",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "النار",
+      "category": "nature"
+    },
+    {
+      "term": "ⴰⵙⵉⴼ / أسيف",
+      "latin": "asif",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "النهر / الوادي",
+      "category": "geography"
+    },
+    {
+      "term": "ⵉⵍⴻⵍ / إيلل",
+      "latin": "ilel",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "البحر",
+      "category": "geography"
+    },
+    {
+      "term": "ⵜⴰⵊⵎⴰⵄⵜ / تاجماعت",
+      "latin": "tajmaat",
+      "variant": "Kabyle",
+      "meaning_ar": "مجلس الحكماء والشورى بالقرية",
+      "category": "society"
+    },
+    {
+      "term": "ⵜⵉⵡⵉⵣⵉ / تويزة",
+      "latin": "tiwizi",
+      "variant": "Pan-Amazigh/Algerian",
+      "meaning_ar": "التعاون الجماعي التطوعي (التويزة)",
+      "category": "society"
+    },
+    {
+      "term": "ⵉⵎⴰⵏ / إيمان",
+      "latin": "iman",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "النفس / الروح",
+      "category": "values"
+    },
+    {
+      "term": "ⵜⵓⵜⵍⴰⵢⵜ / توتلايت",
+      "latin": "tutlayt",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "اللغة / اللسان",
+      "category": "language"
+    },
+    {
+      "term": "ⴰⵏⴻⵍⵎⴰⴷ / أنلماد",
+      "latin": "anelmad",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "التلميذ / الطالب",
+      "category": "education"
+    },
+    {
+      "term": "ⴰⵙⴻⵍⴽⵉⵎ / أسلكيم",
+      "latin": "aselkim",
+      "variant": "Neologism/Tech",
+      "meaning_ar": "الحاسوب / الكمبيوتر",
+      "category": "tech"
+    },
+    {
+      "term": "ⵜⵉⵖⵉⵙⵜ ⵜⴰⵎⴳⵓⵔⴰⵏⵜ / تيغيست",
+      "latin": "tighist tamgurant",
+      "variant": "Neologism/Tech",
+      "meaning_ar": "الذكاء الاصطناعي",
+      "category": "tech"
+    },
+    {
+      "term": "ⵉⵎⴻⵏⵙⵉ ⵏ ⵢⴻⵏⵏⴰⵢⴻⵔ / إمنسي",
+      "latin": "imensi n yennayer",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "عشاء يناير التقليدي بالكسكس والدجاج",
+      "category": "culture"
+    },
+    {
+      "term": "ⵙⴻⴽⵙⵓ / سكسو",
+      "latin": "seksu",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "الكسكس (الطعام)",
+      "category": "food"
+    },
+    {
+      "term": "ⵜⴰⵎⴻⵎⵜ / تاممت",
+      "latin": "tamemt",
+      "variant": "Pan-Amazigh",
+      "meaning_ar": "العسل الطبيعي",
+      "category": "food"
+    },
+    {
+      "term": "ⵜⴰⴳⴻⵍⵎⵓⵙⵜ / تاغلموست",
+      "latin": "tagelmust",
+      "variant": "Tuareg (Tamasheq)",
+      "meaning_ar": "اللثام/الشاش التارقي التقليدي الأزرق",
+      "category": "tuareg"
+    },
+    {
+      "term": "ⴰⵖⴻⵔⵎ / أغرم",
+      "latin": "aghrem",
+      "variant": "Mozabite/Zenati",
+      "meaning_ar": "القصر المحصّن (قصور وادي ميزاب وتيميمون)",
+      "category": "mozabite"
+    },
+    {
+      "term": "ⵄⴻⵣⵣⴰⴱⴰ / العزابة",
+      "latin": "azzaba",
+      "variant": "Mozabite (Tumzabt)",
+      "meaning_ar": "مجلس العلماء والأعيان في وادي ميزاب (غرداية)",
+      "category": "mozabite"
+    },
+    {
+      "term": "ⵜⴰⵛⴰⵡⵉⵜ / تاشاويت",
+      "latin": "tachawit",
+      "variant": "Chaoui (Aurès)",
+      "meaning_ar": "اللغة الشاوية (الأوراس: باتنة، خنشلة، أم البواقي، تبسة، بسكرة)",
+      "category": "chaoui"
     }
   ],
   "institutions": [
@@ -1045,6 +1473,247 @@
       ],
       "sector": "entrepreneurship",
       "description": "منح علامة مشروع مبتكر ومؤسسة ناشئة وتمويل صندوق ASF"
+    },
+    {
+      "code": "ANPDP",
+      "name_ar": "السلطة الوطنية لحماية المعطيات ذات الطابع الشخصي",
+      "aliases": [
+        "anpdp",
+        "حماية المعطيات",
+        "18-07"
+      ],
+      "sector": "digital_regulation",
+      "description": "هيئة وطنية مستقلة مكلفة بتطبيق قانون 18-07 لحماية البيانات الشخصية"
+    },
+    {
+      "code": "ARPCE",
+      "name_ar": "سلطة ضبط البريد والاتصالات الإلكترونية",
+      "aliases": [
+        "arpce",
+        "سلطة ضبط الاتصالات",
+        "arpt"
+      ],
+      "sector": "telecom",
+      "description": "الهيئة التنظيمية لقطاع البريد والهاتف النقال والإنترنت في الجزائر"
+    },
+    {
+      "code": "CERIST",
+      "name_ar": "مركز البحث في الإعلام العلمي والتقني (NIC.DZ)",
+      "aliases": [
+        "cerist",
+        "سيريست",
+        "nic.dz",
+        "asjp"
+      ],
+      "sector": "research_tech",
+      "description": "المركز الوطني للبحث المعلوماتي ومسيّر نطاق .dz ومنصة المجلات العلمية ASJP"
+    },
+    {
+      "code": "CDTA",
+      "name_ar": "مركز تنمية التكنولوجيات المتطورة",
+      "aliases": [
+        "cdta",
+        "تكنولوجيات متطورة"
+      ],
+      "sector": "research_tech",
+      "description": "مركز بحث جزائري رائد في الإلكترونيك والذكاء الاصطناعي والروبوتيك والليزر"
+    },
+    {
+      "code": "ASAL",
+      "name_ar": "الوكالة الفضائية الجزائرية",
+      "aliases": [
+        "asal",
+        "الوكالة الفضائية",
+        "alcomsat",
+        "alsat"
+      ],
+      "sector": "space_tech",
+      "description": "الوكالة المكلفة بالبرنامج الفضائي الوطني والأقمار الصناعية الجزائرية"
+    },
+    {
+      "code": "ALGEX",
+      "name_ar": "الوكالة الوطنية لترقية التجارة الخارجية",
+      "aliases": [
+        "algex",
+        "الجيكس",
+        "التصدير"
+      ],
+      "sector": "commerce",
+      "description": "هيئة مرافقة المصدرين وتنظيم عمليات التجارة الخارجية في الجزائر"
+    },
+    {
+      "code": "SAFEX",
+      "name_ar": "الشركة الجزائرية للمعارض والتصدير (قصر المعارض)",
+      "aliases": [
+        "safex",
+        "صافكس",
+        "قصر المعارض",
+        "الصنوبر البحري"
+      ],
+      "sector": "commerce",
+      "description": "تنظيم معرض الجزائر الدولي ومعرض الكتاب SILA والمعارض الاقتصادية الكبرى"
+    },
+    {
+      "code": "SAIDAL",
+      "name_ar": "مجمع صيدال للصناعة الصيدلانية",
+      "aliases": [
+        "saidal",
+        "صيدال"
+      ],
+      "sector": "pharma",
+      "description": "المجمع العمومي الرائد في تصنيع الأدوية واللقاحات والأنسولين في الجزائر"
+    },
+    {
+      "code": "GICA",
+      "name_ar": "المجمع الصناعي لإسمنت الجزائر",
+      "aliases": [
+        "gica",
+        "جيكا",
+        "اسمنت"
+      ],
+      "sector": "industry",
+      "description": "المجمع العمومي الأول لإنتاج وتصدير الإسمنت ومواد البناء في الجزائر"
+    },
+    {
+      "code": "SONAREM",
+      "name_ar": "المجمع الصناعي المنجمي سوناريم",
+      "aliases": [
+        "sonarem",
+        "سوناريم",
+        "manal",
+        "غار جبيلات"
+      ],
+      "sector": "mining",
+      "description": "المجمع الوطني لتطوير واستغلال المناجم (حديد غار جبيلات، الفوسفات، الذهب، الزنك)"
+    },
+    {
+      "code": "BNH",
+      "name_ar": "البنك الوطني للإسكان",
+      "aliases": [
+        "bnh",
+        "بنك الإسكان",
+        "cnl"
+      ],
+      "sector": "banking",
+      "description": "بنك عمومي متخصص في تمويل برامج السكن العمومي والعقار في الجزائر"
+    },
+    {
+      "code": "GIE_MONETIQUE",
+      "name_ar": "تجمع النقد الآلي (GIE Monétique)",
+      "aliases": [
+        "gie monetique",
+        "تجمع النقد الآلي",
+        "النقد الآلي"
+      ],
+      "sector": "fintech",
+      "description": "الهيئة المشرفة على التشغيل البيني للدفع الإلكتروني بين بطاقات CIB والذهبية"
+    },
+    {
+      "code": "EMS_ALGERIE",
+      "name_ar": "البريد السريع الجزائري (EMS Champion Post)",
+      "aliases": [
+        "ems",
+        "ems algerie",
+        "البريد السريع"
+      ],
+      "sector": "logistics",
+      "description": "فرع بريد الجزائر المتخصص في التوصيل السريع الوطني والدولي للطرود"
+    },
+    {
+      "code": "INSTITUT_PASTEUR_DZ",
+      "name_ar": "معهد باستور الجزائر",
+      "aliases": [
+        "معهد باستور",
+        "pasteur algerie",
+        "ipa"
+      ],
+      "sector": "health",
+      "description": "المؤسسة المرجعية للتحاليل الوبائية واللقاحات والأمصال في الجزائر"
+    },
+    {
+      "code": "ONM",
+      "name_ar": "الديوان الوطني للأرصاد الجوية",
+      "aliases": [
+        "onm",
+        "meteo algerie",
+        "الأرصاد الجوية"
+      ],
+      "sector": "science",
+      "description": "الهيئة الرسمية للنشرات الجوية والتنبيهات المناخية في الجزائر"
+    },
+    {
+      "code": "DGF",
+      "name_ar": "المديرية العامة للغابات",
+      "aliases": [
+        "dgf",
+        "الغابات",
+        "السد الأخضر"
+      ],
+      "sector": "environment",
+      "description": "المكلفة بحماية الثروة الغابية والحظائر الوطنية ومكافحة حرائق الغابات وإعادة بعث السد الأخضر"
+    },
+    {
+      "code": "ANBT",
+      "name_ar": "الوكالة الوطنية للسدود والتحويلات",
+      "aliases": [
+        "anbt",
+        "السدود",
+        "المياه"
+      ],
+      "sector": "water",
+      "description": "تسيير السدود الكبرى والتحويلات المائية عبر التراب الوطني"
+    },
+    {
+      "code": "ONA",
+      "name_ar": "الديوان الوطني للتطهير",
+      "aliases": [
+        "ona",
+        "التطهير"
+      ],
+      "sector": "water",
+      "description": "تسيير شبكات الصرف الصحي ومحطات تصفية المياه المستعملة في الجزائر"
+    },
+    {
+      "code": "CNAC",
+      "name_ar": "الصندوق الوطني للتأمين عن البطالة",
+      "aliases": [
+        "cnac",
+        "كناك"
+      ],
+      "sector": "employment",
+      "description": "التأمين عن البطالة لأسباب اقتصادية ومرافقة استحداث المؤسسات"
+    },
+    {
+      "code": "ADS",
+      "name_ar": "وكالة التنمية الاجتماعية",
+      "aliases": [
+        "ads",
+        "التنمية الاجتماعية",
+        "منحة التضامن"
+      ],
+      "sector": "social",
+      "description": "تسيير برامج التضامن الوطني والمنحة الجزافية للتضامن والإدماج الاجتماعي"
+    },
+    {
+      "code": "COSOB",
+      "name_ar": "لجنة تنظيم عمليات البورصة ومراقبتها",
+      "aliases": [
+        "cosob",
+        "بورصة الجزائر",
+        "sgbv"
+      ],
+      "sector": "finance",
+      "description": "الهيئة الضابطة لسوق القيم المنقولة وبورصة الجزائر"
+    },
+    {
+      "code": "FGAR",
+      "name_ar": "صندوق ضمان القروض للمؤسسات الصغيرة والمتوسطة",
+      "aliases": [
+        "fgar",
+        "ضمان القروض"
+      ],
+      "sector": "finance",
+      "description": "مرافقة وضمان القروض البنكية للمؤسسات الصغيرة والمتوسطة الجزائرية"
     }
   ],
   "universities": [
@@ -1652,6 +2321,205 @@
         "البيض"
       ],
       "wilaya_code": 32
+    },
+    {
+      "code": "CAB",
+      "name_ar": "شباب أوراس باتنة",
+      "aliases": [
+        "cab",
+        "شباب باتنة",
+        "الكاب"
+      ],
+      "wilaya_code": 5
+    },
+    {
+      "code": "MSPB",
+      "name_ar": "مولودية باتنة",
+      "aliases": [
+        "mspb",
+        "مولودية باتنة",
+        "البوبية"
+      ],
+      "wilaya_code": 5
+    },
+    {
+      "code": "WAT",
+      "name_ar": "وداد تلمسان",
+      "aliases": [
+        "wat",
+        "وداد تلمسان",
+        "الوات"
+      ],
+      "wilaya_code": 13
+    },
+    {
+      "code": "ASMO",
+      "name_ar": "جمعية وهران",
+      "aliases": [
+        "asmo",
+        "جمعية وهران",
+        "لازمو"
+      ],
+      "wilaya_code": 31
+    },
+    {
+      "code": "USMBA",
+      "name_ar": "اتحاد بلعباس",
+      "aliases": [
+        "usmba",
+        "اتحاد بلعباس",
+        "المكرة"
+      ],
+      "wilaya_code": 22
+    },
+    {
+      "code": "JSMB",
+      "name_ar": "شبيبة بجاية",
+      "aliases": [
+        "jsmb",
+        "شبيبة بجاية",
+        "البجاوية"
+      ],
+      "wilaya_code": 6
+    },
+    {
+      "code": "MOB",
+      "name_ar": "مولودية بجاية",
+      "aliases": [
+        "mob",
+        "مولودية بجاية",
+        "الموب"
+      ],
+      "wilaya_code": 6
+    },
+    {
+      "code": "USMB",
+      "name_ar": "اتحاد البليدة",
+      "aliases": [
+        "usmb",
+        "اتحاد البليدة",
+        "البليدة"
+      ],
+      "wilaya_code": 9
+    },
+    {
+      "code": "USMAN",
+      "name_ar": "اتحاد عنابة",
+      "aliases": [
+        "usm annaba",
+        "اتحاد عنابة",
+        "بونة"
+      ],
+      "wilaya_code": 23
+    },
+    {
+      "code": "JSMS",
+      "name_ar": "شبيبة سكيكدة",
+      "aliases": [
+        "jsms",
+        "شبيبة سكيكدة",
+        "روسيكادا"
+      ],
+      "wilaya_code": 21
+    },
+    {
+      "code": "MCS",
+      "name_ar": "مولودية سعيدة",
+      "aliases": [
+        "mcs",
+        "مولودية سعيدة"
+      ],
+      "wilaya_code": 20
+    },
+    {
+      "code": "GCM",
+      "name_ar": "غالي معسكر",
+      "aliases": [
+        "gcm",
+        "غالي معسكر",
+        "الغالي"
+      ],
+      "wilaya_code": 29
+    },
+    {
+      "code": "JSMT",
+      "name_ar": "شبيبة تيارت",
+      "aliases": [
+        "jsmt",
+        "شبيبة تيارت",
+        "الزرقاء"
+      ],
+      "wilaya_code": 14
+    },
+    {
+      "code": "CRT",
+      "name_ar": "شباب عين تموشنت",
+      "aliases": [
+        "crt",
+        "شباب تموشنت",
+        "السيارتي"
+      ],
+      "wilaya_code": 46
+    },
+    {
+      "code": "IRBO",
+      "name_ar": "اتحاد ورقلة",
+      "aliases": [
+        "irbo",
+        "اتحاد ورقلة",
+        "ورقلة"
+      ],
+      "wilaya_code": 30
+    },
+    {
+      "code": "NRBT",
+      "name_ar": "نادي تقرت",
+      "aliases": [
+        "nrbt",
+        "نادي تقرت",
+        "تقرت"
+      ],
+      "wilaya_code": 55
+    },
+    {
+      "code": "JSD",
+      "name_ar": "شبيبة جيجل",
+      "aliases": [
+        "jsd",
+        "شبيبة جيجل",
+        "النمرة"
+      ],
+      "wilaya_code": 18
+    },
+    {
+      "code": "OM",
+      "name_ar": "أولمبي المدية",
+      "aliases": [
+        "om",
+        "أولمبي المدية",
+        "التيطري"
+      ],
+      "wilaya_code": 26
+    },
+    {
+      "code": "CABBA",
+      "name_ar": "أهلي برج بوعريريج",
+      "aliases": [
+        "cabba",
+        "أهلي البرج",
+        "الكابا"
+      ],
+      "wilaya_code": 34
+    },
+    {
+      "code": "JSM_G",
+      "name_ar": "ترجي قالمة",
+      "aliases": [
+        "esg",
+        "ترجي قالمة",
+        "السرب الأسود"
+      ],
+      "wilaya_code": 24
     }
   ],
   "fixed_holidays": [

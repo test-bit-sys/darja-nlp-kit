@@ -41,6 +41,7 @@ from .profanity import detect_profanity, censor_profanity
 from .agent import build_agent_context, format_agent_system_prompt
 from .pipeline import analyze as run_pipeline_analyze
 from .rag import search_algerian_knowledge
+from .lake import get_default_lake, get_lake_stats, search_knowledge_lake
 from .society import (
     analyze_algerian_society,
     get_algerian_holidays,
@@ -263,6 +264,14 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
             self._send_json(get_algerian_holidays(month=m, day=d))
         elif path == "/api/memes":
             self._send_json(get_memes_data())
+        elif path == "/api/lake/stats":
+            self._send_json(get_lake_stats())
+        elif path.startswith("/api/lake/wilaya/"):
+            param = path.split("/")[-1]
+            if param.isdigit():
+                self._send_json(get_default_lake().wilaya_summary(int(param)))
+            else:
+                self._send_error("Invalid wilaya code (expected integer 1-69)", 400)
         elif path == "/api/franco":
             self._send_json(get_franco_darja_data())
         elif path == "/api/procedures":
@@ -533,6 +542,22 @@ class DarjaRequestHandler(BaseHTTPRequestHandler):
         if path == "/api/ask":
             q = str(body.get("query") or body.get("text") or "").strip()
             self._send_json(unified_algerian_query(q, top_k=int(body.get("top_k", 5))))
+            return
+
+        if path == "/api/lake/search":
+            q = str(body.get("query") or body.get("text") or "").strip()
+            if not q:
+                self._send_error("Field 'query' is required in JSON body")
+                return
+            w = int(body["wilaya_code"]) if body.get("wilaya_code") is not None else None
+            hits = search_knowledge_lake(
+                q,
+                top_k=int(body.get("top_k", 8)),
+                domain=body.get("domain"),
+                wilaya_code=w,
+                source=body.get("source"),
+            )
+            self._send_json({"query": q, "count": len(hits), "results": hits})
             return
 
         if path == "/api/society":

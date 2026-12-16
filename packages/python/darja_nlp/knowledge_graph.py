@@ -15,12 +15,14 @@ from .arabizi import arabizi_to_arabic
 from .communes import get_communes_by_wilaya
 from .cultural import get_cultural_data, lookup_darja_verb
 from .entities import extract_entities, get_wilaya_by_code, get_wilayas
+from .lake import get_default_lake
 from .normalizer import normalize
 from .procedures import (
     find_algerian_services,
     find_delivery_stopdesks,
     lookup_procedure,
 )
+from .rag import search_algerian_knowledge
 
 _DATA_DIR = Path(__file__).parent / "data"
 _law_cache: Optional[Dict[str, Any]] = None
@@ -135,11 +137,14 @@ def search_algerian_encyclopedia(
 ) -> List[Dict[str, Any]]:
     """Search history, geography/economy, regional dialect equivalents, and medical Darja."""
     enc = get_encyclopedia_data()
-    sections = (
-        [section]
-        if section in ("history_timeline", "geography_economy", "regional_equivalents", "medical_darja")
-        else ["history_timeline", "geography_economy", "regional_equivalents", "medical_darja"]
+    valid_sections = (
+        "history_timeline",
+        "geography_economy",
+        "regional_equivalents",
+        "medical_darja",
+        "algerian_figures",
     )
+    sections = [section] if section in valid_sections else list(valid_sections)
     q_raw = _norm(query)
     q_ar = _norm(arabizi_to_arabic(query))
     toks = _tokens(query)
@@ -327,6 +332,8 @@ def get_wilaya_profile(wilaya_query: Union[int, str]) -> Dict[str, Any]:
     anem = find_algerian_services("anem_agencies", wilaya_code=code, limit=30)
     airports = find_algerian_services("airports", wilaya_code=code, limit=10)
     bus_stations = find_algerian_services("bus_stations", wilaya_code=code, limit=10)
+    lake = get_default_lake()
+    lake_summary = lake.wilaya_summary(code) if lake.available else None
 
     return {
         "found": True,
@@ -350,6 +357,7 @@ def get_wilaya_profile(wilaya_query: Union[int, str]) -> Dict[str, Any]:
             "anem_agencies": len(anem),
             "airports": len(airports),
             "bus_stations": len(bus_stations),
+            "knowledge_lake_records": lake_summary["total_records"] if lake_summary else 0,
         },
         "landmarks": landmarks,
         "delivery_stopdesks": stopdesks[:10],
@@ -357,42 +365,80 @@ def get_wilaya_profile(wilaya_query: Union[int, str]) -> Dict[str, Any]:
         "anem_agencies": anem[:10],
         "airports": airports,
         "bus_stations": bus_stations,
+        "lake_summary": lake_summary,
     }
 
 
 def unified_algerian_query(query: str, top_k: int = 5) -> Dict[str, Any]:
-    """Unified Super-RAG entry point querying ALL Algerian knowledge layers for grounded AI answers."""
+    """Unified Super-RAG entry point fusing ALL Algerian knowledge layers via Reciprocal Rank Fusion (RRF).
+
+    Fuses procedures, Algerian law, encyclopedia & figures, DarjaRAG (dz_knowledge_kb + packs),
+    AlgerianKnowledgeLake (SQLite FTS5 + DarjaPhonex when present), USSD/emergency codes,
+    official portals, and Darja verbs using normalized RRF ranking.
+    """
     q = str(query or "").strip()
     ents = extract_entities(re.sub(r"[؟?!.,،;:()]+", " ", q))
     detected_wilayas = [{"code": w.code, "name_ar": w.name_ar, "name_fr": w.name_fr} for w in ents.wilayas]
-    wilaya_profile = get_wilaya_profile(ents.wilayas[0].code) if ents.wilayas else None
+    primary_w = ents.wilayas[0].code if ents.wilayas else None
+    wilaya_profile = get_wilaya_profile(primary_w) if primary_w is not None else None
 
-    procs = lookup_procedure(q, top_k=2)
-    laws = lookup_algerian_law(q, top_k=2)
+    procs = lookup_procedure(q, top_k=3)
+    laws = lookup_algerian_law(q, top_k=3)
     enc = search_algerian_encyclopedia(q, top_k=3)
-    ussd = find_algerian_services("emergency_and_ussd", query=q, limit=3)
+    rag_hits = search_algerian_knowledge(q, top_k=3)
+    ussd = find_algerian_services("emergency_and_ussd", query=q, limit=2)
     portals = find_algerian_services("official_portals", query=q, limit=2)
     verbs = lookup_darja_verb(q)[:2]
 
-    sources: List[Dict[str, Any]] = []
-    for p in procs:
-        sources.append({
+    lake = get_default_lake()
+    lake_hits = lake.search(q, top_k=4, wilaya_code=primary_w) if lake.available else []
+    if lake.available and not lake_hits and primary_w is not None:
+        lake_hits = lake.search(q, top_k=4)
+
+    # Weighted Reciprocal Rank Fusion (RRF, k=60) with relevance gate
+    rrf_k = 60.0
+    fused: Dict[str, Dict[str, Any]] = {}
+
+    def _add_ranker(ranker_weight: float, items: List[Dict[str, Any]]) -> None:
+        for rank_idx, item in enumerate(items, start=1):
+            key = _norm(item.get("title", ""))[:80] or f"{item['type']}_{rank_idx}"
+            contrib = ranker_weight / (rrf_k + rank_idx)
+            # Boost exact strong matches cleanly within RRF
+            raw_s = float(item.get("raw_score") or 0.0)
+            if raw_s >= 18.0:
+                contrib *= 1.35
+            elif raw_s >= 10.0:
+                contrib *= 1.15
+            if key in fused:
+                fused[key]["score"] = round(fused[key]["score"] + contrib, 6)
+            else:
+                entry = dict(item)
+                entry["score"] = round(contrib, 6)
+                fused[key] = entry
+
+    proc_items = [
+        {
             "type": "procedure",
-            "score": p.get("match_score", 0) + 1.0,
+            "raw_score": p.get("match_score", 0),
             "title": p["title_ar"],
             "answer": p["darja_guide"],
             "documents_required": p.get("documents_required", []),
             "portal": p.get("online_portal"),
-        })
-    for lw in laws:
-        sources.append({
+        }
+        for p in procs
+    ]
+    law_items = [
+        {
             "type": "law",
-            "score": lw.get("match_score", 0),
+            "raw_score": lw.get("match_score", 0),
             "title": lw["title_ar"],
             "reference": lw.get("legal_reference"),
             "answer": lw["darja_explanation"],
             "key_points": lw.get("key_points", []),
-        })
+        }
+        for lw in laws
+    ]
+    enc_items = []
     for e in enc:
         sec = e.get("section")
         if sec == "regional_equivalents":
@@ -401,34 +447,73 @@ def unified_algerian_query(query: str, top_k: int = 5) -> Dict[str, Any]:
         elif sec == "medical_darja":
             ans = f"{e.get('medical_ar')} ({e.get('medical_fr')}) — التخصص: {e.get('specialty')}. {e.get('note')}"
             title = f"الدارجة الطبية: {e.get('term_darja')}"
+        elif sec == "algerian_figures":
+            ans = f"{e.get('name_ar')} ({e.get('era')}): {e.get('summary_ar')}"
+            title = f"أعلام الجزائر: {e.get('name_ar')}"
         else:
             ans = e.get("summary_ar", "")
             title = e.get("title_ar", "")
-        sources.append({"type": f"encyclopedia:{sec}", "score": e.get("match_score", 0), "title": title, "answer": ans})
-    for u in ussd:
-        sources.append({
+        enc_items.append({"type": f"encyclopedia:{sec}", "raw_score": e.get("match_score", 0), "title": title, "answer": ans})
+
+    rag_items = [
+        {
+            "type": f"rag:{h.category}",
+            "raw_score": h.score * 10.0,
+            "title": h.title,
+            "answer": h.metadata.get("content_darja") or h.snippet or h.content[:280],
+        }
+        for h in rag_hits
+    ]
+    lake_items = [
+        {
+            "type": f"knowledge_lake:{h.domain}",
+            "raw_score": h.score * 500.0,
+            "title": h.title,
+            "source": h.source,
+            "wilaya_code": h.wilaya_code,
+            "answer": h.snippet or h.content[:280],
+        }
+        for h in lake_hits
+    ]
+    ussd_items = [
+        {
             "type": "emergency_ussd",
-            "score": 15.0,
+            "raw_score": 16.0,
             "title": f"{u['code']} — {u['name_ar']}",
             "answer": f"{u['provider']}: {u['notes']} ({u['cost']})",
-        })
-    for pt in portals:
-        sources.append({
+        }
+        for u in ussd
+    ]
+    portal_items = [
+        {
             "type": "official_portal",
-            "score": 8.0,
+            "raw_score": 8.0,
             "title": pt["name_ar"],
             "answer": f"{pt['ministry']} — {pt['url']}",
-        })
-    for v in verbs:
-        sources.append({
+        }
+        for pt in portals
+    ]
+    verb_items = [
+        {
             "type": "darja_verb",
-            "score": 9.0,
+            "raw_score": 10.0,
             "title": f"الفعل الدارجي «{v['verb_ar']}» ({v['msa_ar']})",
             "answer": f"الماضي: {v['past_ana']} | المضارع: {v['present_ana']} | الأمر: {v['imperative']} | النفي: {v['negation_present']} | مثال: «{v['example_darja']}»",
-        })
+        }
+        for v in verbs
+    ]
 
-    sources.sort(key=lambda x: float(x.get("score", 0)), reverse=True)
-    top_sources = sources[: max(1, top_k)]
+    _add_ranker(1.45, proc_items)
+    _add_ranker(1.40, law_items)
+    _add_ranker(1.25, enc_items)
+    _add_ranker(1.20, rag_items)
+    _add_ranker(1.15, lake_items)
+    _add_ranker(1.30, ussd_items)
+    _add_ranker(0.95, portal_items)
+    _add_ranker(1.10, verb_items)
+
+    ranked_sources = sorted(fused.values(), key=lambda x: float(x.get("score", 0)), reverse=True)
+    top_sources = ranked_sources[: max(1, top_k)]
     summary = top_sources[0]["answer"] if top_sources else (
         f"ولاية {wilaya_profile['name_ar']} ({wilaya_profile['code_str']}): {wilaya_profile['counts']['communes']} بلدية، {wilaya_profile['counts']['delivery_stopdesks']} مكتب توصيل، {wilaya_profile['counts']['universities']} جامعة."
         if wilaya_profile and wilaya_profile.get("found")
@@ -436,6 +521,8 @@ def unified_algerian_query(query: str, top_k: int = 5) -> Dict[str, Any]:
     )
     return {
         "query": q,
+        "ranking_algorithm": "weighted_rrf",
+        "lake_enabled": lake.available,
         "detected_wilayas": detected_wilayas,
         "wilaya_profile": wilaya_profile if (wilaya_profile and wilaya_profile.get("found")) else None,
         "top_answer": summary,

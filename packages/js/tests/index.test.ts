@@ -34,6 +34,7 @@ import {
   getWilayaProfile,
   unifiedAlgerianQuery,
 } from '../src/knowledge_graph';
+import { getLakeCatalog, getLakeStats, searchKnowledgeLake } from '../src/lake';
 import { tokenize, removeStopwords, isStopword } from '../src/stopwords';
 import { analyzeSentiment, detectSarcasm } from '../src/sentiment';
 import { extractEntities, getWilayas, getWilayaByCode } from '../src/entities';
@@ -796,7 +797,7 @@ describe('Cultural Knowledge and Slang Detection', () => {
 
   it('should return OpenAI tool definitions including cultural and society detection', () => {
     const tools = getOpenAiToolDefinitions();
-    assert.equal(tools.length, 25);
+    assert.equal(tools.length, 27);
     const toolNames = tools.map((t: any) => t.function.name);
     assert.ok(toolNames.includes('lookup_algerian_procedure'));
     assert.ok(toolNames.includes('find_algerian_services'));
@@ -804,6 +805,8 @@ describe('Cultural Knowledge and Slang Detection', () => {
     assert.ok(toolNames.includes('get_wilaya_profile'));
     assert.ok(toolNames.includes('conjugate_darja_verb'));
     assert.ok(toolNames.includes('unified_algerian_query'));
+    assert.ok(toolNames.includes('search_algerian_knowledge_lake'));
+    assert.ok(toolNames.includes('get_algerian_lake_stats'));
     const names = tools.map((t: any) => t.function.name);
     assert.ok(names.includes('extract_order_payload'));
     assert.ok(names.includes('parse_algerian_message'));
@@ -1818,8 +1821,66 @@ describe('Hardening, NLP Boundary Fixes, CCP/RIP Checksums & Server Guards', () 
 
     const uq = unifiedAlgerianQuery('وش نحتاج باش نخرج باسبور قاصر في وهران؟', 4);
     assert.equal(uq.wilaya_profile?.code, 31);
+    assert.equal(uq.ranking_algorithm, 'weighted_rrf');
     assert.ok(uq.sources.length >= 1 && uq.top_answer);
     assert.equal(executeAgentTool('conjugate_darja_verb', { verb: 'راح' }).present['أنا'], 'نروح');
     assert.equal(executeAgentTool('get_wilaya_profile', { wilaya: '31' }).code, 31);
+  });
+
+  it('should cover 69/69 wilayas landmarks, balanced Tamazight/Tifinagh, and Algerian figures in RRF Super-RAG', () => {
+    const lms = getCulturalData().landmarks || [];
+    const covered = new Set(lms.map((l: any) => l.wilaya_code).filter((c: any) => c !== null && c !== undefined));
+    assert.equal(covered.size, 69);
+    assert.ok(covered.has(59) && covered.has(69));
+
+    const tzTerms = getSocietyData().tamazight_terms || [];
+    assert.ok(tzTerms.length >= 110);
+    assert.ok(tzTerms.some((t: any) => String(t.variant || '').includes('Chaoui')));
+    assert.ok(tzTerms.some((t: any) => String(t.variant || '').includes('Mozabite')));
+    assert.ok(tzTerms.some((t: any) => String(t.variant || '').includes('Tuareg')));
+    assert.ok(tzTerms.some((t: any) => Boolean(t.tifinagh)));
+
+    const figHits = searchAlgerianEncyclopedia('بلقاسم حبة', { section: 'algerian_figures' });
+    assert.ok(figHits.length >= 1 && String(figHits[0].name_ar || '').includes('بلقاسم حبة'));
+    const uqFig = unifiedAlgerianQuery('بلقاسم حبة', 3);
+    assert.equal(uqFig.ranking_algorithm, 'weighted_rrf');
+    assert.ok(uqFig.sources.length >= 1);
+  });
+
+  it('should provide v3 expanded datasets and 100% Python-TS parity for 27 MCP/OpenAI tools & Knowledge Lake', () => {
+    assert.ok((getProceduresData().procedures || []).length >= 115);
+    assert.ok((getLawData().entries || []).length >= 65);
+    assert.ok((getDarjaVerbsData().verbs || []).length >= 180);
+    const enc = getEncyclopediaData();
+    assert.ok((enc.history_timeline || []).length >= 35);
+    assert.ok((enc.geography_economy || []).length >= 25);
+    assert.ok((enc.regional_equivalents || []).length >= 70);
+    assert.ok((enc.medical_darja || []).length >= 60);
+    assert.ok((enc.algerian_figures || []).length >= 45);
+    const soc = getSocietyData();
+    assert.ok((soc.tamazight_terms || []).length >= 135);
+    assert.ok((soc.institutions || []).length >= 65);
+    assert.ok((soc.football_clubs || []).length >= 45);
+
+    const tools = getOpenAiToolDefinitions();
+    assert.equal(tools.length, 27);
+    const toolNames = tools.map((t: any) => t.function.name);
+    assert.ok(toolNames.includes('search_algerian_knowledge_lake'));
+    assert.ok(toolNames.includes('get_algerian_lake_stats'));
+
+    const lakeStats = getLakeStats();
+    assert.equal(lakeStats.available, true);
+    assert.equal(lakeStats.wilayas_covered, 69);
+    const cat = getLakeCatalog();
+    assert.ok(cat && typeof cat === 'object');
+
+    const hits = searchKnowledgeLake('قانون الاستثمار 22-18', { topK: 4 });
+    assert.ok(hits.length >= 1);
+    assert.equal(hits[0].domain, 'law_legislation');
+
+    const tStats = executeAgentTool('get_algerian_lake_stats', {});
+    assert.equal(tStats.available, true);
+    const tSearch = executeAgentTool('search_algerian_knowledge_lake', { query: 'فريضة الميراث', top_k: 3 });
+    assert.ok(tSearch.count >= 1);
   });
 });

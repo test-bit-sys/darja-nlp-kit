@@ -39,6 +39,7 @@ from .agent import DarjaAIAgent, LLM_PROVIDERS, build_agent_context, format_agen
 from .benchmark import run_full_benchmark
 from .mcp import run_mcp_server
 from .rag import search_algerian_knowledge
+from .lake import get_lake_stats, search_knowledge_lake
 from .society import (
     analyze_algerian_society,
     get_algerian_holidays,
@@ -264,6 +265,18 @@ def main():
     p_crowd.add_argument("--export-rag", default=None, help="Export verified entries as DarjaRAG JSON pack")
     p_crowd.add_argument("--export-sft", default=None, help="Export verified entries as ShareGPT/SFT JSONL")
     p_crowd.add_argument("--json", action="store_true", help="Output raw JSON")
+
+    # Command: lake-search
+    p_ls = subparsers.add_parser("lake-search", help="Search the indexed SQLite FTS5 + DarjaPhonex Algerian Knowledge Lake")
+    p_ls.add_argument("query", help="Search query in Arabic, Darja, Arabizi, French, or Tamazight")
+    p_ls.add_argument("--domain", default=None, help="Optional canonical domain filter")
+    p_ls.add_argument("--wilaya", type=int, default=None, help="Optional wilaya code filter (1..69)")
+    p_ls.add_argument("--top-k", type=int, default=8, help="Max results (default 8)")
+    p_ls.add_argument("--json", action="store_true", help="Output raw JSON")
+
+    # Command: lake-stats
+    p_lst = subparsers.add_parser("lake-stats", help="Show Algerian Knowledge Lake inventory stats")
+    p_lst.add_argument("--json", action="store_true", help="Output raw JSON")
 
     args = parser.parse_args()
 
@@ -862,6 +875,28 @@ def main():
                 print(f"COD Total  : {ord_res.cod_total_dzd:,.0f} DZD (Shipping est: {ord_res.shipping_estimate_dzd or 0} DZD)")
             if ord_res.risk_flags:
                 print(f"Risk Flags : {', '.join(ord_res.risk_flags)}")
+
+    elif args.command == "lake-search":
+        hits = search_knowledge_lake(args.query, top_k=args.top_k, domain=args.domain, wilaya_code=args.wilaya)
+        if args.json:
+            print(json.dumps({"query": args.query, "count": len(hits), "results": hits}, ensure_ascii=False, indent=2))
+        else:
+            print(f"=== Algerian Knowledge Lake ({len(hits)} hits) ===")
+            for i, h in enumerate(hits, 1):
+                w_tag = f" [W{h['wilaya_code']:02d}]" if h.get("wilaya_code") else ""
+                print(f"{i}. [{h['domain']}]{w_tag} {h['title']} (src={h['source']}, score={h['score']:.4f})")
+                print(f"   {h['snippet']}")
+
+    elif args.command == "lake-stats":
+        st = get_lake_stats()
+        if args.json:
+            print(json.dumps(st, ensure_ascii=False, indent=2))
+        else:
+            print("=== Algerian Knowledge Lake Stats ===")
+            print(f"Available : {st.get('available')} | Path: {st.get('db_path')} ({st.get('db_size_mb', 0)} MB)")
+            print(f"Documents : {st.get('total_docs', 0):,} | Wilayas covered: {st.get('wilayas_covered', 0)}/69")
+            if st.get("by_domain"):
+                print("Domains   :", st["by_domain"])
 
 
 if __name__ == "__main__":

@@ -106,6 +106,8 @@ export {
   getWilayaProfile,
   unifiedAlgerianQuery,
 } from './knowledge_graph';
+export { getLakeCatalog, getLakeStats, searchKnowledgeLake } from './lake';
+export type { LakeHit, LakeStats, LakeSearchOptions } from './lake';
 export { startServer } from './server';
 export type { ServerOptions } from './server';
 export type {

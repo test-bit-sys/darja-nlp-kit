@@ -1,7 +1,7 @@
 {
-  "version": "1.0.0",
-  "description": "100 essential Algerian Darja verbs with full conjugations (past, present, imperative, ma...ch negation), Arabizi, MSA, French, English & regional notes.",
-  "count": 100,
+  "version": "3.0.0",
+  "description": "180 essential Algerian Darja verbs with full conjugations (past, present, imperative, ma...ch negation, regional variants, MSA/FR/EN translations).",
+  "count": 180,
   "verbs": [
     {
       "id": "v_001",
@@ -1702,6 +1702,1584 @@
       "negation_present": "ما نبارطاجيش",
       "example_darja": "بارطاجي المشروع مع صحابك باش يستفادو",
       "region_variants": "دارجة رقمية عامة في الشبكات الاجتماعية"
+    },
+    {
+      "id": "v_101",
+      "verb_ar": "سلك",
+      "arabizi": "slek",
+      "msa_ar": "نجا / تخلّص / أفلح",
+      "fr": "s'en sortir / échapper",
+      "en": "to escape / manage",
+      "category": "action",
+      "past_ana": "سلكت",
+      "present_ana": "نسلك",
+      "present_nta": "تسلك",
+      "present_hna": "نسلكو",
+      "imperative": "اسلك",
+      "negation_present": "ما نسلكش",
+      "example_darja": "الحمد لله سلكناها على خير من هاذ المشكل",
+      "region_variants": [
+        "سلك",
+        "فكّ راسو"
+      ]
+    },
+    {
+      "id": "v_102",
+      "verb_ar": "طوّل",
+      "arabizi": "tawwel",
+      "msa_ar": "أطال / تأخّر",
+      "fr": "tarder / durer",
+      "en": "to take long / delay",
+      "category": "time",
+      "past_ana": "طوّلت",
+      "present_ana": "نطوّل",
+      "present_nta": "تطوّل",
+      "present_hna": "نطوّلو",
+      "imperative": "طوّل",
+      "negation_present": "ما نطوّلش",
+      "example_darja": "ما تطوّلش عليا راني نستنى برا",
+      "region_variants": [
+        "طوّل",
+        "بطى"
+      ]
+    },
+    {
+      "id": "v_103",
+      "verb_ar": "جرّب",
+      "arabizi": "jarreb",
+      "msa_ar": "جرّب / اختبر",
+      "fr": "essayer / tester",
+      "en": "to try / test",
+      "category": "action",
+      "past_ana": "جرّبت",
+      "present_ana": "نجرّب",
+      "present_nta": "تجرّب",
+      "present_hna": "نجرّبو",
+      "imperative": "جرّب",
+      "negation_present": "ما نجرّبش",
+      "example_darja": "جرّب هاذ التطبيق الجزائري راهو هايل",
+      "region_variants": [
+        "جرّب",
+        "سيّي"
+      ]
+    },
+    {
+      "id": "v_104",
+      "verb_ar": "تعلّم",
+      "arabizi": "t3allem",
+      "msa_ar": "تعلّم",
+      "fr": "apprendre",
+      "en": "to learn",
+      "category": "cognition",
+      "past_ana": "تعلّمت",
+      "present_ana": "نتعلّم",
+      "present_nta": "تتعلّم",
+      "present_hna": "نتعلّمو",
+      "imperative": "تعلّم",
+      "negation_present": "ما نتعلّمش",
+      "example_darja": "راني نتعلّم البرمجة والذكاء الاصطناعي",
+      "region_variants": [
+        "تعلّم"
+      ]
+    },
+    {
+      "id": "v_105",
+      "verb_ar": "علّم",
+      "arabizi": "3allem",
+      "msa_ar": "علّم / درّس",
+      "fr": "enseigner",
+      "en": "to teach",
+      "category": "cognition",
+      "past_ana": "علّمت",
+      "present_ana": "نعلّم",
+      "present_nta": "تعلّم",
+      "present_hna": "نعلّمو",
+      "imperative": "علّم",
+      "negation_present": "ما نعلّمش",
+      "example_darja": "علّم خوك الصغير كيفاش يقرا مليح",
+      "region_variants": [
+        "علّم",
+        "قرّى"
+      ]
+    },
+    {
+      "id": "v_106",
+      "verb_ar": "سكت",
+      "arabizi": "sket",
+      "msa_ar": "سكت / صمت",
+      "fr": "se taire",
+      "en": "to be quiet",
+      "category": "communication",
+      "past_ana": "سكتّ",
+      "present_ana": "نسكت",
+      "present_nta": "تسكت",
+      "present_hna": "نسكتو",
+      "imperative": "اسكت",
+      "negation_present": "ما نسكتش",
+      "example_darja": "اسكت دقيقة خلينا نسمعو الأخبار",
+      "region_variants": [
+        "سكت",
+        "بلّع فمّك (عامية حادة)"
+      ]
+    },
+    {
+      "id": "v_107",
+      "verb_ar": "تعب / عيى",
+      "arabizi": "t3eb / 3ya",
+      "msa_ar": "تعب / أُرهق",
+      "fr": "se fatiguer",
+      "en": "to get tired",
+      "category": "emotion",
+      "past_ana": "عييت",
+      "present_ana": "نعيا",
+      "present_nta": "تعيا",
+      "present_hna": "نعياو",
+      "imperative": "اعيا",
+      "negation_present": "ما نعياش",
+      "example_darja": "عييت بزاف اليوم من الخدمة والزحمة",
+      "region_variants": [
+        "عيى",
+        "تعب",
+        "فشلت"
+      ]
+    },
+    {
+      "id": "v_108",
+      "verb_ar": "داوى",
+      "arabizi": "dawa",
+      "msa_ar": "عالج / داوى",
+      "fr": "soigner / traiter",
+      "en": "to treat / heal",
+      "category": "health",
+      "past_ana": "داويت",
+      "present_ana": "نداوي",
+      "present_nta": "تداوي",
+      "present_hna": "نداويو",
+      "imperative": "داوي",
+      "negation_present": "ما نداويش",
+      "example_darja": "راح يداوي سنانو عند الدونتيست",
+      "region_variants": [
+        "داوى",
+        "عالج"
+      ]
+    },
+    {
+      "id": "v_109",
+      "verb_ar": "مرض",
+      "arabizi": "mred",
+      "msa_ar": "مرض",
+      "fr": "tomber malade",
+      "en": "to fall sick",
+      "category": "health",
+      "past_ana": "مرضت",
+      "present_ana": "نمرض",
+      "present_nta": "تمرض",
+      "present_hna": "نمرضو",
+      "imperative": "امرض",
+      "negation_present": "ما نمرضش",
+      "example_darja": "ضربو البرد ومرض بلاغريب",
+      "region_variants": [
+        "مرض",
+        "عيى (في بعض المناطق)"
+      ]
+    },
+    {
+      "id": "v_110",
+      "verb_ar": "برى / ريح",
+      "arabizi": "bra / riyeh",
+      "msa_ar": "شُفي / تعافى",
+      "fr": "guérir",
+      "en": "to recover / heal",
+      "category": "health",
+      "past_ana": "بريت",
+      "present_ana": "نبرى",
+      "present_nta": "تبرى",
+      "present_hna": "نبراو",
+      "imperative": "ابرى",
+      "negation_present": "ما نبراش",
+      "example_darja": "إن شاء الله تبرى في أقرب وقت",
+      "region_variants": [
+        "برى",
+        "صحّ",
+        "تلبّس عليه"
+      ]
+    },
+    {
+      "id": "v_111",
+      "verb_ar": "حسّ",
+      "arabizi": "hass",
+      "msa_ar": "أحسّ / شعر",
+      "fr": "sentir / ressentir",
+      "en": "to feel",
+      "category": "sense",
+      "past_ana": "حسّيت",
+      "present_ana": "نحسّ",
+      "present_nta": "تحسّ",
+      "present_hna": "نحسّو",
+      "imperative": "حسّ",
+      "negation_present": "ما نحسّش",
+      "example_darja": "راني نحسّ بروحي مليح اليوم الحمد لله",
+      "region_variants": [
+        "حسّ"
+      ]
+    },
+    {
+      "id": "v_112",
+      "verb_ar": "شمّ",
+      "arabizi": "chemm",
+      "msa_ar": "شمّ",
+      "fr": "sentir (odeur)",
+      "en": "to smell",
+      "category": "sense",
+      "past_ana": "شمّيت",
+      "present_ana": "نشمّ",
+      "present_nta": "تشمّ",
+      "present_hna": "نشمّو",
+      "imperative": "شمّ",
+      "negation_present": "ما نشمّش",
+      "example_darja": "راني نشمّ ريحة الكسرة السخونة",
+      "region_variants": [
+        "شمّ"
+      ]
+    },
+    {
+      "id": "v_113",
+      "verb_ar": "ذاق",
+      "arabizi": "daq",
+      "msa_ar": "تذوّق",
+      "fr": "goûter",
+      "en": "to taste",
+      "category": "food",
+      "past_ana": "ذقت",
+      "present_ana": "نذوق",
+      "present_nta": "تذوق",
+      "present_hna": "نذوقو",
+      "imperative": "ذوق",
+      "negation_present": "ما نذوقش",
+      "example_darja": "ذوق الشوربة وقولي إلا ناقصة ملح",
+      "region_variants": [
+        "ذاق"
+      ]
+    },
+    {
+      "id": "v_114",
+      "verb_ar": "مسّ",
+      "arabizi": "mess",
+      "msa_ar": "لمس / مسّ",
+      "fr": "toucher",
+      "en": "to touch",
+      "category": "sense",
+      "past_ana": "مسّيت",
+      "present_ana": "نمسّ",
+      "present_nta": "تمسّ",
+      "present_hna": "نمسّو",
+      "imperative": "مسّ",
+      "negation_present": "ما نمسّش",
+      "example_darja": "ما تمسّش الخيط تاع التريسيتي",
+      "region_variants": [
+        "مسّ",
+        "قاس (شرق)"
+      ]
+    },
+    {
+      "id": "v_115",
+      "verb_ar": "ضرب",
+      "arabizi": "dreb",
+      "msa_ar": "ضرب / طرق",
+      "fr": "frapper",
+      "en": "to hit / strike",
+      "category": "action",
+      "past_ana": "ضربت",
+      "present_ana": "نضرب",
+      "present_nta": "تضرب",
+      "present_hna": "نضربو",
+      "imperative": "اضرب",
+      "negation_present": "ما نضربش",
+      "example_darja": "ضربت دورة فالسوق وشريت الخضرة",
+      "region_variants": [
+        "ضرب",
+        "خبط"
+      ]
+    },
+    {
+      "id": "v_116",
+      "verb_ar": "دزّ / طبع",
+      "arabizi": "dezz / tba3",
+      "msa_ar": "دفع",
+      "fr": "pousser",
+      "en": "to push",
+      "category": "action",
+      "past_ana": "دزّيت",
+      "present_ana": "ندزّ",
+      "present_nta": "تدزّ",
+      "present_hna": "ندزّو",
+      "imperative": "دزّ",
+      "negation_present": "ما ندزّش",
+      "example_darja": "دزّ الباب غير بالعقل راهو يتفتح",
+      "region_variants": [
+        "دزّ (شرق/وسط)",
+        "طبع (غرب)"
+      ]
+    },
+    {
+      "id": "v_117",
+      "verb_ar": "جبد",
+      "arabizi": "jbed",
+      "msa_ar": "سحب / جذب",
+      "fr": "tirer / retirer",
+      "en": "to pull / withdraw",
+      "category": "action",
+      "past_ana": "جبدت",
+      "present_ana": "نجبد",
+      "present_nta": "تجبد",
+      "present_hna": "نجبدو",
+      "imperative": "اجبد",
+      "negation_present": "ما نجبدش",
+      "example_darja": "جبدت الدراهم من الديستريبوتور تاع لابوسط",
+      "region_variants": [
+        "جبد",
+        "سحب"
+      ]
+    },
+    {
+      "id": "v_118",
+      "verb_ar": "شدّ / حكم",
+      "arabizi": "chedd / hkem",
+      "msa_ar": "أمسك / قبض",
+      "fr": "tenir / attraper",
+      "en": "to hold / catch",
+      "category": "action",
+      "past_ana": "حكمت",
+      "present_ana": "نحكم",
+      "present_nta": "تحكم",
+      "present_hna": "نحكمو",
+      "imperative": "احكم",
+      "negation_present": "ما نحكمش",
+      "example_darja": "احكم بلاصتك فالبيس قبل ما يتعمّر",
+      "region_variants": [
+        "حكم (وسط/شرق)",
+        "شدّ (غرب/جنوب)"
+      ]
+    },
+    {
+      "id": "v_119",
+      "verb_ar": "طلق",
+      "arabizi": "tlaq",
+      "msa_ar": "أطلق / أفلت / شغّل",
+      "fr": "lâcher / relâcher",
+      "en": "to release / let go",
+      "category": "action",
+      "past_ana": "طلقت",
+      "present_ana": "نطلق",
+      "present_nta": "تطلق",
+      "present_hna": "نطلقو",
+      "imperative": "اطلق",
+      "negation_present": "ما نطلقش",
+      "example_darja": "اطلق الماء شوية خلينا نغسلو الساحة",
+      "region_variants": [
+        "طلق",
+        "سيّب"
+      ]
+    },
+    {
+      "id": "v_120",
+      "verb_ar": "رمى / طيّش",
+      "arabizi": "rma / tayyech",
+      "msa_ar": "رمى / ألقى",
+      "fr": "jeter",
+      "en": "to throw away",
+      "category": "action",
+      "past_ana": "طيّشت",
+      "present_ana": "نطيّش",
+      "present_nta": "تطيّش",
+      "present_hna": "نطيّشو",
+      "imperative": "طيّش",
+      "negation_present": "ما نطيّشش",
+      "example_darja": "ما طيّشش الزبل فالطريق حطّو فالبوبال",
+      "region_variants": [
+        "رمى",
+        "طيّش (شرق)",
+        "قيس (غرب)"
+      ]
+    },
+    {
+      "id": "v_121",
+      "verb_ar": "لمّ / جمع",
+      "arabizi": "lemm / jma3",
+      "msa_ar": "جمع / لملم",
+      "fr": "ramasser / rassembler",
+      "en": "to gather / collect",
+      "category": "action",
+      "past_ana": "لمّيت",
+      "present_ana": "نلمّ",
+      "present_nta": "تلمّ",
+      "present_hna": "نلمّو",
+      "imperative": "لمّ",
+      "negation_present": "ما نلمّش",
+      "example_darja": "لمّ حوايجك باش نسافرو بكري غدوة",
+      "region_variants": [
+        "لمّ",
+        "جمع",
+        "لقط"
+      ]
+    },
+    {
+      "id": "v_122",
+      "verb_ar": "قسّم / فرّق",
+      "arabizi": "qassem / farreq",
+      "msa_ar": "قسّم / وزّع",
+      "fr": "partager / diviser",
+      "en": "to divide / share",
+      "category": "action",
+      "past_ana": "قسّمت",
+      "present_ana": "نقسّم",
+      "present_nta": "تقسّم",
+      "present_hna": "نقسّمو",
+      "imperative": "قسّم",
+      "negation_present": "ما نقسّمش",
+      "example_darja": "قسّمنا الخدمة بيناتنا باش نكملو بالخف",
+      "region_variants": [
+        "قسّم",
+        "فرّق"
+      ]
+    },
+    {
+      "id": "v_123",
+      "verb_ar": "خيّط",
+      "arabizi": "khayyet",
+      "msa_ar": "خاط",
+      "fr": "coudre",
+      "en": "to sew",
+      "category": "daily",
+      "past_ana": "خيّطت",
+      "present_ana": "نخيّط",
+      "present_nta": "تخيّط",
+      "present_hna": "نخيّطو",
+      "imperative": "خيّط",
+      "negation_present": "ما نخيّطش",
+      "example_darja": "خيّطت قفطان تقليدي للعيد",
+      "region_variants": [
+        "خيّط"
+      ]
+    },
+    {
+      "id": "v_124",
+      "verb_ar": "قطّع / قصّ",
+      "arabizi": "qatta3 / qass",
+      "msa_ar": "قطع / قصّ",
+      "fr": "couper",
+      "en": "to cut",
+      "category": "action",
+      "past_ana": "قطّعت",
+      "present_ana": "نقطّع",
+      "present_nta": "تقطّع",
+      "present_hna": "نقطّعو",
+      "imperative": "قطّع",
+      "negation_present": "ما نقطّعش",
+      "example_darja": "قطّع البصل والطوماطيش للشلاضة",
+      "region_variants": [
+        "قطّع",
+        "قصّ"
+      ]
+    },
+    {
+      "id": "v_125",
+      "verb_ar": "حفر",
+      "arabizi": "hfar",
+      "msa_ar": "حفر",
+      "fr": "creuser",
+      "en": "to dig",
+      "category": "action",
+      "past_ana": "حفرت",
+      "present_ana": "نحفر",
+      "present_nta": "تحفر",
+      "present_hna": "نحفرو",
+      "imperative": "احفر",
+      "negation_present": "ما نحفرش",
+      "example_darja": "حفروا بئر ارتوازي فالفيرمة",
+      "region_variants": [
+        "حفر"
+      ]
+    },
+    {
+      "id": "v_126",
+      "verb_ar": "بنى",
+      "arabizi": "bna",
+      "msa_ar": "بنى / شيّد",
+      "fr": "construire",
+      "en": "to build",
+      "category": "work",
+      "past_ana": "بنيت",
+      "present_ana": "نبني",
+      "present_nta": "تبني",
+      "present_hna": "نبنيو",
+      "imperative": "ابني",
+      "negation_present": "ما نبنيش",
+      "example_darja": "بناو مدرسة جديدة فالحي تاعنا",
+      "region_variants": [
+        "بنى"
+      ]
+    },
+    {
+      "id": "v_127",
+      "verb_ar": "ريّب / هدّ",
+      "arabizi": "rayyeb / hedd",
+      "msa_ar": "هدم / خرّب",
+      "fr": "démolir",
+      "en": "to demolish",
+      "category": "action",
+      "past_ana": "ريّبت",
+      "present_ana": "نريّب",
+      "present_nta": "تريّب",
+      "present_hna": "نريّبو",
+      "imperative": "ريّب",
+      "negation_present": "ما نريّبش",
+      "example_darja": "ريّبوا الحيط القديم وعاودوه جديد",
+      "region_variants": [
+        "ريّب",
+        "هدّ"
+      ]
+    },
+    {
+      "id": "v_128",
+      "verb_ar": "صبغ",
+      "arabizi": "sbagh",
+      "msa_ar": "دهن / صبغ",
+      "fr": "peindre",
+      "en": "to paint",
+      "category": "work",
+      "past_ana": "صبغت",
+      "present_ana": "نصبغ",
+      "present_nta": "تصبغ",
+      "present_hna": "نصبغو",
+      "imperative": "اصبغ",
+      "negation_present": "ما نصبغش",
+      "example_darja": "صبغنا الدار بالأبيض قبل رمضان",
+      "region_variants": [
+        "صبغ"
+      ]
+    },
+    {
+      "id": "v_129",
+      "verb_ar": "سقى",
+      "arabizi": "sqa",
+      "msa_ar": "سقى / روى",
+      "fr": "arroser",
+      "en": "to water / irrigate",
+      "category": "daily",
+      "past_ana": "سقيت",
+      "present_ana": "نسقي",
+      "present_nta": "تسقي",
+      "present_hna": "نسقيو",
+      "imperative": "اسقي",
+      "negation_present": "ما نسقيش",
+      "example_darja": "اسقي الشجر فالعشية كي يبرد الحال",
+      "region_variants": [
+        "سقى"
+      ]
+    },
+    {
+      "id": "v_130",
+      "verb_ar": "زرع / غرس",
+      "arabizi": "zra3 / ghres",
+      "msa_ar": "زرع / غرس",
+      "fr": "planter / semer",
+      "en": "to plant / sow",
+      "category": "work",
+      "past_ana": "غرست",
+      "present_ana": "نغرس",
+      "present_nta": "تغرس",
+      "present_hna": "نغرسو",
+      "imperative": "اغرس",
+      "negation_present": "ما نغرسش",
+      "example_darja": "غرسنا أشجار الزيتون فالبلاد",
+      "region_variants": [
+        "زرع",
+        "غرس"
+      ]
+    },
+    {
+      "id": "v_131",
+      "verb_ar": "حصد",
+      "arabizi": "hsed",
+      "msa_ar": "حصد",
+      "fr": "récolter / moissonner",
+      "en": "to harvest",
+      "category": "work",
+      "past_ana": "حصدت",
+      "present_ana": "نحصد",
+      "present_nta": "تحصد",
+      "present_hna": "نحصدو",
+      "imperative": "احصد",
+      "negation_present": "ما نحصدش",
+      "example_darja": "الفلاحين بداو يحصدو القمح فالهضاب العليا",
+      "region_variants": [
+        "حصد",
+        "جنى"
+      ]
+    },
+    {
+      "id": "v_132",
+      "verb_ar": "قلى",
+      "arabizi": "qla",
+      "msa_ar": "قلى",
+      "fr": "frire",
+      "en": "to fry",
+      "category": "food",
+      "past_ana": "قليت",
+      "present_ana": "نقلي",
+      "present_nta": "تقلي",
+      "present_hna": "نقليو",
+      "imperative": "اقلي",
+      "negation_present": "ما نقليش",
+      "example_darja": "قليت بطاطا وحوت مقلي للعشاء",
+      "region_variants": [
+        "قلى"
+      ]
+    },
+    {
+      "id": "v_133",
+      "verb_ar": "شوى",
+      "arabizi": "chwa",
+      "msa_ar": "شوى",
+      "fr": "griller",
+      "en": "to grill / roast",
+      "category": "food",
+      "past_ana": "شويت",
+      "present_ana": "نشوي",
+      "present_nta": "تشوي",
+      "present_hna": "نشويو",
+      "imperative": "اشوي",
+      "negation_present": "ما نشويش",
+      "example_darja": "شوينا الفلفل والحميص مع زيت الزيتون",
+      "region_variants": [
+        "شوى"
+      ]
+    },
+    {
+      "id": "v_134",
+      "verb_ar": "غلى",
+      "arabizi": "ghla",
+      "msa_ar": "غلى",
+      "fr": "bouillir",
+      "en": "to boil",
+      "category": "food",
+      "past_ana": "غليت",
+      "present_ana": "نغلي",
+      "present_nta": "تغلي",
+      "present_hna": "نغليو",
+      "imperative": "اغلي",
+      "negation_present": "ما نغليش",
+      "example_darja": "غلي الماء باش نطيبو أتاي بالنعناع",
+      "region_variants": [
+        "غلى",
+        "فيّض"
+      ]
+    },
+    {
+      "id": "v_135",
+      "verb_ar": "عجن",
+      "arabizi": "3jen",
+      "msa_ar": "عجن",
+      "fr": "pétrir",
+      "en": "to knead",
+      "category": "food",
+      "past_ana": "عجنت",
+      "present_ana": "نعجن",
+      "present_nta": "تعجن",
+      "present_hna": "نعجنو",
+      "imperative": "اعجن",
+      "negation_present": "ما نعجنش",
+      "example_darja": "يمّا تعجن المطلوع كل صباح",
+      "region_variants": [
+        "عجن",
+        "دلك"
+      ]
+    },
+    {
+      "id": "v_136",
+      "verb_ar": "خبز",
+      "arabizi": "khbez",
+      "msa_ar": "خبز",
+      "fr": "cuire du pain",
+      "en": "to bake bread",
+      "category": "food",
+      "past_ana": "خبزت",
+      "present_ana": "نخبز",
+      "present_nta": "تخبز",
+      "present_hna": "نخبزو",
+      "imperative": "اخبز",
+      "negation_present": "ما نخبزش",
+      "example_darja": "خبزت الكسرة فالطاجين تاع الطين",
+      "region_variants": [
+        "خبز",
+        "قرّص"
+      ]
+    },
+    {
+      "id": "v_137",
+      "verb_ar": "صفّى",
+      "arabizi": "saffa",
+      "msa_ar": "صفّى / نقّى",
+      "fr": "filtrer / régler",
+      "en": "to filter / settle",
+      "category": "action",
+      "past_ana": "صفّيت",
+      "present_ana": "نصفّي",
+      "present_nta": "تصفّي",
+      "present_hna": "نصفّيو",
+      "imperative": "صفّي",
+      "negation_present": "ما نصفّيش",
+      "example_darja": "صفّي القهوة ولا صفّي حساباتك قبل السفر",
+      "region_variants": [
+        "صفّى"
+      ]
+    },
+    {
+      "id": "v_138",
+      "verb_ar": "عمّر",
+      "arabizi": "3ammer",
+      "msa_ar": "ملأ / عبّأ",
+      "fr": "remplir",
+      "en": "to fill",
+      "category": "action",
+      "past_ana": "عمّرت",
+      "present_ana": "نعمّر",
+      "present_nta": "تعمّر",
+      "present_hna": "نعمّرو",
+      "imperative": "عمّر",
+      "negation_present": "ما نعمّرش",
+      "example_darja": "عمّر الفورميلار أونلاين واطبعو",
+      "region_variants": [
+        "عمّر"
+      ]
+    },
+    {
+      "id": "v_139",
+      "verb_ar": "فرّغ",
+      "arabizi": "farragh",
+      "msa_ar": "أفرغ",
+      "fr": "vider",
+      "en": "to empty",
+      "category": "action",
+      "past_ana": "فرّغت",
+      "present_ana": "نفرّغ",
+      "present_nta": "تفرّغ",
+      "present_hna": "نفرّغو",
+      "imperative": "فرّغ",
+      "negation_present": "ما نفرّغش",
+      "example_darja": "فرّغ الشكارة وحط القضيان فالفريجيدار",
+      "region_variants": [
+        "فرّغ",
+        "خوّى"
+      ]
+    },
+    {
+      "id": "v_140",
+      "verb_ar": "كبّ / سيّح",
+      "arabizi": "kebb / sayyeh",
+      "msa_ar": "سكب / أراق",
+      "fr": "verser / renverser",
+      "en": "to pour / spill",
+      "category": "daily",
+      "past_ana": "كبّيت",
+      "present_ana": "نكبّ",
+      "present_nta": "تكبّ",
+      "present_hna": "نكبّو",
+      "imperative": "كبّ",
+      "negation_present": "ما نكبّش",
+      "example_darja": "كبّلي كاس ماء بارد يعيشك",
+      "region_variants": [
+        "كبّ",
+        "فرّغ",
+        "سيّح (أراق)"
+      ]
+    },
+    {
+      "id": "v_141",
+      "verb_ar": "نشّف",
+      "arabizi": "nechchef",
+      "msa_ar": "جفّف / نشّف",
+      "fr": "sécher / essuyer",
+      "en": "to dry",
+      "category": "daily",
+      "past_ana": "نشّفت",
+      "present_ana": "ننشّف",
+      "present_nta": "تنشّف",
+      "present_hna": "ننشّفو",
+      "imperative": "نشّف",
+      "negation_present": "ما ننشّفش",
+      "example_darja": "نشّف يديك قبل ما تقيس التليفون",
+      "region_variants": [
+        "نشّف"
+      ]
+    },
+    {
+      "id": "v_142",
+      "verb_ar": "بلّل / شمّخ",
+      "arabizi": "ballel / chemmekh",
+      "msa_ar": "بلّل / نقع",
+      "fr": "mouiller / tremper",
+      "en": "to wet / soak",
+      "category": "daily",
+      "past_ana": "شمّخت",
+      "present_ana": "نشمّخ",
+      "present_nta": "تشمّخ",
+      "present_hna": "نشمّخو",
+      "imperative": "شمّخ",
+      "negation_present": "ما نشمّخش",
+      "example_darja": "شمّخت الحمص بالليل باش نطيب بيه غدوة",
+      "region_variants": [
+        "شمّخ",
+        "رنّخ",
+        "بلّل"
+      ]
+    },
+    {
+      "id": "v_143",
+      "verb_ar": "سخّن",
+      "arabizi": "sakhkhen",
+      "msa_ar": "سخّن / أحمى",
+      "fr": "chauffer",
+      "en": "to heat up",
+      "category": "food",
+      "past_ana": "سخّنت",
+      "present_ana": "نسخّن",
+      "present_nta": "تسخّن",
+      "present_hna": "نسخّنو",
+      "imperative": "سخّن",
+      "negation_present": "ما نسخّنش",
+      "example_darja": "سخّن الماكلة قبل ما تاكل",
+      "region_variants": [
+        "سخّن",
+        "حمّى"
+      ]
+    },
+    {
+      "id": "v_144",
+      "verb_ar": "برّد",
+      "arabizi": "barred",
+      "msa_ar": "برّد",
+      "fr": "refroidir",
+      "en": "to cool down",
+      "category": "daily",
+      "past_ana": "برّدت",
+      "present_ana": "نبرّد",
+      "present_nta": "تبرّد",
+      "present_hna": "نبرّدو",
+      "imperative": "برّد",
+      "negation_present": "ما نبرّدش",
+      "example_darja": "برّد أعصابك وكلشي يتحلّ بالعقل",
+      "region_variants": [
+        "برّد"
+      ]
+    },
+    {
+      "id": "v_145",
+      "verb_ar": "طوى / طبّق",
+      "arabizi": "twa / tabbaq",
+      "msa_ar": "طوى",
+      "fr": "plier",
+      "en": "to fold",
+      "category": "daily",
+      "past_ana": "طبّقت",
+      "present_ana": "نطبّق",
+      "present_nta": "تطبّق",
+      "present_hna": "نطبّقو",
+      "imperative": "طبّق",
+      "negation_present": "ما نطبّقش",
+      "example_darja": "طبّق القش وحطّو فالخزانة",
+      "region_variants": [
+        "طبّق",
+        "طوى"
+      ]
+    },
+    {
+      "id": "v_146",
+      "verb_ar": "حدّد",
+      "arabizi": "hadded",
+      "msa_ar": "كوى الملابس / حدّد",
+      "fr": "repasser / définir",
+      "en": "to iron / specify",
+      "category": "daily",
+      "past_ana": "حدّدت",
+      "present_ana": "نحدّد",
+      "present_nta": "تحدّد",
+      "present_hna": "نحدّدو",
+      "imperative": "حدّد",
+      "negation_present": "ما نحدّدش",
+      "example_darja": "حدّدت القمجة تاعي للمقابلة تاع الخدمة",
+      "region_variants": [
+        "حدّد"
+      ]
+    },
+    {
+      "id": "v_147",
+      "verb_ar": "صوّر",
+      "arabizi": "sawwer",
+      "msa_ar": "صوّر",
+      "fr": "photographier / filmer",
+      "en": "to photograph / film",
+      "category": "tech",
+      "past_ana": "صوّرت",
+      "present_ana": "نصوّر",
+      "present_nta": "تصوّر",
+      "present_hna": "نصوّرو",
+      "imperative": "صوّر",
+      "negation_present": "ما نصوّرش",
+      "example_darja": "صوّر الوصل وابعثولي فالواتساب",
+      "region_variants": [
+        "صوّر"
+      ]
+    },
+    {
+      "id": "v_148",
+      "verb_ar": "سجّل",
+      "arabizi": "sajjel",
+      "msa_ar": "سجّل",
+      "fr": "inscrire / enregistrer",
+      "en": "to register / record",
+      "category": "tech",
+      "past_ana": "سجّلت",
+      "present_ana": "نسجّل",
+      "present_nta": "تسجّل",
+      "present_hna": "نسجّلو",
+      "imperative": "سجّل",
+      "negation_present": "ما نسجّلش",
+      "example_darja": "سجّلت أونلاين في منصة المنحة والجامعة",
+      "region_variants": [
+        "سجّل"
+      ]
+    },
+    {
+      "id": "v_149",
+      "verb_ar": "تيليشارجى",
+      "arabizi": "telecharga",
+      "msa_ar": "حمّل من الإنترنت",
+      "fr": "télécharger",
+      "en": "to download",
+      "category": "tech",
+      "past_ana": "تيليشارجيت",
+      "present_ana": "نتيليشارجي",
+      "present_nta": "تتيليشارجي",
+      "present_hna": "نتيليشارجيو",
+      "imperative": "تيليشارجي",
+      "negation_present": "ما نتيليشارجيش",
+      "example_darja": "تيليشارجي تطبيق بريدي موب من بلاي ستور",
+      "region_variants": [
+        "تيليشارجى",
+        "حمّل"
+      ]
+    },
+    {
+      "id": "v_150",
+      "verb_ar": "سكانى",
+      "arabizi": "scana",
+      "msa_ar": "مسح ضوئياً",
+      "fr": "scanner",
+      "en": "to scan",
+      "category": "tech",
+      "past_ana": "سكانيت",
+      "present_ana": "نسكاني",
+      "present_nta": "تسكاني",
+      "present_hna": "نسكانيو",
+      "imperative": "سكاني",
+      "negation_present": "ما نسكانيش",
+      "example_darja": "سكاني الديبلوم PDF وابعثو فالإيميل",
+      "region_variants": [
+        "سكانى"
+      ]
+    },
+    {
+      "id": "v_151",
+      "verb_ar": "كوماوندى",
+      "arabizi": "commanda",
+      "msa_ar": "طلب منتجاً",
+      "fr": "commander",
+      "en": "to order",
+      "category": "commerce",
+      "past_ana": "كوماونديت",
+      "present_ana": "نكوماوندي",
+      "present_nta": "تكوماوندي",
+      "present_hna": "نكوماونديو",
+      "imperative": "كوماوندي",
+      "negation_present": "ما نكوماونديش",
+      "example_darja": "كوماونديت تليفون أونلاين والتوصيل لـ 69 ولاية",
+      "region_variants": [
+        "كوماوندى",
+        "طلب"
+      ]
+    },
+    {
+      "id": "v_152",
+      "verb_ar": "ليفرى",
+      "arabizi": "livra",
+      "msa_ar": "أوصل / سلّم الطلب",
+      "fr": "livrer",
+      "en": "to deliver",
+      "category": "commerce",
+      "past_ana": "ليفريت",
+      "present_ana": "نليفري",
+      "present_nta": "تليفري",
+      "present_hna": "نليفريو",
+      "imperative": "ليفري",
+      "negation_present": "ما نليفريش",
+      "example_darja": "الشركة تليفري حتى لباب الدار ولا ستوب ديسك",
+      "region_variants": [
+        "ليفرى",
+        "وصّل"
+      ]
+    },
+    {
+      "id": "v_153",
+      "verb_ar": "أنولى",
+      "arabizi": "annula",
+      "msa_ar": "ألغى",
+      "fr": "annuler",
+      "en": "to cancel",
+      "category": "commerce",
+      "past_ana": "أنوليت",
+      "present_ana": "نأنولي",
+      "present_nta": "تأنولي",
+      "present_hna": "نأنوليو",
+      "imperative": "أنولي",
+      "negation_present": "ما نأنوليش",
+      "example_darja": "أنوليت الرونديفو وأجّلتو للأسبوع الجاي",
+      "region_variants": [
+        "أنولى",
+        "لغى"
+      ]
+    },
+    {
+      "id": "v_154",
+      "verb_ar": "كونفيرمى",
+      "arabizi": "confirma",
+      "msa_ar": "أكّد",
+      "fr": "confirmer",
+      "en": "to confirm",
+      "category": "commerce",
+      "past_ana": "كونفيرميت",
+      "present_ana": "نكونفيرمي",
+      "present_nta": "تكونفيرمي",
+      "present_hna": "نكونفيرميو",
+      "imperative": "كونفيرمي",
+      "negation_present": "ما نكونفيرميش",
+      "example_darja": "عيّطولي باش نكونفيرمي لاكوماوند",
+      "region_variants": [
+        "كونفيرمى",
+        "أكّد"
+      ]
+    },
+    {
+      "id": "v_155",
+      "verb_ar": "ريغل / سقّم",
+      "arabizi": "regla / saqqem",
+      "msa_ar": "سوّى / نظّم / ضبط",
+      "fr": "régler / ajuster",
+      "en": "to settle / adjust",
+      "category": "work",
+      "past_ana": "ريغلت",
+      "present_ana": "نريغل",
+      "present_nta": "تريغل",
+      "present_hna": "نريغلو",
+      "imperative": "ريغل",
+      "negation_present": "ما نريغلش",
+      "example_darja": "ريغلت كامل الدوسي تاعي اليوم فالإدارة",
+      "region_variants": [
+        "ريغل",
+        "سقّم",
+        "سوّى"
+      ]
+    },
+    {
+      "id": "v_156",
+      "verb_ar": "زرب",
+      "arabizi": "zreb",
+      "msa_ar": "أسرع / تعجّل",
+      "fr": "se dépêcher",
+      "en": "to hurry",
+      "category": "movement",
+      "past_ana": "زربت",
+      "present_ana": "نزرب",
+      "present_nta": "تزرب",
+      "present_hna": "نزربو",
+      "imperative": "ازرب",
+      "negation_present": "ما نزربش",
+      "example_darja": "ازرب شوية قبل ما يفوتنا التران",
+      "region_variants": [
+        "زرب",
+        "خفّ"
+      ]
+    },
+    {
+      "id": "v_157",
+      "verb_ar": "عطّل",
+      "arabizi": "3attel",
+      "msa_ar": "أخّر / عطّل",
+      "fr": "retarder",
+      "en": "to delay",
+      "category": "time",
+      "past_ana": "عطّلت",
+      "present_ana": "نعطّل",
+      "present_nta": "تعطّل",
+      "present_hna": "نعطّلو",
+      "imperative": "عطّل",
+      "negation_present": "ما نعطّلش",
+      "example_darja": "ما تعطلش الخدمة عندك بزاف مواعيد",
+      "region_variants": [
+        "عطّل",
+        "أخّر"
+      ]
+    },
+    {
+      "id": "v_158",
+      "verb_ar": "خلّط",
+      "arabizi": "khallet",
+      "msa_ar": "خلط / مزج",
+      "fr": "mélanger",
+      "en": "to mix",
+      "category": "action",
+      "past_ana": "خلّطت",
+      "present_ana": "نخلّط",
+      "present_nta": "تخلّط",
+      "present_hna": "نخلّطو",
+      "imperative": "خلّط",
+      "negation_present": "ما نخلّطش",
+      "example_darja": "خلّط السميد مع الزيت مليح للمقروط",
+      "region_variants": [
+        "خلّط"
+      ]
+    },
+    {
+      "id": "v_159",
+      "verb_ar": "ستّف / رتّب",
+      "arabizi": "sattef / ratteb",
+      "msa_ar": "رتّب / صفّف",
+      "fr": "ranger / organiser",
+      "en": "to arrange / tidy",
+      "category": "daily",
+      "past_ana": "ستّفت",
+      "present_ana": "نستّف",
+      "present_nta": "تستّف",
+      "present_hna": "نستّفو",
+      "imperative": "ستّف",
+      "negation_present": "ما نستّفش",
+      "example_darja": "ستّفت كامل الملفات والكتب فالمكتبة",
+      "region_variants": [
+        "ستّف",
+        "رتّب",
+        "نظّم"
+      ]
+    },
+    {
+      "id": "v_160",
+      "verb_ar": "قلّب / حوّس",
+      "arabizi": "qalleb / hawwes",
+      "msa_ar": "بحث / فتّش",
+      "fr": "chercher / vérifier",
+      "en": "to search / inspect",
+      "category": "action",
+      "past_ana": "قلّبت",
+      "present_ana": "نقلّب",
+      "present_nta": "تقلّب",
+      "present_hna": "نقلّبو",
+      "imperative": "قلّب",
+      "negation_present": "ما نقلّبش",
+      "example_darja": "قلّبت كامل الجيوب وما لقيتش المفتاح",
+      "region_variants": [
+        "قلّب",
+        "حوّس على",
+        "لوج (جنوب)"
+      ]
+    },
+    {
+      "id": "v_161",
+      "verb_ar": "تأكّد / فيريفا",
+      "arabizi": "takked / verifa",
+      "msa_ar": "تحقق / تأكّد",
+      "fr": "vérifier / s'assurer",
+      "en": "to verify / make sure",
+      "category": "cognition",
+      "past_ana": "فيريفيت",
+      "present_ana": "نفيريفي",
+      "present_nta": "تفيريفي",
+      "present_hna": "نفيريفيو",
+      "imperative": "فيريفي",
+      "negation_present": "ما نفيريفيش",
+      "example_darja": "فيريفي الرصيد تاعك في بريدي موب قبل ما تخرج",
+      "region_variants": [
+        "تأكّد",
+        "فيريفى"
+      ]
+    },
+    {
+      "id": "v_162",
+      "verb_ar": "شكّ",
+      "arabizi": "chekk",
+      "msa_ar": "شكّ / ارتاب",
+      "fr": "douter / soupçonner",
+      "en": "to doubt / suspect",
+      "category": "cognition",
+      "past_ana": "شكّيت",
+      "present_ana": "نشكّ",
+      "present_nta": "تشكّ",
+      "present_hna": "نشكّو",
+      "imperative": "شكّ",
+      "negation_present": "ما نشكّش",
+      "example_darja": "ما نشكّش في قدراتك راك قدّها وقدود",
+      "region_variants": [
+        "شكّ"
+      ]
+    },
+    {
+      "id": "v_163",
+      "verb_ar": "وعد",
+      "arabizi": "w3ed",
+      "msa_ar": "وعد",
+      "fr": "promettre",
+      "en": "to promise",
+      "category": "communication",
+      "past_ana": "وعدت",
+      "present_ana": "نوعد",
+      "present_nta": "توعد",
+      "present_hna": "نوعدو",
+      "imperative": "اوعد",
+      "negation_present": "ما نوعدش",
+      "example_darja": "وعدتك نكمل المشروع اليوم وهاهو واجد",
+      "region_variants": [
+        "وعد"
+      ]
+    },
+    {
+      "id": "v_164",
+      "verb_ar": "حلف",
+      "arabizi": "hlef",
+      "msa_ar": "حلف / أقسم",
+      "fr": "jurer",
+      "en": "to swear",
+      "category": "communication",
+      "past_ana": "حلفت",
+      "present_ana": "نحلف",
+      "present_nta": "تحلف",
+      "present_hna": "نحلفو",
+      "imperative": "احلف",
+      "negation_present": "ما نحلفش",
+      "example_darja": "ما تحلفش بزاف راني مصدّقك",
+      "region_variants": [
+        "حلف"
+      ]
+    },
+    {
+      "id": "v_165",
+      "verb_ar": "سامح",
+      "arabizi": "sameh",
+      "msa_ar": "سامح / عفا",
+      "fr": "pardonner",
+      "en": "to forgive",
+      "category": "social",
+      "past_ana": "سامحت",
+      "present_ana": "نسامح",
+      "present_nta": "تسامح",
+      "present_hna": "نسامحو",
+      "imperative": "سامح",
+      "negation_present": "ما نسامحش",
+      "example_darja": "سامحني خويا ما شفتش الميساج تاعك",
+      "region_variants": [
+        "سامح",
+        "اسمحلي"
+      ]
+    },
+    {
+      "id": "v_166",
+      "verb_ar": "بارك",
+      "arabizi": "barek",
+      "msa_ar": "هنّأ / بارك",
+      "fr": "féliciter",
+      "en": "to congratulate",
+      "category": "social",
+      "past_ana": "باركت",
+      "present_ana": "نبارك",
+      "present_nta": "تبارك",
+      "present_hna": "نباركو",
+      "imperative": "بارك",
+      "negation_present": "ما نباركش",
+      "example_darja": "رحنا نباركولهم على النجاح فالباك",
+      "region_variants": [
+        "بارك",
+        "هنّى"
+      ]
+    },
+    {
+      "id": "v_167",
+      "verb_ar": "دعى",
+      "arabizi": "d3a",
+      "msa_ar": "دعا (لله)",
+      "fr": "prier / invoquer",
+      "en": "to pray for",
+      "category": "social",
+      "past_ana": "دعيت",
+      "present_ana": "ندعي",
+      "present_nta": "تدعي",
+      "present_hna": "ندعيو",
+      "imperative": "ادعي",
+      "negation_present": "ما ندعيش",
+      "example_darja": "ادعيلنا بالخير والتوفيق يا يمّا",
+      "region_variants": [
+        "دعى"
+      ]
+    },
+    {
+      "id": "v_168",
+      "verb_ar": "صلّى",
+      "arabizi": "salla",
+      "msa_ar": "صلّى",
+      "fr": "prier (salat)",
+      "en": "to pray",
+      "category": "daily",
+      "past_ana": "صلّيت",
+      "present_ana": "نصلّي",
+      "present_nta": "تصلّي",
+      "present_hna": "نصلّيو",
+      "imperative": "صلّي",
+      "negation_present": "ما نصلّيش",
+      "example_darja": "نروحو نصلّيو الجمعة فالجامع",
+      "region_variants": [
+        "صلّى"
+      ]
+    },
+    {
+      "id": "v_169",
+      "verb_ar": "صام",
+      "arabizi": "sam",
+      "msa_ar": "صام",
+      "fr": "jeûner",
+      "en": "to fast",
+      "category": "daily",
+      "past_ana": "صمت",
+      "present_ana": "نصوم",
+      "present_nta": "تصوم",
+      "present_hna": "نصومو",
+      "imperative": "صوم",
+      "negation_present": "ما نصومش",
+      "example_darja": "صحا صيامكم وتصوموه بالصحة والهناء",
+      "region_variants": [
+        "صام"
+      ]
+    },
+    {
+      "id": "v_170",
+      "verb_ar": "احترم / قدر",
+      "arabizi": "htarem / qadder",
+      "msa_ar": "احترم / قدّر",
+      "fr": "respecter",
+      "en": "to respect",
+      "category": "social",
+      "past_ana": "احترمت",
+      "present_ana": "نحترم",
+      "present_nta": "تحترم",
+      "present_hna": "نحترمو",
+      "imperative": "احترم",
+      "negation_present": "ما نحترمش",
+      "example_darja": "الجزائري يحترم الضيف ويكرمو",
+      "region_variants": [
+        "احترم",
+        "قدّر"
+      ]
+    },
+    {
+      "id": "v_171",
+      "verb_ar": "ضيّف",
+      "arabizi": "dayyef",
+      "msa_ar": "أكرم الضيف / استضاف",
+      "fr": "accueillir / recevoir",
+      "en": "to host",
+      "category": "social",
+      "past_ana": "ضيّفت",
+      "present_ana": "نضيّف",
+      "present_nta": "تضيّف",
+      "present_hna": "نضيّفو",
+      "imperative": "ضيّف",
+      "negation_present": "ما نضيّفش",
+      "example_darja": "ضيّفناهم بالكسكس واللبن والتمر",
+      "region_variants": [
+        "ضيّف",
+        "عرّض (دعا للوليمة)"
+      ]
+    },
+    {
+      "id": "v_172",
+      "verb_ar": "عرض",
+      "arabizi": "3rad",
+      "msa_ar": "دعا (لعرس/عشاء)",
+      "fr": "inviter",
+      "en": "to invite",
+      "category": "social",
+      "past_ana": "عرضت",
+      "present_ana": "نعرض",
+      "present_nta": "تعرض",
+      "present_hna": "نعرضو",
+      "imperative": "اعرض",
+      "negation_present": "ما نعرضش",
+      "example_darja": "عرضت كامل صحابي لعرسي السمانة الجاية",
+      "region_variants": [
+        "عرض"
+      ]
+    },
+    {
+      "id": "v_173",
+      "verb_ar": "غرق",
+      "arabizi": "ghreq",
+      "msa_ar": "غرق",
+      "fr": "se noyer / couler",
+      "en": "to drown / sink",
+      "category": "action",
+      "past_ana": "غرقت",
+      "present_ana": "نغرق",
+      "present_nta": "تغرق",
+      "present_hna": "نغرقو",
+      "imperative": "اغرق",
+      "negation_present": "ما نغرقش",
+      "example_darja": "ما تعومش بعيد باش ما تغرقش",
+      "region_variants": [
+        "غرق"
+      ]
+    },
+    {
+      "id": "v_174",
+      "verb_ar": "عام",
+      "arabizi": "3am",
+      "msa_ar": "سبح",
+      "fr": "nager",
+      "en": "to swim",
+      "category": "movement",
+      "past_ana": "عمت",
+      "present_ana": "نعوم",
+      "present_nta": "تعوم",
+      "present_hna": "نعومو",
+      "imperative": "عوم",
+      "negation_present": "ما نعومش",
+      "example_darja": "فالصيف نروحو لبجاية وجيجل نعومو فالبحر",
+      "region_variants": [
+        "عام"
+      ]
+    },
+    {
+      "id": "v_175",
+      "verb_ar": "ركب",
+      "arabizi": "rkeb",
+      "msa_ar": "ركب / ثبّت",
+      "fr": "monter / installer",
+      "en": "to ride / mount",
+      "category": "movement",
+      "past_ana": "ركبت",
+      "present_ana": "نركب",
+      "present_nta": "تركب",
+      "present_hna": "نركبو",
+      "imperative": "اركب",
+      "negation_present": "ما نركبش",
+      "example_darja": "ركبت فالترامواي من الحراش لساحة الشهداء",
+      "region_variants": [
+        "ركب"
+      ]
+    },
+    {
+      "id": "v_176",
+      "verb_ar": "نزل / حطّ",
+      "arabizi": "nzel / hatt",
+      "msa_ar": "نزل / حطّ",
+      "fr": "descendre",
+      "en": "to get off / descend",
+      "category": "movement",
+      "past_ana": "نزلت",
+      "present_ana": "ننزل",
+      "present_nta": "تنزل",
+      "present_hna": "ننزلو",
+      "imperative": "انزل",
+      "negation_present": "ما ننزلش",
+      "example_darja": "ننزل فالمحطة الجاية قدام الجامعة",
+      "region_variants": [
+        "نزل",
+        "هبط"
+      ]
+    },
+    {
+      "id": "v_177",
+      "verb_ar": "تنيرفا / تغشّش",
+      "arabizi": "tnerva / tghachchech",
+      "msa_ar": "غضب / توتّر",
+      "fr": "s'énerver",
+      "en": "to get angry / stressed",
+      "category": "emotion",
+      "past_ana": "تنيرفيت",
+      "present_ana": "نتنيرفا",
+      "present_nta": "تتنيرفا",
+      "present_hna": "نتنيرفاو",
+      "imperative": "تنيرفا",
+      "negation_present": "ما نتنيرفاش",
+      "example_darja": "ما تتنيرفاش فالطريق السياقة تحب الصبر",
+      "region_variants": [
+        "تنيرفا",
+        "تغشّش",
+        "تقلّق"
+      ]
+    },
+    {
+      "id": "v_178",
+      "verb_ar": "فكّر / خمّم",
+      "arabizi": "fakker / khammem",
+      "msa_ar": "فكّر / تذكّر",
+      "fr": "rappeler / réfléchir",
+      "en": "to remind / think",
+      "category": "cognition",
+      "past_ana": "فكّرت",
+      "present_ana": "نفكّر",
+      "present_nta": "تفكّر",
+      "present_hna": "نفكّرو",
+      "imperative": "فكّر",
+      "negation_present": "ما نفكّرش",
+      "example_darja": "فكّرني غدوة ندي معايا شهادة الإقامة",
+      "region_variants": [
+        "فكّر",
+        "شفّى"
+      ]
+    },
+    {
+      "id": "v_179",
+      "verb_ar": "ترجم",
+      "arabizi": "tarjem",
+      "msa_ar": "ترجم",
+      "fr": "traduire",
+      "en": "to translate",
+      "category": "communication",
+      "past_ana": "ترجمت",
+      "present_ana": "نترجم",
+      "present_nta": "تترجم",
+      "present_hna": "نترجمو",
+      "imperative": "ترجم",
+      "negation_present": "ما نترجمش",
+      "example_darja": "ترجمت الوثائق عند مترجم محلف",
+      "region_variants": [
+        "ترجم"
+      ]
+    },
+    {
+      "id": "v_180",
+      "verb_ar": "دافع",
+      "arabizi": "dafe3",
+      "msa_ar": "دافع",
+      "fr": "défendre",
+      "en": "to defend",
+      "category": "social",
+      "past_ana": "دافعت",
+      "present_ana": "ندافع",
+      "present_nta": "تدافع",
+      "present_hna": "ندافعو",
+      "imperative": "دافع",
+      "negation_present": "ما ندافعش",
+      "example_darja": "لازم تدافع على حقك بالقانون",
+      "region_variants": [
+        "دافع"
+      ]
     }
   ]
 }

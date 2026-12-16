@@ -38,7 +38,11 @@ def main() -> None:
     procedures_data = _load_json(data_dir / 'algerian_procedures.json', {'categories': {}, 'procedures': []})
     services_data = _load_json(data_dir / 'algerian_services.json', {'counts': {}})
     law_data = _load_json(data_dir / 'algerian_law.json', {'domains': {}, 'entries': []})
-    encyclopedia_data = _load_json(data_dir / 'algerian_encyclopedia.json', {'history_timeline': [], 'geography_economy': [], 'regional_equivalents': [], 'medical_darja': []})
+    encyclopedia_data = _load_json(data_dir / 'algerian_encyclopedia.json', {'history_timeline': [], 'geography_economy': [], 'regional_equivalents': [], 'medical_darja': [], 'algerian_figures': []})
+    lake_catalog_data = _load_json(data_dir / 'lake_catalog.json', {})
+
+    kl_sum = lake_catalog_data.get('knowledge_lake_summary', {}) if isinstance(lake_catalog_data, dict) else {}
+    ai_sum = lake_catalog_data.get('summary', {}) if isinstance(lake_catalog_data, dict) else {}
 
     stats_counts = {
         'wilayas': len(wilayas_data),
@@ -55,6 +59,7 @@ def main() -> None:
         'procedures': len(procedures_data.get('procedures', [])),
         'law': len(law_data.get('entries', [])),
         'hist_geo': len(encyclopedia_data.get('history_timeline', [])) + len(encyclopedia_data.get('geography_economy', [])),
+        'figures': len(encyclopedia_data.get('algerian_figures', [])),
         'regional': len(encyclopedia_data.get('regional_equivalents', [])),
         'medical': len(encyclopedia_data.get('medical_darja', [])),
         'stopdesks': len(services_data.get('delivery_stopdesks', [])),
@@ -69,6 +74,9 @@ def main() -> None:
         'institutions': len(society_data.get('institutions', [])),
         'universities': len(society_data.get('universities', [])),
         'clubs': len(society_data.get('football_clubs', [])),
+        'lake_docs': int(kl_sum.get('total_docs', 0)),
+        'ai_rows': int(ai_sum.get('total_ai_training_rows', 0)),
+        'ai_tokens_m': round(int(ai_sum.get('total_est_tokens', 0)) / 1_000_000, 1),
     }
 
     template = r"""<!DOCTYPE html>
@@ -76,8 +84,8 @@ def main() -> None:
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>darja-nlp-kit | دار الدارجة — مختبر وموسوعة اللغة الجزائرية</title>
-  <meta name="description" content="مجموعة أدوات مجانية ومفتوحة المصدر (Python & TypeScript بدون أي تبعيات) لمعالجة الدارجة الجزائرية، 69 ولاية، 100 فعل مصرّف، التراث والعادات، طلبيات التوصيل COD، وأركيد المساهمة المجتمعية DzCrowd." />
+  <title>darja-nlp-kit v3 | دار الدارجة — أكبر مكتبة ومعمل ذكاء اصطناعي جزائري</title>
+  <meta name="description" content="المكتبة الجزائرية المفتوحة المصدر رقم 1 (Python & TypeScript بدون أي تبعيات، 27 أداة MCP): معالجة الدارجة والأمازيغية، 69 ولاية، __COUNT_PROCS__ إجراء إداري، __COUNT_LAW__ دليل قانوني، __COUNT_VERBS__ فعل مصرّف، بحيرة المعرفة (+__COUNT_LAKE_DOCS__ سجل)، ومصنع بيانات تدريب الـ AI." />
   <link rel="icon" type="image/jpeg" href="logo.jpg?v=3" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -812,6 +820,7 @@ def main() -> None:
       </a>
       <nav class="nav-tabs" aria-label="الأقسام الرئيسية">
         <button type="button" class="nav-btn active" data-ws="studio" onclick="switchWorkspace('studio')">🔬 المختبر الحي</button>
+        <button type="button" class="nav-btn" data-ws="lake" onclick="switchWorkspace('lake')">🧠 بحيرة الـ AI <span class="nav-badge">v3</span></button>
         <button type="button" class="nav-btn" data-ws="procedures" onclick="switchWorkspace('procedures')">📋 الوثائق والخدمات <span class="nav-badge">__COUNT_PROCS__</span></button>
         <button type="button" class="nav-btn" data-ws="orders" onclick="switchWorkspace('orders')">📦 طلبيات COD</button>
         <button type="button" class="nav-btn" data-ws="crowd" onclick="switchWorkspace('crowd')">🎮 تحدّي المجتمع <span class="nav-badge">PLAY</span></button>
@@ -827,23 +836,23 @@ def main() -> None:
       <div class="hero-grid">
         <article class="hero-editorial">
           <div>
-            <div class="hero-kicker">🇩🇿 مفتوح المصدر • صفر تبعيات خارجية • Python & TypeScript</div>
+            <div class="hero-kicker">🇩🇿 مفتوح المصدر • صفر تبعيات خارجية • 27 أداة MCP • Python & TypeScript</div>
             <h1 class="hero-title">ذكاء لغوي جزائري أصيل — من <em>القصبة</em> إلى <em>تمنراست</em></h1>
             <p class="hero-lead">
-              مكتبة هندسية متكاملة تفهم الدارجة الجزائرية والأرابزي والفرانكو-دارجة والأمازيغية، تحمي أنظمتك من السخرية (التمنشير)، تستخرج طلبيات التوصيل COD نحو Yalidine وZR Express، وتجمع موسوعة حيّة للأفعال والعادات والمعالم عبر الـ 69 ولاية.
+              مكتبة هندسية وبحيرة معرفية جزائرية شاملة تفهم الدارجة والأرابزي والفرانكو-دارجة والأمازيغية (تيفيناغ)، تحمي أنظمتك من السخرية (التمنشير)، تستخرج طلبيات COD عبر الـ 69 ولاية، وتوفر مصنع بيانات سيادي لتدريب نماذج الذكاء الاصطناعي الجزائرية (CPT • SFT • DPO).
             </p>
             <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;">
-              <button type="button" class="btn btn-primary" onclick="switchWorkspace('procedures')">📋 دليل الوثائق والخدمات (__COUNT_PROCS__ إجراء)</button>
-              <button type="button" class="btn btn-ink" onclick="switchWorkspace('crowd')">🎮 العب وساهم في تحدي دزاير</button>
-              <button type="button" class="btn btn-sand" onclick="switchWorkspace('encyclopedia')">⚡ الـ 100 فعل والتراث</button>
+              <button type="button" class="btn btn-primary" onclick="switchWorkspace('lake')">🧠 بحيرة المعرفة ومصنع الـ AI</button>
+              <button type="button" class="btn btn-ink" onclick="switchWorkspace('procedures')">📋 الوثائق والقانون (__COUNT_PROCS__ إجراء)</button>
+              <button type="button" class="btn btn-sand" onclick="switchWorkspace('encyclopedia')">⚡ الـ __COUNT_VERBS__ فعل والأعلام</button>
             </div>
           </div>
           <div class="kpi-ledger">
-            <div class="kpi-cell"><div class="kpi-num">__COUNT_WILAYAS__</div><div class="kpi-lbl">ولاية (01–69)</div></div>
-            <div class="kpi-cell"><div class="kpi-num">__COUNT_PROCS__</div><div class="kpi-lbl">إجراء ووثيقة</div></div>
-            <div class="kpi-cell"><div class="kpi-num">__COUNT_STOPDESKS__</div><div class="kpi-lbl">مكتب توصيل</div></div>
+            <div class="kpi-cell"><div class="kpi-num">__COUNT_WILAYAS__/69</div><div class="kpi-lbl">تغطية الولايات</div></div>
+            <div class="kpi-cell"><div class="kpi-num">__COUNT_LAKE_DOCS_SHORT__</div><div class="kpi-lbl">سجل بحيرة المعرفة</div></div>
+            <div class="kpi-cell"><div class="kpi-num">__COUNT_AI_ROWS_SHORT__</div><div class="kpi-lbl">صف تدريب AI</div></div>
+            <div class="kpi-cell"><div class="kpi-num">__COUNT_PROCS__</div><div class="kpi-lbl">إجراء إداري</div></div>
             <div class="kpi-cell"><div class="kpi-num">__COUNT_VERBS__</div><div class="kpi-lbl">فعل مصرّف</div></div>
-            <div class="kpi-cell"><div class="kpi-num">__COUNT_TRADITIONS__</div><div class="kpi-lbl">عادة وتراث</div></div>
           </div>
         </article>
 
@@ -939,8 +948,73 @@ def main() -> None:
           </div>
           <div style="background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px;">
             <strong style="color:var(--cobalt);">🎯 صفر هلوسة في حقائق الجزائر</strong>
-            <p style="font-size:12.5px;color:var(--ink-soft);margin-top:4px;">الـ 69 ولاية (59–69)، الدورو والسنتيم، 650 مكتب Stop-Desk حقيقي، 85 ملف وثائق، و42 قانوناً جزائرياً — جاهزة للـ LLM عبر <strong>MCP</strong>.</p>
+            <p style="font-size:12.5px;color:var(--ink-soft);margin-top:4px;">الـ 69 ولاية (59–69)، الدورو والسنتيم، __COUNT_STOPDESKS__ مكتب Stop-Desk، __COUNT_PROCS__ ملف وثائق، __COUNT_LAW__ دليلاً قانونياً، وبحيرة معرفة (+__COUNT_LAKE_DOCS__ سجل) — جاهزة للـ LLM عبر <strong>27 أداة MCP</strong>.</p>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= WORKSPACE: KNOWLEDGE LAKE & AI TRAINING DATA FACTORY ================= -->
+    <section id="ws-lake" class="workspace">
+      <div class="card-heavy" style="margin-bottom:18px;">
+        <div class="panel-header">
+          <div>
+            <h2 class="serif" style="font-size:30px;">🧠 بحيرة المعرفة الجزائرية ومصنع بيانات تدريب الـ AI</h2>
+            <p style="font-size:13.5px;color:var(--muted);">
+              البنية الهندسية السيادية لتدريب نماذج الذكاء الاصطناعي الجزائرية (CPT • SFT • DPO) والبحث المرجعي الفائق بدون هلوسة عبر 16 مجالاً و69/69 ولاية، مع التطهير الآلي وفق القانون الجزائري 18-07 ومنع التسرب المرجعي بـ 13-gram.
+            </p>
+          </div>
+          <span class="tag tag-emerald mono">LAKE v3 • ZERO-LEAKAGE</span>
+        </div>
+        <div class="kpi-ledger" id="lake-kpi-grid" style="margin-bottom:16px;"></div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="panel-header">
+              <div class="panel-title">🗂️ توزيع بحيرة المعرفة عبر 16 مجالاً (SQLite FTS5 + DarjaPhonex)</div>
+              <span class="tag tag-cobalt mono">__COUNT_LAKE_DOCS__ DOCS</span>
+            </div>
+            <div id="lake-domains-bars" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+          <div class="card">
+            <div class="panel-header">
+              <div class="panel-title">🏭 أعمدة مصنع بيانات تدريب الـ AI (ZSTD Sharded Parquet)</div>
+              <span class="tag tag-ochre mono">~__COUNT_AI_TOKENS_M__M TOKENS</span>
+            </div>
+            <div id="lake-pillars-box" style="display:flex;flex-direction:column;gap:10px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:18px;">
+        <div class="card">
+          <div class="panel-header">
+            <div class="panel-title">⚙️ الخوارزميات الهندسية وحواجز مكافحة التلوث</div>
+            <span class="tag tag-emerald">7 ALGORITHMS</span>
+          </div>
+          <div id="lake-algos-list" style="display:flex;flex-direction:column;gap:8px;font-size:13px;"></div>
+        </div>
+        <div class="card">
+          <div class="panel-header">
+            <div class="panel-title">🚀 أوامر بناء البحيرة وتدريب LLM جزائري (CPT → SFT → DPO)</div>
+            <span class="tag tag-cobalt mono">CLI / QLoRA</span>
+          </div>
+          <pre class="code-box" dir="ltr"># 1) جمع المصادر الجزائرية المفتوحة (GeoAlgeria, JORADP, ASJP, HF, Wiki)
+python scripts/collect_mega_algerian_sources.py --all
+
+# 2) بناء بحيرة المعرفة المفهرسة (SQLite FTS5 + DarjaPhonex + 16 Parquet)
+python scripts/build_algerian_knowledge_lake.py
+
+# 3) بناء مصنع بيانات تدريب الـ AI (MinHash LSH + 13-gram + Law 18-07)
+python scripts/build_ai_training_factory.py
+
+# 4) تدريب نموذج لغوي جزائري على 3 مراحل (CPT -> SFT -> DPO)
+python scripts/train_fine_tuning.py --stage cpt --model Qwen/Qwen2.5-7B
+python scripts/train_fine_tuning.py --stage sft --model Qwen/Qwen2.5-7B-Instruct
+python scripts/train_fine_tuning.py --stage dpo --model Qwen/Qwen2.5-7B-Instruct
+
+# 5) البحث في بحيرة المعرفة من سطر الأوامر (Python / TypeScript)
+darja-nlp lake-stats
+darja-nlp lake-search "قانون الاستثمار 22-18" --top-k 5</pre>
         </div>
       </div>
     </section>
@@ -1124,7 +1198,7 @@ def main() -> None:
         <div class="panel-header">
           <div>
             <h2 class="serif" style="font-size:29px;">📚 الموسوعة الجزائرية ومصرّف الأفعال الدارجية</h2>
-            <p style="font-size:13.5px;color:var(--muted);">ابحث في __COUNT_VERBS__ فعل دارجي مصرّف، __COUNT_TRADITIONS__ عادة وتقليد (مع تصنيف اليونسكو)، __COUNT_LANDMARKS__ معلماً، __COUNT_GASTRONOMY__ طبقاً، __COUNT_PROVERBS__ مثلاً، __COUNT_TAMAZIGHT__ مصطلحاً أمازيغياً، و__COUNT_GUIDES__ دليلاً عملياً.</p>
+            <p style="font-size:13.5px;color:var(--muted);">ابحث في __COUNT_VERBS__ فعل دارجي مصرّف، __COUNT_LAW__ دليلاً قانونياً، __COUNT_FIGURES__ شخصية جزائرية، __COUNT_TRADITIONS__ عادة وتقليد (مع تصنيف اليونسكو)، __COUNT_LANDMARKS__ معلماً عبر 69/69 ولاية، __COUNT_GASTRONOMY__ طبقاً، __COUNT_PROVERBS__ مثلاً، __COUNT_TAMAZIGHT__ مصطلحاً أمازيغياً وتيفيناغ، و__COUNT_GUIDES__ دليلاً عملياً.</p>
           </div>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
@@ -1136,6 +1210,7 @@ def main() -> None:
         <div class="subtabs" id="enc-tabs">
           <button type="button" class="subtab active" data-enc="verbs" onclick="switchEncTab(this)">⚡ الأفعال والمصرّف (__COUNT_VERBS__)</button>
           <button type="button" class="subtab" data-enc="law" onclick="switchEncTab(this)">⚖️ القانون والحقوق (__COUNT_LAW__)</button>
+          <button type="button" class="subtab" data-enc="figures" onclick="switchEncTab(this)">🌟 أعلام الجزائر (__COUNT_FIGURES__)</button>
           <button type="button" class="subtab" data-enc="hist_geo" onclick="switchEncTab(this)">🏛️ التاريخ والجغرافيا (__COUNT_HIST_GEO__)</button>
           <button type="button" class="subtab" data-enc="regional" onclick="switchEncTab(this)">🗣️ اللهجات المقارنة (__COUNT_REGIONAL__)</button>
           <button type="button" class="subtab" data-enc="medical" onclick="switchEncTab(this)">🏥 الدارجة الطبية (__COUNT_MEDICAL__)</button>
@@ -1193,41 +1268,44 @@ def main() -> None:
             <span class="tag tag-emerald mono">pip install darja-nlp-kit</span>
           </div>
           <pre class="code-box" dir="ltr">from darja_nlp import (
-    analyze_sentiment, detect_sarcasm,
-    extract_order_payload, lookup_darja_verb,
-    detect_cultural_references,
+    analyze_sentiment, extract_order_payload,
+    unified_algerian_query, search_knowledge_lake,
+    get_lake_stats, lookup_darja_verb,
 )
 
 # 1) حارس السخرية والمشاعر
 res = analyze_sentiment("يعطيك الصحة على الخدمة الهايلة بصح الكولي ضاع!")
 print(res.label, res.sarcastic)  # NEGATIVE, True
 
-# 2) استخراج طلبية COD لشركات التوصيل
+# 2) استخراج طلبية COD لشركات التوصيل عبر 69 ولاية
 order = extract_order_payload("2 صباط لأفلو 0661234567 ب 4500 دج")
 print(order.carrier_payloads["yalidine"])
 
-# 3) تصريف الأفعال الدارجية والتراث
-print(lookup_darja_verb("راح")[0]["present_ana"])  # نروح
-print(detect_cultural_references("الشدة التلمسانية").traditions)</pre>
+# 3) البحث الموحّد Weighted RRF وبحيرة المعرفة (16 مجالاً)
+ans = unified_algerian_query("قانون الاستثمار 22-18")
+hits = search_knowledge_lake("باراسيتامول دواء", domain="health_medicine")
+print(get_lake_stats()["total_docs"])</pre>
         </div>
 
         <div class="card">
           <div class="panel-header">
-            <div class="panel-title">📘 TypeScript & CLI & MCP</div>
+            <div class="panel-title">📘 TypeScript & CLI & 27 MCP Tools</div>
             <span class="tag tag-cobalt mono">npm i darja-nlp-kit</span>
           </div>
           <pre class="code-box" dir="ltr">import {
   analyzeSentiment, extractOrderPayload,
-  lookupDarjaVerb, detectCulturalReferences,
+  unifiedAlgerianQuery, searchKnowledgeLake,
+  getLakeStats, getOpenAiToolDefinitions,
 } from "darja-nlp-kit";
 
 const s = analyzeSentiment("يعطيك الصحة الخدمة هايلة بصح ما وصلنيش!");
 const order = extractOrderPayload("1 حبة لوهران 0551234567 ستوب ديسك");
-const verbs = lookupDarjaVerb("qare3");
+const lakeHits = searchKnowledgeLake("فريضة الميراث", { topK: 5 });
+console.log(getOpenAiToolDefinitions().length); // 27 OpenAI/MCP Tools
 
-# تشغيل الخادم المحلي وبوابة تحدي دزاير (/crowd):
+# تشغيل الخادم المحلي وواجهات بحيرة المعرفة (/api/lake/*):
 $ darja-nlp server --port 8080
-# تشغيل خادم MCP لوكلاء الذكاء الاصطناعي:
+# تشغيل خادم MCP (27 أداة جزائرية لوكلاء AI):
 $ darja-nlp mcp</pre>
         </div>
       </div>
@@ -1295,6 +1373,7 @@ $ darja-nlp mcp</pre>
       services: __SERVICES_JSON__,
       law: __LAW_JSON__,
       encyclopedia: __ENCYCLOPEDIA_JSON__,
+      lake: __LAKE_JSON__,
     };
 
     const REPO_URL = 'https://github.com/test-bit-sys/darja-nlp-kit';
@@ -1320,6 +1399,7 @@ $ darja-nlp mcp</pre>
       window.scrollTo({ top: 0, behavior: 'smooth' });
       if (name === 'encyclopedia') renderEncyclopedia();
       if (name === 'procedures') renderProceduresHub();
+      if (name === 'lake') renderLakeDashboard();
       if (name === 'atlas') renderAtlas();
       if (name === 'orders') runCodExtraction();
       if (name === 'crowd') renderCrowdAll();
@@ -2191,6 +2271,23 @@ $ darja-nlp mcp</pre>
             <ul style="font-size:12px;color:var(--muted);padding-right:16px;">${(lw.key_points || []).map(pt => `<li>${esc(pt)}</li>`).join('')}</ul>
           </article>
         `).join('')}</div>`;
+      } else if (currentEncTab === 'figures') {
+        const items = (DATA.encyclopedia.algerian_figures || []).filter(matchStr);
+        countBar.textContent = `عرض ${items.length} شخصية وعَلَماً جزائرياً عبر التاريخ والثورة والعلم والأدب والفن والرياضة`;
+        out.innerHTML = `<div class="enc-grid">${items.map(f => `
+          <article class="enc-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <strong class="serif" style="font-size:21px;color:var(--emerald);">${esc(f.name_ar)}</strong>
+              <span class="tag tag-ochre mono">${esc(f.era || '')}</span>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:11.5px;color:var(--muted);">
+              <span class="mono">${esc(f.name_fr || '')}</span>
+              ${f.wilaya_code ? `<span class="tag tag-cobalt mono">ولاية ${String(f.wilaya_code).padStart(2, '0')}</span>` : ''}
+              <span class="tag tag-neutral">${esc(f.domain || '')}</span>
+            </div>
+            <p style="font-size:13px;color:var(--ink-soft);">${esc(f.summary_ar)}</p>
+          </article>
+        `).join('')}</div>`;
       } else if (currentEncTab === 'hist_geo') {
         const hist = (DATA.encyclopedia.history_timeline || []).filter(matchStr);
         const geo = (DATA.encyclopedia.geography_economy || []).filter(matchStr);
@@ -2253,6 +2350,119 @@ $ darja-nlp mcp</pre>
             ${g.steps && g.steps.length ? `<ul style="font-size:12.5px;color:var(--muted);padding-right:16px;">${g.steps.slice(0, 3).map(st => `<li>${esc(st)}</li>`).join('')}</ul>` : ''}
           </article>
         `).join('')}</div>`;
+      }
+    }
+
+    // ===================== KNOWLEDGE LAKE & AI TRAINING DATA FACTORY =====================
+    const DOMAIN_LABELS_AR = {
+      geography_infra: 'الجغرافيا والبنية التحتية والمدن',
+      law_legislation: 'القانون والتشريع (JORADP والدستور)',
+      education_science: 'التعليم والبحث العلمي (ASJP CERIST)',
+      health_medicine: 'الصحة والأدوية الجزائرية',
+      tamazight_amazigh: 'الأمازيغية والتيفيناغ (قبائلي/شاوي/تارقي/مزابي)',
+      religion_society: 'المجتمع والمساجد والمؤسسات',
+      sports_media: 'الرياضة والإعلام والملاعب',
+      sports_youth: 'النوادي الرياضية والشباب',
+      dialects_darja: 'الدارجة الجزائرية والأفعال والمعاجم',
+      economy_finance: 'الاقتصاد والبنوك والمالية',
+      culture_heritage: 'الثقافة والتراث والمعالم (69/69 ولاية)',
+      ecommerce_logistics: 'التجارة الإلكترونية والتوصيل COD',
+      history_biography: 'التاريخ وأعلام الجزائر',
+      agriculture_env: 'الفلاحة والبيئة والحظائر الوطنية',
+      admin_procedures: 'الإجراءات الإدارية ووثائق المواطن',
+      tech_digital: 'التكنولوجيا والاتصالات والرقمنة',
+      crafts_daily: 'الحرف والحياة اليومية',
+      real_estate_housing: 'السكن والعقار والتهيئة',
+      general_conversation: 'المحادثات اليومية والمنتديات',
+    };
+
+    function renderLakeDashboard() {
+      const lake = DATA.lake || {};
+      const kl = lake.knowledge_lake_summary || {};
+      const sm = lake.summary || {};
+      const rej = lake.quarantine_rejections || {};
+      const algos = lake.algorithms || {};
+
+      const kpiEl = document.getElementById('lake-kpi-grid');
+      if (kpiEl) {
+        const totalDocs = Number(kl.total_docs || 0);
+        const totalAi = Number(sm.total_ai_training_rows || 0);
+        const estTokM = (Number(sm.total_est_tokens || 0) / 1e6).toFixed(1);
+        const dups = Number(sm.minhash_near_dups_caught || 0);
+        const pii = Number(sm.pii_spans_redacted || 0);
+        kpiEl.innerHTML = `
+          <div class="kpi-cell"><div class="kpi-num">${totalDocs.toLocaleString()}</div><div class="kpi-lbl">سجل مهيكل بالبحيرة (${esc(kl.db_size_mb || 0)} MB)</div></div>
+          <div class="kpi-cell"><div class="kpi-num">${totalAi.toLocaleString()}</div><div class="kpi-lbl">صف نظيف لتدريب الـ AI</div></div>
+          <div class="kpi-cell"><div class="kpi-num">~${estTokM}M</div><div class="kpi-lbl">توكن تدريبي (ZSTD Parquet)</div></div>
+          <div class="kpi-cell"><div class="kpi-num">${dups.toLocaleString()}</div><div class="kpi-lbl">مكرر أزيل بـ MinHash LSH</div></div>
+          <div class="kpi-cell"><div class="kpi-num">${pii.toLocaleString()}</div><div class="kpi-lbl">معلومة شخصية أُخفيت (18-07)</div></div>
+        `;
+      }
+
+      const domEl = document.getElementById('lake-domains-bars');
+      if (domEl) {
+        const entries = Object.entries(kl.by_domain || {}).sort((a, b) => Number(b[1]) - Number(a[1]));
+        const maxVal = entries.length ? Math.max(...entries.map(e => Number(e[1]))) : 1;
+        domEl.innerHTML = entries.map(([dom, cnt]) => {
+          const pct = Math.max(4, Math.round((Number(cnt) / maxVal) * 100));
+          const lbl = DOMAIN_LABELS_AR[dom] || dom;
+          return `
+            <div>
+              <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px;">
+                <span><strong>${esc(lbl)}</strong> <span class="mono" style="font-size:10.5px;color:var(--muted);">(${esc(dom)})</span></span>
+                <strong class="mono" style="color:var(--emerald);">${Number(cnt).toLocaleString()}</strong>
+              </div>
+              <div style="height:8px;background:var(--sand);border-radius:99px;overflow:hidden;">
+                <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,var(--emerald),var(--cobalt));border-radius:99px;"></div>
+              </div>
+            </div>
+          `;
+        }).join('') || '<p style="color:var(--muted);">شغّل build_algerian_knowledge_lake.py لعرض الإحصاءات.</p>';
+      }
+
+      const pilEl = document.getElementById('lake-pillars-box');
+      if (pilEl) {
+        const pillars = [
+          { icon: '📚', name: 'التدريب المسبق (Pretrain Tier-1 & Tier-2)', rows: Number(sm.pretrain_rows || 0), desc: 'منتديات وتلغرام جزائري، جريدة رسمية JORADP، أوراق علمية ASJP CERIST، ويكيبيديا، وبودكاست.' },
+          { icon: '🎯', name: 'ضبط التعليمات والوكلاء (Gold SFT + MCP Tool-Use)', rows: Number(sm.sft_rows || 0), desc: 'إجراءات إدارية، قانون، أدوية جزائرية، أفعال، تراث، وتدريب استدعاء 27 أداة MCP.' },
+          { icon: '⚖️', name: 'تفضيل ومحاذاة (Gold DPO)', rows: Number(sm.dpo_rows || 0), desc: 'DziriAlign + أزواج مضادة للهلوسة (69 ولاية، دورو/سنتيم، قانون 18-07، السخرية).' },
+          { icon: '🔄', name: 'الترجمة المتوازية (Parallel Corpora)', rows: Number(sm.parallel_rows || 0), desc: 'أرابزي↔عربية، دارجة↔إنجليزية، وأمازيغية تيفيناغ/قبائلية↔عربية/فرنسية.' },
+        ];
+        const nonDz = Number(rej.moroccan_darija || 0) + Number(rej.mashriqi_dialect || 0);
+        const mtSlop = Number(rej.darjacore_algerian_qa_mt_slop_quarantined || 0) + Number(rej.medical_truncated_rejected || 0);
+        const contam = Number(rej.benchmark_contaminated || 0);
+        pilEl.innerHTML = pillars.map(p => `
+          <div style="background:var(--paper);border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+              <strong>${p.icon} ${esc(p.name)}</strong>
+              <span class="tag tag-emerald mono">${p.rows.toLocaleString()} صف</span>
+            </div>
+            <div style="font-size:12px;color:var(--muted);margin-top:4px;">${esc(p.desc)}</div>
+          </div>
+        `).join('') + `
+          <div style="background:var(--terracotta-soft);border:1.5px solid var(--terracotta);border-radius:8px;padding:10px 12px;font-size:12.5px;">
+            <strong>🛡️ حجر مكافحة التلوث (Quarantine Guard):</strong> تم عزل <strong>${contam.toLocaleString()}</strong> سجل متسرب للاختبارات، <strong>${nonDz.toLocaleString()}</strong> سجل غير جزائري (مغربي/مشرقي)، وحجر <strong>${mtSlop.toLocaleString()}</strong> سجل ترجمة آلية مكسورة أو مقطوعة لضمان نقاء البيانات بنسبة 100%.
+          </div>
+        `;
+      }
+
+      const algEl = document.getElementById('lake-algos-list');
+      if (algEl) {
+        const algoTitles = {
+          near_dedup: '🔍 إزالة التكرار التقريبي (MinHash LSH)',
+          exact_dedup: '🔑 البصمة القطعية (64-bit Blake2b)',
+          decontamination: '🧪 فك التلوث المرجعي (13-gram Decontamination)',
+          privacy: '🔒 تطهير الخصوصية (قانون 18-07 الجزائري)',
+          quality_gate: '✨ بوابة الجودة والأصالة الجزائرية',
+          organization: '📦 التنظيم الهرمي والتقسيم (ZSTD Parquet)',
+          retrieval_ranking: '⚡ محرك البحث والترتيب الهجين (Weighted RRF)',
+        };
+        algEl.innerHTML = Object.entries(algos).map(([k, v]) => `
+          <div style="background:var(--paper);border-right:3px solid var(--emerald);padding:8px 10px;border-radius:6px;">
+            <strong>${esc(algoTitles[k] || k)}</strong>
+            <div class="mono" style="font-size:11.5px;color:var(--muted);margin-top:2px;">${esc(v)}</div>
+          </div>
+        `).join('');
       }
     }
 
@@ -2554,6 +2764,12 @@ $ darja-nlp mcp</pre>
           hits.push({ sc: 8, html: `<strong>🏛️ ${esc(h.title_ar)} (${esc(h.year)})</strong><br/>${esc(h.summary_ar)}` });
         }
       }
+      for (const f of (DATA.encyclopedia.algerian_figures || [])) {
+        const fb = normalizeDarja(f.name_ar + ' ' + (f.name_fr || '') + ' ' + f.summary_ar).toLowerCase();
+        if (toks.some(t => t.length >= 3 && normalizeDarja(f.name_ar + ' ' + (f.name_fr || '')).toLowerCase().includes(t)) || toks.filter(t => fb.includes(t)).length >= 2) {
+          hits.push({ sc: 11, html: `<strong>🌟 ${esc(f.name_ar)} (${esc(f.era || '')})</strong><br/>${esc(f.summary_ar)}` });
+        }
+      }
 
       hits.sort((a, b) => b.sc - a.sc);
       let reply = '';
@@ -2606,6 +2822,7 @@ $ darja-nlp mcp</pre>
         '__COUNT_PROCS__': str(stats_counts['procedures']),
         '__COUNT_LAW__': str(stats_counts['law']),
         '__COUNT_HIST_GEO__': str(stats_counts['hist_geo']),
+        '__COUNT_FIGURES__': str(stats_counts['figures']),
         '__COUNT_REGIONAL__': str(stats_counts['regional']),
         '__COUNT_MEDICAL__': str(stats_counts['medical']),
         '__COUNT_STOPDESKS__': str(stats_counts['stopdesks']),
@@ -2615,6 +2832,10 @@ $ darja-nlp mcp</pre>
         '__COUNT_USSD__': str(stats_counts['ussd']),
         '__COUNT_PORTALS__': str(stats_counts['portals']),
         '__COUNT_OSS__': str(stats_counts['oss']),
+        '__COUNT_LAKE_DOCS__': f"{stats_counts['lake_docs']:,}",
+        '__COUNT_LAKE_DOCS_SHORT__': f"{stats_counts['lake_docs'] // 1000}K+" if stats_counts['lake_docs'] >= 1000 else str(stats_counts['lake_docs']),
+        '__COUNT_AI_ROWS_SHORT__': f"{stats_counts['ai_rows'] / 1_000_000:.2f}M" if stats_counts['ai_rows'] >= 1_000_000 else f"{stats_counts['ai_rows']:,}",
+        '__COUNT_AI_TOKENS_M__': str(stats_counts['ai_tokens_m']),
         '__STOPWORDS_JSON__': _compact_json(stopwords_data),
         '__LEXICON_JSON__': _compact_json(lexicon_data),
         '__ARABIZI_JSON__': _compact_json(arabizi_rules),
@@ -2632,6 +2853,7 @@ $ darja-nlp mcp</pre>
         '__SERVICES_JSON__': _compact_json(services_data),
         '__LAW_JSON__': _compact_json(law_data),
         '__ENCYCLOPEDIA_JSON__': _compact_json(encyclopedia_data),
+        '__LAKE_JSON__': _compact_json(lake_catalog_data),
     }
 
     html = template

@@ -10,6 +10,7 @@ import { getCulturalData, lookupDarjaVerb } from './cultural';
 import { extractEntities, getWilayaByCode, getWilayas } from './entities';
 import { normalize } from './normalizer';
 import { findAlgerianServices, findDeliveryStopdesks, lookupProcedure } from './procedures';
+import { searchAlgerianKnowledge } from './rag';
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 let lawCache: Record<string, any> | null = null;
@@ -114,7 +115,7 @@ export function searchAlgerianEncyclopedia(
 ): Record<string, any>[] {
   const topK = Math.max(1, options.topK ?? 5);
   const enc = getEncyclopediaData();
-  const validSecs = ['history_timeline', 'geography_economy', 'regional_equivalents', 'medical_darja'];
+  const validSecs = ['history_timeline', 'geography_economy', 'regional_equivalents', 'medical_darja', 'algerian_figures'];
   const secs = options.section && validSecs.includes(options.section) ? [options.section] : validSecs;
   const qRaw = norm(query);
   const qAr = norm(arabiziToArabic(query));
@@ -341,69 +342,114 @@ export function unifiedAlgerianQuery(query: string, topK = 5): Record<string, an
   const detectedWilayas = ents.wilayas.map((w) => ({ code: w.code, name_ar: w.nameAr, name_fr: w.nameFr }));
   const wilayaProfile = ents.wilayas.length ? getWilayaProfile(ents.wilayas[0].code) : null;
 
-  const procs = lookupProcedure(q, { topK: 2 });
-  const laws = lookupAlgerianLaw(q, { topK: 2 });
+  const procs = lookupProcedure(q, { topK: 3 });
+  const laws = lookupAlgerianLaw(q, { topK: 3 });
   const enc = searchAlgerianEncyclopedia(q, { topK: 3 });
-  const ussd = findAlgerianServices('emergency_and_ussd', { query: q, limit: 3 });
+  const ragHits = searchAlgerianKnowledge(q, 3);
+  const ussd = findAlgerianServices('emergency_and_ussd', { query: q, limit: 2 });
   const portals = findAlgerianServices('official_portals', { query: q, limit: 2 });
   const verbs = lookupDarjaVerb(q).slice(0, 2);
 
-  const sources: Record<string, any>[] = [];
-  for (const p of procs) {
-    sources.push({
+  // Weighted Reciprocal Rank Fusion (RRF, k=60)
+  const rrfK = 60;
+  const fused = new Map<string, Record<string, any>>();
+  const addRanker = (weight: number, items: Record<string, any>[]) => {
+    items.forEach((item, idx) => {
+      const rank = idx + 1;
+      const key = norm(item.title || '').slice(0, 80) || `${item.type}_${rank}`;
+      let contrib = weight / (rrfK + rank);
+      const rawS = Number(item.raw_score || 0);
+      if (rawS >= 18) contrib *= 1.35;
+      else if (rawS >= 10) contrib *= 1.15;
+      const prev = fused.get(key);
+      if (prev) {
+        prev.score = Math.round((prev.score + contrib) * 1e6) / 1e6;
+      } else {
+        fused.set(key, { ...item, score: Math.round(contrib * 1e6) / 1e6 });
+      }
+    });
+  };
+
+  addRanker(
+    1.45,
+    procs.map((p) => ({
       type: 'procedure',
-      score: (p.match_score || 0) + 1,
+      raw_score: p.match_score || 0,
       title: p.title_ar,
       answer: p.darja_guide,
       documents_required: p.documents_required || [],
       portal: p.online_portal || null,
-    });
-  }
-  for (const lw of laws) {
-    sources.push({
+    })),
+  );
+  addRanker(
+    1.4,
+    laws.map((lw) => ({
       type: 'law',
-      score: lw.match_score || 0,
+      raw_score: lw.match_score || 0,
       title: lw.title_ar,
       reference: lw.legal_reference,
       answer: lw.darja_explanation,
       key_points: lw.key_points || [],
-    });
-  }
-  for (const e of enc) {
-    const sec = e.section;
-    let title = e.title_ar || '';
-    let answer = e.summary_ar || '';
-    if (sec === 'regional_equivalents') {
-      title = `مرادفات «${e.concept_ar}» عبر اللهجات الجزائرية`;
-      answer = `العاصمة: ${e.center} | الغرب: ${e.west} | الشرق: ${e.east} | القبائل: ${e.kabyle} | الجنوب: ${e.south}`;
-    } else if (sec === 'medical_darja') {
-      title = `الدارجة الطبية: ${e.term_darja}`;
-      answer = `${e.medical_ar} (${e.medical_fr}) — التخصص: ${e.specialty}. ${e.note}`;
-    }
-    sources.push({ type: `encyclopedia:${sec}`, score: e.match_score || 0, title, answer });
-  }
-  for (const u of ussd) {
-    sources.push({
+    })),
+  );
+  addRanker(
+    1.25,
+    enc.map((e) => {
+      const sec = e.section;
+      let title = e.title_ar || '';
+      let answer = e.summary_ar || '';
+      if (sec === 'regional_equivalents') {
+        title = `مرادفات «${e.concept_ar}» عبر اللهجات الجزائرية`;
+        answer = `العاصمة: ${e.center} | الغرب: ${e.west} | الشرق: ${e.east} | القبائل: ${e.kabyle} | الجنوب: ${e.south}`;
+      } else if (sec === 'medical_darja') {
+        title = `الدارجة الطبية: ${e.term_darja}`;
+        answer = `${e.medical_ar} (${e.medical_fr}) — التخصص: ${e.specialty}. ${e.note}`;
+      } else if (sec === 'algerian_figures') {
+        title = `أعلام الجزائر: ${e.name_ar}`;
+        answer = `${e.name_ar} (${e.era}): ${e.summary_ar}`;
+      }
+      return { type: `encyclopedia:${sec}`, raw_score: e.match_score || 0, title, answer };
+    }),
+  );
+  addRanker(
+    1.2,
+    ragHits.map((h) => ({
+      type: `rag:${h.category}`,
+      raw_score: (h.score || 0) * 10,
+      title: h.title,
+      answer: h.metadata?.content_darja || h.snippet || h.content.slice(0, 280),
+    })),
+  );
+  addRanker(
+    1.3,
+    ussd.map((u) => ({
       type: 'emergency_ussd',
-      score: 15,
+      raw_score: 16,
       title: `${u.code} — ${u.name_ar}`,
       answer: `${u.provider}: ${u.notes} (${u.cost})`,
-    });
-  }
-  for (const pt of portals) {
-    sources.push({ type: 'official_portal', score: 8, title: pt.name_ar, answer: `${pt.ministry} — ${pt.url}` });
-  }
-  for (const v of verbs) {
-    sources.push({
+    })),
+  );
+  addRanker(
+    0.95,
+    portals.map((pt) => ({
+      type: 'official_portal',
+      raw_score: 8,
+      title: pt.name_ar,
+      answer: `${pt.ministry} — ${pt.url}`,
+    })),
+  );
+  addRanker(
+    1.1,
+    verbs.map((v) => ({
       type: 'darja_verb',
-      score: 9,
+      raw_score: 10,
       title: `الفعل الدارجي «${v.verb_ar}» (${v.msa_ar})`,
       answer: `الماضي: ${v.past_ana} | المضارع: ${v.present_ana} | الأمر: ${v.imperative} | النفي: ${v.negation_present}`,
-    });
-  }
+    })),
+  );
 
-  sources.sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
-  const topSources = sources.slice(0, Math.max(1, topK));
+  const ranked = Array.from(fused.values()).sort((a, b) => Number(b.score || 0) - Number(a.score || 0));
+  const topSources = ranked.slice(0, Math.max(1, topK));
   const topAnswer =
     topSources[0]?.answer ||
     (wilayaProfile?.found
@@ -412,6 +458,7 @@ export function unifiedAlgerianQuery(query: string, topK = 5): Record<string, an
 
   return {
     query: q,
+    ranking_algorithm: 'weighted_rrf',
     detected_wilayas: detectedWilayas,
     wilaya_profile: wilayaProfile?.found ? wilayaProfile : null,
     top_answer: topAnswer,

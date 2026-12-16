@@ -189,6 +189,14 @@ from .knowledge_graph import (
     get_wilaya_profile,
     unified_algerian_query,
 )
+from .lake import (
+    AlgerianKnowledgeLake,
+    LakeHit,
+    find_default_lake_db,
+    get_default_lake,
+    search_knowledge_lake,
+    get_lake_stats,
+)
 from .server import start_server
 
 __version__ = '1.0.0'
@@ -348,5 +356,11 @@ __all__ = [
     'conjugate_darja_verb',
     'get_wilaya_profile',
     'unified_algerian_query',
+    'AlgerianKnowledgeLake',
+    'LakeHit',
+    'find_default_lake_db',
+    'get_default_lake',
+    'search_knowledge_lake',
+    'get_lake_stats',
     'start_server',
 ]
