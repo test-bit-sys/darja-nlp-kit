@@ -133,7 +133,7 @@ HTML = r"""<!DOCTYPE html>
 </head>
 <body>
 <header><div class="hd">
-  <img class="logo" src="https://raw.githubusercontent.com/test-bit-sys/darja-nlp-kit/main/assets/logo.jpg?v=5" alt="logo">
+  <img class="logo" src="https://raw.githubusercontent.com/test-bit-sys/darja-nlp-kit/main/assets/logo-icon.png?v=6" alt="logo">
   <h1>دردشة تفاعلية: Raw LLM مقابل Hybrid<small dir="ltr">darja-nlp-kit · RAG + 1,541 communes + outils · powered by Groq</small></h1>
   <div class="cfg">
     <input id="model" list="models" dir="ltr" value="openai/gpt-oss-120b" title="نموذج Groq">

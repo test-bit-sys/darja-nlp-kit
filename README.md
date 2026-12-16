@@ -1,6 +1,10 @@
 <div align="center">
   <a href="https://test-bit-sys.github.io/darja-nlp-kit/">
-    <img src="https://raw.githubusercontent.com/test-bit-sys/darja-nlp-kit/main/assets/logo.jpg?v=5" alt="darja-nlp-kit logo" width="210" style="border-radius: 18px;" />
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/test-bit-sys/darja-nlp-kit/main/assets/logo-dark.png?v=6" />
+      <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/test-bit-sys/darja-nlp-kit/main/assets/logo.png?v=6" />
+      <img src="https://raw.githubusercontent.com/test-bit-sys/darja-nlp-kit/main/assets/logo.png?v=6" alt="darja-nlp-kit logo" width="185" />
+    </picture>
   </a>
   <h1>darja-nlp-kit <code>v0.1.0</code></h1>
   <p><strong>Algeria's Open-Source Sovereign NLP Engine, Knowledge Lake & AI Data Factory (Python & TypeScript • Zero Dependencies)</strong></p>
