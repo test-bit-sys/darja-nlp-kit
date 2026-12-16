@@ -203,7 +203,7 @@ export function startServer(options: ServerOptions = {}): http.Server {
         sendJson({
           service: 'darja-nlp-kit',
           status: 'online',
-          version: '1.0.0',
+          version: '0.1.0',
           max_body_bytes: MAX_BODY_BYTES,
           endpoints: HEALTH_ENDPOINTS,
         });

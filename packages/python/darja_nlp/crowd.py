@@ -52,6 +52,8 @@ CrowdCategory = Literal[
     "tradition_custom",
     "place_landmark",
     "emotion_sarcasm",
+    "cod_ecommerce",
+    "tamazight_term",
 ]
 CrowdStatus = Literal["pending", "verified", "rejected"]
 
@@ -64,6 +66,8 @@ VALID_CATEGORIES = {
     "tradition_custom",
     "place_landmark",
     "emotion_sarcasm",
+    "cod_ecommerce",
+    "tamazight_term",
 }
 
 MICRO_PROMPTS: List[Dict[str, str]] = [

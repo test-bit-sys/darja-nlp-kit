@@ -1,0 +1,65 @@
+name: DzCrowd Community Data Validator
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  validate-dzcrowd:
+    if: contains(github.event.issue.title, '[DzCrowd') || contains(github.event.issue.labels.*.name, 'dzcrowd-data')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate & Scrub DzCrowd Payload (Law 18-07)
+        id: validate
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          python - <<'PY'
+          import json, os, subprocess, tempfile
+          from pathlib import Path
+          body = os.environ.get("ISSUE_BODY", "")
+          with tempfile.NamedTemporaryFile("w", suffix=".md", encoding="utf-8", delete=False) as tf:
+              tf.write(body)
+              p = tf.name
+          res = subprocess.run(
+              ["python", "scripts/ingest_crowd_issue.py", "--issue-body-file", p, "--validate-only"],
+              capture_output=True, text=True
+          )
+          Path(p).unlink(missing_ok=True)
+          Path("crowd_report.json").write_text(res.stdout or "{}", encoding="utf-8")
+          print(res.stdout)
+          PY
+
+      - name: Post Automated Verification Reply
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let rep = {};
+            try { rep = JSON.parse(fs.readFileSync('crowd_report.json', 'utf8')); } catch {}
+            const ok = (rep.accepted_count || 0) + (rep.accepted_battles_count || 0);
+            const msg = ok > 0
+              ? `✅ **تم التحقق الآلي من مساهمتك في تحدي دزاير (DzCrowd) بنجاح!**\n\n`
+                + `- 📝 المساهمات المقبولة: **${rep.accepted_count || 0}**\n`
+                + `- ⚔️ أحكام تفضيل DPO: **${rep.accepted_battles_count || 0}**\n`
+                + `- 🛡️ حماية قانون 18-07 (PII محجوب تلقائياً): **${rep.pii_redactions || 0}**\n`
+                + `- 🚫 مرفوضات (فلتر الجودة/الألفاظ): **${rep.rejected_count || 0}**\n\n`
+                + `يعطيك الصحة على مساهمتك في بناء أكبر مكتبة ذكاء اصطناعي جزائرية مفتوحة المصدر 🇩🇿!`
+              : `⚠️ لم نتمكن من استخراج كتلة JSON صالحة من هذه المساهمة. استخدم صفحة **تحدي المجتمع (DzCrowd)** لتوليد المساهمة تلقائياً بصيغة JSON.`;
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: msg,
+            });

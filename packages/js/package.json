@@ -1,6 +1,6 @@
 {
   "name": "@dz-open-suite/darja-nlp-kit",
-  "version": "1.0.0",
+  "version": "0.1.0",
   "description": "Zero-dependency NLP & AI Automation Toolkit for Algerian Darja (Arabic/Arabizi). 69 Wilayas, colloquial prices, telecom operator routing, and smart escalation.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

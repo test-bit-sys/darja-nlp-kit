@@ -1,26 +1,26 @@
 <div align="center">
   <a href="https://test-bit-sys.github.io/darja-nlp-kit/">
-    <img src="https://raw.githubusercontent.com/test-bit-sys/darja-nlp-kit/main/assets/logo.jpg?v=2" alt="darja-nlp-kit logo" width="190" />
+    <img src="https://raw.githubusercontent.com/test-bit-sys/darja-nlp-kit/main/assets/logo.jpg?v=4" alt="darja-nlp-kit logo" width="180" style="border-radius: 22px;" />
   </a>
-  <h1>darja-nlp-kit</h1>
-  <p><strong>Zero-dependency, dual-language (TypeScript & Python) NLP toolkit for Algerian Darja</strong></p>
+  <h1>darja-nlp-kit <code>v0.1.0</code></h1>
+  <p><strong>Algeria's Open-Source Sovereign NLP Engine, Knowledge Lake & AI Data Factory (Python & TypeScript • Zero Dependencies)</strong></p>
 
   <p>
     <a href="https://github.com/test-bit-sys/darja-nlp-kit/actions/workflows/ci.yml"><img src="https://github.com/test-bit-sys/darja-nlp-kit/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-    <a href="https://test-bit-sys.github.io/darja-nlp-kit/"><img src="https://img.shields.io/badge/Live_Demo-Playground-10b981.svg" alt="Live Demo" /></a>
-    <a href="https://www.npmjs.com/package/@dz-open-suite/darja-nlp-kit"><img src="https://img.shields.io/npm/v/@dz-open-suite/darja-nlp-kit.svg" alt="npm version" /></a>
-    <a href="https://pypi.org/project/darja-nlp-kit/"><img src="https://img.shields.io/pypi/v/darja-nlp-kit.svg" alt="PyPI version" /></a>
+    <a href="https://test-bit-sys.github.io/darja-nlp-kit/"><img src="https://img.shields.io/badge/Live_Demo-Interactive_Studio-10b981.svg" alt="Live Demo" /></a>
+    <a href="#"><img src="https://img.shields.io/badge/version-v0.1.0-0A6847.svg" alt="Version 0.1.0" /></a>
     <a href="#"><img src="https://img.shields.io/badge/dependencies-0-brightgreen.svg" alt="Zero Dependencies" /></a>
+    <a href="#"><img src="https://img.shields.io/badge/MCP_Tools-27-1B4980.svg" alt="27 MCP Tools" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT" /></a>
   </p>
   <p>
-    <strong><a href="https://test-bit-sys.github.io/darja-nlp-kit/">Interactive Web Playground &rarr;</a></strong>
+    <strong><a href="https://test-bit-sys.github.io/darja-nlp-kit/">Try the Live Interactive Playground & 69-Wilaya Challenge &rarr;</a></strong>
   </p>
 </div>
 
-Zero-dependency, dual-language (TypeScript & Python) **Deterministic NLP Engine, Knowledge Graph & MCP Toolbelt** for **Algerian Darja & Algerian Society** — part of the **DZ Open Suite** ecosystem.
+Zero-dependency, dual-language (**Python & TypeScript**) **Deterministic Algerian NLP Engine, Sovereign Knowledge Lake, 69-Wilaya Data Collection Engine & MCP Toolbelt** for **Algerian Darja, Tamazight (Tifinagh) & Algerian Society**.
 
-Handles Arabic script, Arabizi, Tamazight (incl. Tifinagh), and French/Arabic code-switching across **27 synchronized core datasets**, **27 OpenAI/MCP AI tools** (100% Python & TypeScript parity), **184,882 indexed Algerian Knowledge Lake records** (`SQLite FTS5 + DarjaPhonex + RRF`), **1.97M+ decontaminated Parquet AI training rows (~104M tokens)**, and **309 passing tests** (157 Python + 152 TypeScript).
+Built as the open foundation for Algerian developers, e-commerce COD automation, Law 18-07 privacy compliance, and training sovereign Algerian LLMs (`CPT → SFT → DPO`): **27 synchronized core datasets** (`< 5 MB`), **27 OpenAI/MCP AI tools** (100% Python & TypeScript parity), **184,882 indexed Algerian Knowledge Lake records** (`SQLite FTS5 + DarjaPhonex + RRF`), **1.97M+ decontaminated Parquet AI training rows (~104M tokens)**, **Live 69-Wilaya Data Collection Engine (`DzCrowd` + Cloudflare D1 Worker + GitHub Auto-Validator)**, and **309 passing tests** (157 Python + 152 TypeScript).
 
 ## Why `darja-nlp-kit` When ChatGPT / Gemini Already Understand Darja?
 
@@ -67,7 +67,8 @@ Run the live 10-check proof locally anytime: `python scripts/prove_why_not_just_
 - **Bidirectional Arabizi Transliteration (`arabizi_to_arabic` & `arabic_to_arabizi`)** — Unify Arabic letter variants, strip diacritics, reduce elongation, preserve standalone prices/phones, transliterate Arabizi via 377 irregular overrides & 252 French whitelist safeguards, and convert Darja Arabic phrases (`ان شاء الله` $\rightarrow$ `nchallah`) back into natural Arabizi
 - **Algerian Logistics, Operators & Darja Prices (`doro` / `melyoun` / `مليار`)** — Extract carriers (Yalidine, ZR Express, Maystro, Procolis, EMS, Kazitour, Guepex), delivery mode, phone operators with WhatsApp deep links, payments (BaridiMob, Edahabia, CCP, COD), quantities, attributes, and colloquial currencies (`500 دورو` $\rightarrow$ 2,500 DZD, `2 مليار و 500 مليون` $\rightarrow$ 25,000,000 DZD)
 - **Regional Dialect & Cultural Society Pack** — Dialect regions (`WEST`, `EAST`, `CENTER`, `SOUTH`, `GENERAL_DARJA`), `franco_darja.json`, `memes.json`, `culture.json`, `slang.json`, plus `algerian_society.json` (Tamazight, institutions, universities, football clubs, holidays)
-- **Zero-Dependency CLI, Microservice, 27 OpenAI/MCP Tools & DzCrowd Arcade v2** — Multi-threaded CORS-enabled REST API (`/api/analyze`, `/api/order`, `/api/procedures`, `/api/services`, `/api/law`, `/api/encyclopedia`, `/api/wilaya-profile/:code`, `/api/conjugate`, `/api/ask`, `/api/lake/search`, `/api/lake/stats`, `/api/lake/wilaya/:code`, `/api/ner`, `/api/emotion`, `/crowd`), **27 OpenAI & MCP Tools**, interactive 8-category gamified **DzCrowd Arcade**, and CLI (`analyze`, `order`, `lake-search`, `lake-stats`, `normalize`, `arabizi`, `to-arabizi`, `ner`, `emotion`, `codeswitch`, `phonetic`, `parse`, `intent`, `escalation`, `sentiment`, `culture`, `commune`, `rip`, `holidays`, `crowd`, `eval`, `server`, `mcp`)
+- **Live 69-Wilaya Data Collection Engine (`DzCrowd` + `deploy/crowd-worker/` + `.github/workflows/crowd-ingest.yml`)** — Production community data flywheel featuring a **69-Wilaya Leaderboard**, 12 gamified SFT & DPO A/B Battle quests across 10 categories (dialects, verbs, COD e-commerce, Tamazight/Tifinagh, traditions, sarcasm, admin/law), live **Law 18-07 PII redaction**, peer-verification voting, a ready-to-deploy free-tier **Cloudflare Workers + D1 SQLite API** (`100K req/day`), and an automated **GitHub Issues validator bot** (`scripts/ingest_crowd_issue.py`)
+- **Zero-Dependency CLI, Microservice, 27 OpenAI/MCP Tools & DzCrowd** — Multi-threaded CORS-enabled REST API (`/api/analyze`, `/api/order`, `/api/procedures`, `/api/services`, `/api/law`, `/api/encyclopedia`, `/api/wilaya-profile/:code`, `/api/conjugate`, `/api/ask`, `/api/lake/search`, `/api/lake/stats`, `/api/lake/wilaya/:code`, `/api/ner`, `/api/emotion`, `/crowd`), **27 OpenAI & MCP Tools**, and CLI (`analyze`, `order`, `lake-search`, `lake-stats`, `normalize`, `arabizi`, `to-arabizi`, `ner`, `emotion`, `codeswitch`, `phonetic`, `parse`, `intent`, `escalation`, `sentiment`, `culture`, `commune`, `rip`, `holidays`, `crowd`, `eval`, `server`, `mcp`)
 
 ## Installation
 
