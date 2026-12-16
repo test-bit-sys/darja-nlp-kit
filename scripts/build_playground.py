@@ -86,7 +86,7 @@ def main() -> None:
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>darja-nlp-kit v0.1 | دار الدارجة — نواة وبحيرة الذكاء الاصطناعي الجزائري</title>
   <meta name="description" content="المكتبة الجزائرية المفتوحة المصدر (الإصدار v0.1.0 — Python & TypeScript بصفر تبعيات، 27 أداة MCP): معالجة الدارجة والأمازيغية، 69 ولاية، __COUNT_PROCS__ إجراء إداري، __COUNT_LAW__ دليل قانوني، __COUNT_VERBS__ فعل مصرّف، بحيرة المعرفة (+__COUNT_LAKE_DOCS__ سجل)، ومحرك جمع بيانات تحدي الـ 69 ولاية." />
-  <link rel="icon" type="image/jpeg" href="logo.jpg?v=4" />
+  <link rel="icon" type="image/jpeg" href="logo.jpg?v=5" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,700&family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -812,7 +812,7 @@ def main() -> None:
   <header class="masthead">
     <div class="masthead-inner">
       <a class="brand" href="#studio" onclick="switchWorkspace('studio'); return false;">
-        <img src="logo.jpg?v=4" alt="darja-nlp-kit" class="brand-logo" onerror="this.style.display='none'" />
+        <img src="logo.jpg?v=5" alt="darja-nlp-kit" class="brand-logo" onerror="this.style.display='none'" />
         <div>
           <div class="brand-name">دار الدارجة — darja-nlp-kit <span class="tag tag-emerald mono" style="font-size:10px;vertical-align:middle;">v0.1.0</span></div>
           <div class="brand-sub">مختبر المعالجة اللغوية • بحيرة الـ AI • طلبيات COD • تحدي الـ 69 ولاية</div>
