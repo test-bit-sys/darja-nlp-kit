@@ -40,6 +40,14 @@ _RE_STREET_ADDRESS = re.compile(
 
 _RE_PHONE_CUT = re.compile(r"(?:\+213|00213|0)[5-7]\d[\d\s.\-]{6,}")
 _RE_REPEATED_RUN = re.compile(r"(\d)\1{5,}")
+_RE_DZ_SCAM_PHISHING = re.compile(
+    r"(?:ابعثلي\s+الكود|أبعثلي\s+الكود|اعطيني\s+الكود|الكود\s+اللي\s+جاك|كود\s+(?:التأكيد|التفعيل|بريدي\s*موب|الذهبية)|"
+    r"صورة\s+(?:البطاقة\s+)?الذهبية\s*(?:من\s+الوجهين|recto|verso)|رقم\s+cvv|الرقم\s+السري\s+تاع\s+(?:البطاقة|بريدي)|"
+    r"code\s+(?:otp|sms|secret|cvv|baridimob|confirmation\s+baridimob)|"
+    r"photo\s+(?:carte\s+)?edahabia\s+recto\s*verso|mot\s+de\s+passe\s+baridimob|"
+    r"ربحت\s+(?:جائزة|مبلغ|هاتف)\s+مع\s+(?:بريد\s+الجزائر|موبيليس|جيزي|أوريدو))",
+    re.IGNORECASE,
+)
 
 
 @dataclass
@@ -328,6 +336,9 @@ def extract_order_payload(
     if payment_method == "COD" and cod_total_dzd is not None and cod_total_dzd >= 30000 and (not commune_obj or not customer_name):
         risk_flags.append("HIGH_VALUE_COD_UNVERIFIED")
         risk_raw += 0.15
+    if _RE_DZ_SCAM_PHISHING.search(text):
+        risk_flags.append("SCAM_PHISHING_SIGNAL")
+        risk_raw += 0.75
 
     risk_score = round(min(1.0, risk_raw), 2)
     risk_level: RiskLevel = "HIGH" if risk_score >= 0.50 else ("MEDIUM" if risk_score >= 0.25 else "LOW")

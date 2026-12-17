@@ -74,6 +74,15 @@ const DARJA_SYNONYM_MAP: Record<string, string[]> = {
   لافاك: ['جامعة', 'كلية', 'universite'],
   ستاد: ['ملعب', 'كرة قدم', 'stade'],
   بنكة: ['بنك', 'مصرف', 'banque'],
+  ريجيستر: ['السجل', 'التجاري', 'cnrc', 'commerce'],
+  فريلانس: ['المقاول', 'الذاتي', 'anae', 'entrepreneur'],
+  كراء: ['إيجار', 'عقد', 'سكن', 'location', 'bail'],
+  ابارطومو: ['شقة', 'سكن', 'عقار', 'appartement'],
+  سكنة: ['شقة', 'سكن', 'عقار', 'aadl'],
+  سيطي: ['إقامة', 'جامعية', 'residence'],
+  كونطابيليتي: ['محاسبة', 'comptable', 'scf'],
+  لامبو: ['الضرائب', 'الجبائية', 'ifu', 'impot'],
+  بيرمي: ['رخصة', 'السياقة', 'permis'],
 };
 
 let _catalogCache: Record<string, any> | null | undefined;

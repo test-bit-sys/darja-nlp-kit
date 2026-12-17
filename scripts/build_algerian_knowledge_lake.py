@@ -50,6 +50,7 @@ from darja_nlp.lake import init_lake_schema
 from darja_nlp.normalizer import normalize
 from darja_nlp.phonetic import darja_phonetic_key
 from dz_algorithms import (
+    Law1807PIIScrubber,
     ShardedParquetWriter,
     clean_text,
     classify_algerian_domain,
@@ -102,10 +103,12 @@ def _phonetic_keys_for_doc(title: str, title_alt: str, commune: str) -> List[str
 class KnowledgeLakeBuilder:
     def __init__(self, db_path: Path, parquet_dir: Path) -> None:
         db_path.parent.mkdir(parents=True, exist_ok=True)
-        if db_path.exists():
-            db_path.unlink()
         self.db_path = db_path
-        self.conn = sqlite3.connect(str(db_path))
+        self.tmp_db_path = db_path.with_suffix(".building.db")
+        for extra in (self.tmp_db_path, Path(str(self.tmp_db_path) + "-wal"), Path(str(self.tmp_db_path) + "-shm")):
+            if extra.exists():
+                extra.unlink()
+        self.conn = sqlite3.connect(str(self.tmp_db_path))
         init_lake_schema(self.conn)
         self.pq_writer = ShardedParquetWriter(parquet_dir, shard_size=40_000, compression="zstd")
         self.seen_ids: Set[str] = set()
@@ -227,7 +230,14 @@ class KnowledgeLakeBuilder:
         self.conn.execute("INSERT INTO docs_fts(docs_fts) VALUES('optimize');")
         self.conn.execute("ANALYZE;")
         self.conn.commit()
+        self.conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+        self.conn.execute("PRAGMA journal_mode = DELETE;")
         self.conn.close()
+        # Atomically swap newly built DB into place
+        for extra in (Path(str(self.db_path) + "-wal"), Path(str(self.db_path) + "-shm")):
+            if extra.exists():
+                extra.unlink(missing_ok=True)
+        self.tmp_db_path.replace(self.db_path)
 
         pq_stats = self.pq_writer.finalize()
         return {
@@ -516,7 +526,7 @@ def ingest_core_kit(b: KnowledgeLakeBuilder) -> None:
             doc_id=f"core_club_{club.get('code','')}",
             title=f"{club.get('name_ar','')} ({club.get('code','')})",
             title_alt=" ".join(club.get("aliases") or []),
-            domain="sports_youth",
+            domain="sports_media",
             subdomain="football_club_dz",
             source="darja_nlp_society",
             license_name="MIT",
@@ -880,7 +890,7 @@ def ingest_official_laws(b: KnowledgeLakeBuilder) -> None:
             key=lambda p: (0 if "articles.parquet" in p.name else (1 if "corpus" in str(p).lower() else 2), str(p)),
         )
         for fp in all_fps:
-            if added >= 45_000:
+            if added >= 185_000:
                 break
             try:
                 if fp.suffix == ".parquet":
@@ -917,9 +927,73 @@ def ingest_official_laws(b: KnowledgeLakeBuilder) -> None:
                     metadata={k: r[k] for k in ("source_url", "date_issued", "law_status", "official_identifier") if r.get(k) not in (None, "None", "")},
                 ):
                     added += 1
-                    if added >= 45_000:
+                    if added >= 185_000:
                         break
         print(f"  [LAW] IPFS Algeria Laws IR (JORADP) -> +{added:,} official legal articles/passages", flush=True)
+
+    # 7) Journal Officiel Archive (1962-2026 index, CC-BY-4.0 UpGrowth-dz) + Traffic v2 / Family v3
+    jo_csv = RAW_DIR / "law_official" / "journal_officiel_archive.csv"
+    if jo_csv.exists():
+        added_jo = 0
+        df_jo = pd.read_csv(jo_csv, on_bad_lines="skip")
+        for idx, r in df_jo.iterrows():
+            yr = str(r.get("year") or "").strip()
+            iss = str(r.get("issue") or "").strip()
+            u_ar = str(r.get("url_ar") or "").strip()
+            u_fr = str(r.get("url_fr") or "").strip()
+            if not yr or not iss:
+                continue
+            body = f"الجريدة الرسمية للجمهورية الجزائرية الديمقراطية الشعبية — السنة {yr}، العدد {iss}"
+            if u_ar and u_ar != "nan":
+                body += f" | النسخة العربية: {u_ar}"
+            if u_fr and u_fr != "nan":
+                body += f" | النسخة الفرنسية: {u_fr}"
+            if b.add_doc(
+                doc_id=f"law_joradp_arch_{yr}_{iss}",
+                title=f"الجريدة الرسمية الجزائرية — العدد {iss} لسنة {yr} (JORADP)",
+                title_alt=f"Journal Officiel Algérie {yr} N°{iss}",
+                domain="law_legislation",
+                subdomain="joradp_archive_index",
+                source="UpGrowth-dz/algeria-open-data",
+                license_name="CC-BY-4.0",
+                lang="ar",
+                quality_score=0.94,
+                content=body,
+                dedup_content=False,
+            ):
+                added_jo += 1
+        print(f"  [LAW] JORADP Archive Index (1962-2026) -> +{added_jo:,} issues", flush=True)
+
+    for slug, sub in (("zeynou09__traffic_law_v2", "traffic_law_v2"), ("zeynou09__family_law_v3", "family_law_v3")):
+        sdir = RAW_DIR / "law_qa" / slug
+        if not sdir.exists():
+            continue
+        added_lqa = 0
+        for fp in sorted(sdir.rglob("*.parquet")):
+            try:
+                df_q = pd.read_parquet(fp)
+            except Exception:
+                continue
+            for idx, r in df_q.iterrows():
+                ins = clean_text(str(r.get("instruction") or ""))
+                inp = clean_text(str(r.get("input") or ""))
+                out = clean_text(str(r.get("output") or ""), preserve_newlines=True)
+                if len(out) < 20:
+                    continue
+                if b.add_doc(
+                    doc_id=f"law_qa_{sub}_{idx:04d}",
+                    title=f"{inp} — {ins}"[:180] if inp else ins[:180],
+                    title_alt=sub,
+                    domain="law_legislation",
+                    subdomain=sub,
+                    source=slug.replace("__", "/"),
+                    license_name="MIT",
+                    lang="ar",
+                    quality_score=0.96,
+                    content=f"السؤال: {ins}\nالمرجع: {inp}\nالنص/الإجابة: {out}",
+                ):
+                    added_lqa += 1
+        print(f"  [LAW] {slug:38s} -> +{added_lqa:,} legal Q&A docs", flush=True)
 
 
 def ingest_edu_and_logistics(b: KnowledgeLakeBuilder) -> None:
@@ -1080,13 +1154,42 @@ def ingest_wikipedia_algeria(b: KnowledgeLakeBuilder) -> None:
                     subdomain=f"wikipedia_{lang}",
                     source=f"wikipedia_{lang}_algeria",
                     license_name="CC-BY-SA-4.0",
-                    lang="kabyle_latin" if lang == "kab" else ("ar" if lang == "ar" else "latin_fr"),
+                    lang="kabyle_latin" if lang == "kab" else ("ar" if lang == "ar" else ("latin_en" if lang == "en" else "latin_fr")),
                     quality_score=0.94,
                     content=txt[:3500],
                     metadata={"url": r.get("url"), "category": cat},
                 ):
                     added += 1
         print(f"  [WIKI] {fp.name:30s} -> +{added:,} encyclopedia articles", flush=True)
+
+    # Full Plaintext Kabyle Wikipedia (ffatty/plaintext-wikipedia-full-kabyle, CC-BY-SA-4.0)
+    kab_full = RAW_DIR / "tamazight" / "ffatty__plaintext-wikipedia-full-kabyle" / "articles.parquet"
+    if kab_full.exists():
+        added_kf = 0
+        try:
+            df_kf = pd.read_parquet(kab_full, columns=["title", "text", "article_url"])
+            for idx, r in df_kf.iterrows():
+                ttl = clean_text(str(r.get("title") or ""))
+                txt = clean_text(str(r.get("text") or ""), preserve_newlines=True)
+                if not ttl or len(txt) < 120 or txt.startswith("{|") or "asebter agejdan" in ttl.lower():
+                    continue
+                if b.add_doc(
+                    doc_id=f"wiki_kab_full_{idx:05d}",
+                    title=ttl[:180],
+                    title_alt="Wikipedia Taqbaylit (Full)",
+                    domain="tamazight_amazigh",
+                    subdomain="wikipedia_kab_full",
+                    source="ffatty/plaintext-wikipedia-full-kabyle",
+                    license_name="CC-BY-SA-4.0",
+                    lang="kabyle_latin",
+                    quality_score=0.94,
+                    content=txt[:3500],
+                    metadata={"url": str(r.get("article_url") or "")},
+                ):
+                    added_kf += 1
+        except Exception as exc:
+            print(f"  [WARN] kab full wiki: {exc}", flush=True)
+        print(f"  [WIKI] Full Kabyle Wikipedia (ffatty) -> +{added_kf:,} full articles", flush=True)
 
 
 def ingest_tamazight_and_lexicons(b: KnowledgeLakeBuilder) -> None:
@@ -1246,6 +1349,555 @@ def ingest_tamazight_and_lexicons(b: KnowledgeLakeBuilder) -> None:
                     added += 1
         print(f"  [TZ]  {slug:48s} -> +{added:,} entries", flush=True)
 
+    # Kabyle Toponyms (ODbL) & Kabyle Road Traffic Code (CC-BY-SA-4.0)
+    top_dir = RAW_DIR / "tamazight" / "taqbaylit__kabyle-toponyms"
+    if top_dir.exists():
+        added_top = 0
+        for fp in sorted(top_dir.rglob("*.parquet")):
+            try:
+                df_t = pd.read_parquet(fp)
+            except Exception:
+                continue
+            for idx, r in enumerate(df_t.to_dict("records")):
+                pairs = [f"{k}: {str(v).strip()}" for k, v in r.items() if v is not None and str(v).strip() not in ("", "nan", "None")]
+                if not pairs:
+                    continue
+                t0 = str(r.get("kab") or r.get("name") or next((v for v in r.values() if v is not None and str(v).strip()), ""))[:140]
+                if b.add_doc(
+                    doc_id=f"tz_toponym_{idx:05d}",
+                    title=f"اسم مكان أمازيغي: {t0}",
+                    title_alt=str(r.get("fr") or r.get("ar") or ""),
+                    domain="tamazight_amazigh",
+                    subdomain="kabyle_toponym",
+                    source="taqbaylit/kabyle-toponyms",
+                    license_name="ODbL",
+                    lang="kabyle_latin",
+                    quality_score=0.94,
+                    content=" | ".join(pairs)[:1200],
+                    dedup_content=False,
+                ):
+                    added_top += 1
+        print(f"  [TZ]  taqbaylit/kabyle-toponyms -> +{added_top:,} Algerian Amazigh toponyms", flush=True)
+
+    rtc_dir = RAW_DIR / "tamazight" / "taqbaylit__Kabyle_Road_Traffic_Code"
+    if rtc_dir.exists():
+        added_rtc = 0
+        for fp in sorted(rtc_dir.rglob("*")):
+            if fp.suffix not in (".csv", ".jsonl"):
+                continue
+            try:
+                rows_it = pd.read_csv(fp, on_bad_lines="skip").to_dict("records") if fp.suffix == ".csv" else [json.loads(ln) for ln in fp.read_text(encoding="utf-8", errors="ignore").splitlines() if ln.strip()]
+            except Exception:
+                continue
+            for idx, r in enumerate(rows_it):
+                if not isinstance(r, dict):
+                    continue
+                pairs = [f"{k}: {str(v).strip()}" for k, v in r.items() if v is not None and str(v).strip() not in ("", "nan", "None")]
+                if not pairs:
+                    continue
+                if b.add_doc(
+                    doc_id=f"tz_traffic_{fp.stem}_{idx:04d}",
+                    title=f"قانون المرور بالقبائلية — {pairs[0][:120]}",
+                    domain="tamazight_amazigh",
+                    subdomain="kabyle_traffic_code",
+                    source="taqbaylit/Kabyle_Road_Traffic_Code",
+                    license_name="CC-BY-SA-4.0",
+                    lang="kabyle_latin",
+                    quality_score=0.95,
+                    content=" | ".join(pairs)[:1500],
+                ):
+                    added_rtc += 1
+        print(f"  [TZ]  taqbaylit/Kabyle_Road_Traffic_Code -> +{added_rtc:,} traffic rules", flush=True)
+
+
+def ingest_business_cnrc_anae_cod(b: KnowledgeLakeBuilder) -> None:
+    print("[9/12] Ingesting CNRC 2026, ANAE Auto-Entrepreneur 2026, SCF Accounting & 69-Wilaya COD Tariffs...", flush=True)
+    # 1. CNRC 2026 (2,136 official business activity codes)
+    cnrc_p = RAW_DIR / "economy_business" / "cnrc_activities_2026.csv"
+    if cnrc_p.exists():
+        added = 0
+        df = pd.read_csv(cnrc_p, on_bad_lines="skip")
+        for idx, r in df.iterrows():
+            code = str(r.get("code") or "").strip()
+            ar = clean_text(str(r.get("label_ar") or ""))
+            fr = clean_text(str(r.get("label_fr") or ""))
+            en = clean_text(str(r.get("label_en") or ""))
+            cont = clean_text(str(r.get("contenue_fr") or ""))
+            tut = clean_text(str(r.get("tutelle_fr") or ""))
+            auth = clean_text(str(r.get("type_autorisation_fr") or ""))
+            if not code or (not ar and not fr):
+                continue
+            body = (
+                f"رمز السجل التجاري الجزائري (CNRC): {code} | التسمية بالعربية: {ar} | FR: {fr}"
+                + (f" | EN: {en}" if en and en != "nan" else "")
+                + (f" | الوصاية: {tut}" if tut and tut != "nan" else "")
+                + (f" | الترخيص: {auth}" if auth and auth != "nan" else "")
+                + (f" | محتوى النشاط: {cont}" if cont and cont != "nan" else "")
+            )
+            if b.add_doc(
+                doc_id=f"cnrc_2026_{code}_{idx}",
+                title=f"رمز CNRC {code} — {ar or fr}"[:200],
+                title_alt=f"{fr} {en}".strip()[:200],
+                domain="economy_finance",
+                subdomain="cnrc_activity_code",
+                source="UpGrowth-dz/algeria-open-data",
+                license_name="CC-BY-4.0",
+                lang="ar" if ar else "latin_fr",
+                quality_score=0.97,
+                content=body[:2500],
+                metadata={"code": code, "status": str(r.get("status") or "")},
+                dedup_content=False,
+            ):
+                added += 1
+        print(f"  [BIZ] CNRC 2026 Commercial Codes -> +{added:,} official activities", flush=True)
+
+    # 2. ANAE Auto-Entrepreneur 2026 (1,564 official freelance codes)
+    anae_p = RAW_DIR / "economy_business" / "anae_auto_entrepreneur_2026.csv"
+    if anae_p.exists():
+        added = 0
+        df = pd.read_csv(anae_p, on_bad_lines="skip")
+        for idx, r in df.iterrows():
+            code = str(r.get("code") or "").strip().zfill(6)
+            ar = clean_text(str(r.get("label_ar") or ""))
+            fr = clean_text(str(r.get("label_fr") or ""))
+            en = clean_text(str(r.get("label_en") or ""))
+            dom_ar = clean_text(str(r.get("domain_ar") or ""))
+            dom_fr = clean_text(str(r.get("domain_fr") or ""))
+            if not code or (not ar and not fr):
+                continue
+            body = (
+                f"رمز نشاط المقاول الذاتي في الجزائر (ANAE): {code} | النشاط: {ar} ({fr})"
+                + (f" | EN: {en}" if en and en != "nan" else "")
+                + f" | المجال: {dom_ar} ({dom_fr}) | النظام: ضريبة IFU 0.5% واشتراك CASNOS 24,000 دج/سنة"
+            )
+            if b.add_doc(
+                doc_id=f"anae_2026_{code}_{idx}",
+                title=f"رمز المقاول الذاتي ANAE {code} — {ar or fr}"[:200],
+                title_alt=f"{fr} {dom_fr}".strip()[:200],
+                domain="economy_finance",
+                subdomain="anae_auto_entrepreneur",
+                source="UpGrowth-dz/algeria-open-data",
+                license_name="CC-BY-4.0",
+                lang="ar" if ar else "latin_fr",
+                quality_score=0.98,
+                content=body[:2000],
+                metadata={"code": code, "domain_ar": dom_ar},
+                dedup_content=False,
+            ):
+                added += 1
+        print(f"  [BIZ] ANAE 2026 Auto-Entrepreneur Codes -> +{added:,} activities", flush=True)
+
+    # 3. Algerian SCF Accounting Chart of Accounts (641 accounts)
+    scf_p = RAW_DIR / "economy_business" / "algeria_plan_comptable_scf.csv"
+    if scf_p.exists():
+        added = 0
+        df = pd.read_csv(scf_p, on_bad_lines="skip")
+        for idx, r in df.iterrows():
+            code = str(r.iloc[0]).strip()
+            name = clean_text(str(r.iloc[1]))
+            if not code or not name or name == "nan":
+                continue
+            if b.add_doc(
+                doc_id=f"scf_acct_{code}_{idx}",
+                title=f"حساب المحاسبة الجزائري SCF {code} — {name}"[:200],
+                title_alt=f"Plan Comptable Algérien SCF {code}",
+                domain="economy_finance",
+                subdomain="plan_comptable_scf",
+                source="DZOpenSource/open-datasets",
+                license_name="MIT",
+                lang="latin_fr",
+                quality_score=0.95,
+                content=f"النظام المحاسبي المالي الجزائري (SCF): رقم الحساب {code} — {name}",
+                dedup_content=False,
+            ):
+                added += 1
+        print(f"  [BIZ] Algerian SCF Plan Comptable -> +{added:,} accounts", flush=True)
+
+    # 4. Real 69-Wilaya COD Shipping Tariffs (CC0-1.0)
+    cod_p = RAW_DIR / "ecommerce_geo" / "algeria_cod_shipping_tariff_69.json"
+    if cod_p.exists():
+        added = 0
+        rows = json.loads(cod_p.read_text(encoding="utf-8", errors="replace"))
+        for r in rows:
+            wc = _safe_int(r.get("code"))
+            ar = str(r.get("name_ar") or "").strip()
+            fr = str(r.get("name") or "").strip()
+            home = r.get("home_dzd")
+            desk = r.get("desk_dzd")
+            if wc is None:
+                continue
+            if b.add_doc(
+                doc_id=f"cod_tariff_69_{wc:02d}",
+                title=f"تسعيرة التوصيل COD لولاية {ar} ({wc:02d}) — {home} دج للمنزل / {desk} دج ستوب ديسك",
+                title_alt=f"COD Tariff Wilaya {wc:02d} {fr}",
+                domain="ecommerce_logistics",
+                subdomain="cod_tariff_69",
+                source="hartemyaakoub/algeria-cod-shipping-tariff",
+                license_name="CC0-1.0",
+                wilaya_code=wc,
+                lang="ar",
+                quality_score=0.98,
+                content=f"متوسط أسعار التوصيل بالدفع عند الاستلام (COD) إلى ولاية {ar} ({fr} - {wc:02d}): التوصيل لباب الدار {home} دج | التوصيل لمكتب التوصيل (Stop Desk) {desk} دج (مرجع {r.get('sources', 5)} شركات توصيل جزائرية).",
+                metadata={"home_dzd": home, "desk_dzd": desk},
+            ):
+                added += 1
+        print(f"  [ECOM] 69-Wilaya COD Shipping Tariffs -> +{added:,} wilayas", flush=True)
+
+
+def ingest_real_estate_and_higher_ed(b: KnowledgeLakeBuilder) -> None:
+    print("[10/12] Ingesting Algerian Real Estate (PII-scrubbed), Tenancy Rules & University Filières/Residences...", flush=True)
+    # 1. Verified Algerian Rent & Landlord Rules 2026 (CC-BY-4.0)
+    rent_csv = RAW_DIR / "real_estate" / "algeria_rent_landlord_rules_2026.csv"
+    if rent_csv.exists():
+        added = 0
+        df = pd.read_csv(rent_csv, on_bad_lines="skip")
+        for idx, r in df.iterrows():
+            fld = clean_text(str(r.get("field") or ""))
+            val = clean_text(str(r.get("value") or ""))
+            note = clean_text(str(r.get("note") or ""))
+            if not fld or not val:
+                continue
+            if b.add_doc(
+                doc_id=f"rent_rule_dz_{idx:03d}",
+                title=f"قواعد الكراء والعقار في الجزائر: {fld}",
+                title_alt=str(r.get("topic") or "tenancy_law"),
+                domain="real_estate_housing",
+                subdomain="rent_landlord_law",
+                source="izirento/izirento-algeria-rent-index",
+                license_name="CC-BY-4.0",
+                lang="latin_en",
+                quality_score=0.96,
+                content=f"قاعدة الإيجار في الجزائر ({r.get('topic','')}) — {fld}: {val} | ملاحظة: {note} | المصدر: {r.get('source_publisher','')}",
+            ):
+                added += 1
+        print(f"  [RE] Algeria Rent & Landlord Rules -> +{added:,} rules", flush=True)
+
+    # 2. callioua/algerian-real-estate (186K listings -> clean, PII-scrubbed, up to 110,000 indexed!)
+    re_dir = RAW_DIR / "real_estate" / "callioua__algerian-real-estate"
+    if re_dir.exists():
+        added = 0
+        for fp in sorted(re_dir.rglob("*.parquet")):
+            if added >= 110_000:
+                break
+            try:
+                df = pd.read_parquet(
+                    fp,
+                    columns=[c for c in ("id", "title", "description", "price_normalized", "priceUnit", "category_name", "city_name", "region_name", "superficie", "pieces") if True],
+                )
+            except Exception:
+                try:
+                    df = pd.read_parquet(fp)
+                except Exception:
+                    continue
+            for idx, r in enumerate(df.to_dict("records")):
+                if added >= 110_000:
+                    break
+                ttl = clean_text(str(r.get("title") or ""))
+                desc = clean_text(str(r.get("description") or ""))
+                if not ttl or len(ttl) < 6:
+                    continue
+                ttl_s, _ = Law1807PIIScrubber.scrub(ttl)
+                desc_s, _ = Law1807PIIScrubber.scrub(desc[:500])
+                reg = str(r.get("region_name") or "").strip()
+                city = str(r.get("city_name") or "").strip()
+                cat = str(r.get("category_name") or "").strip()
+                price = r.get("price_normalized")
+                unit = str(r.get("priceUnit") or "").strip()
+                sup = r.get("superficie")
+                pcs = r.get("pieces")
+                parts = [f"إعلان عقاري جزائري: {ttl_s}"]
+                if cat and cat != "nan":
+                    parts.append(f"| النوع: {cat}")
+                if reg and reg != "nan":
+                    parts.append(f"| الولاية: {reg}")
+                if city and city != "nan":
+                    parts.append(f"| البلدية/الحي: {city}")
+                if price is not None and str(price) != "nan":
+                    parts.append(f"| السعر: {price} {unit}".strip())
+                if sup is not None and str(sup) != "nan":
+                    parts.append(f"| المساحة: {sup} م²")
+                if pcs is not None and str(pcs) != "nan":
+                    parts.append(f"| الغرف: {pcs}")
+                if desc_s and desc_s != "nan":
+                    parts.append(f"| الوصف: {desc_s}")
+                if b.add_doc(
+                    doc_id=f"re_dz_{r.get('id', idx)}_{idx}",
+                    title=f"{ttl_s} ({reg})"[:200] if reg and reg != "nan" else ttl_s[:200],
+                    title_alt=f"{cat} {city} {reg}".strip()[:180],
+                    domain="real_estate_housing",
+                    subdomain=cat[:40] if cat and cat != "nan" else "real_estate_listing",
+                    source="callioua/algerian-real-estate",
+                    license_name="Open Community Data (Law 18-07 PII-Scrubbed)",
+                    commune=city if city != "nan" else "",
+                    quality_score=0.86,
+                    tier="silver",
+                    content=" ".join(parts)[:1200],
+                    dedup_content=False,
+                ):
+                    added += 1
+        print(f"  [RE] Algerian Real Estate Listings (PII-Scrubbed) -> +{added:,} listings", flush=True)
+
+    # 3. Algerian University Filières, Residences, Universities & Training Catalogue
+    fil_p = RAW_DIR / "education" / "dz_univ_filieres.json"
+    if fil_p.exists():
+        added = 0
+        obj = json.loads(fil_p.read_text(encoding="utf-8", errors="replace"))
+        for dom_item in obj.get("domains", []):
+            dname = str(dom_item.get("nom") or "")
+            dcode = str(dom_item.get("code") or "")
+            fils = dom_item.get("filieres") or []
+            if b.add_doc(
+                doc_id=f"univ_domain_{dcode}",
+                title=f"ميدان جامعي جزائري ({dcode}): {dname}",
+                domain="education_science",
+                subdomain="university_filiere",
+                source="dibabdelkrimyt98/json-files-data-algeria",
+                license_name="MIT",
+                lang="ar",
+                quality_score=0.96,
+                content=f"ميدان التكوين الجامعي الجزائري {dname} (الرمز {dcode}) | التخصصات والشعب (Filières): {'، '.join(str(x) for x in fils)}",
+            ):
+                added += 1
+        print(f"  [EDU] University Domains & Filières -> +{added:,} domains", flush=True)
+
+    res_p = RAW_DIR / "education" / "dz_univ_residences.json"
+    if res_p.exists():
+        added = 0
+        obj = json.loads(res_p.read_text(encoding="utf-8", errors="replace"))
+        for dir_item in obj.get("directions_oeuvres_universitaires", []):
+            w_info = dir_item.get("wilaya") or {}
+            wc = _safe_int(w_info.get("id"))
+            wn = str(w_info.get("nom") or dir_item.get("nom_direction") or "")
+            for idx, r in enumerate(dir_item.get("residences_universitaires") or []):
+                rname = str(r.get("nom") or "").strip()
+                if not rname:
+                    continue
+                if b.add_doc(
+                    doc_id=f"univ_res_{wc or 0}_{idx}_{hashlib.md5(rname.encode('utf-8')).hexdigest()[:6]}",
+                    title=f"{rname} — ولاية {wn}",
+                    domain="education_science",
+                    subdomain="university_residence",
+                    source="dibabdelkrimyt98/json-files-data-algeria",
+                    license_name="MIT",
+                    wilaya_code=wc,
+                    lang="ar",
+                    quality_score=0.95,
+                    content=f"إقامة جامعية جزائرية (ONOU): {rname} | مديرية الخدمات الجامعية: {dir_item.get('nom_direction','')} | الولاية: {wn}",
+                ):
+                    added += 1
+        print(f"  [EDU] Algerian University Residences (ONOU) -> +{added:,} residences", flush=True)
+
+    tr_dir = RAW_DIR / "education" / "tkawen__algeria-training-catalogue"
+    if tr_dir.exists():
+        added = 0
+        for fp in sorted(tr_dir.rglob("*.csv")):
+            df_t = pd.read_csv(fp, on_bad_lines="skip")
+            for idx, r in df_t.iterrows():
+                code = str(r.get("code") or idx)
+                ar = clean_text(str(r.get("title_ar") or ""))
+                fr = clean_text(str(r.get("title_fr") or ""))
+                sub_ar = clean_text(str(r.get("subtitle_ar") or ""))
+                facts = clean_text(str(r.get("facts") or ""))[:1000]
+                if not ar and not fr:
+                    continue
+                if b.add_doc(
+                    doc_id=f"tkawen_tr_{code}",
+                    title=f"تكوين مهني وتجاري ({code}): {ar or fr}"[:200],
+                    title_alt=fr[:180],
+                    domain="education_science",
+                    subdomain="algeria_training_catalogue",
+                    source="tkawen/algeria-training-catalogue",
+                    license_name="CC-BY-4.0",
+                    lang="ar",
+                    quality_score=0.96,
+                    content=f"دورة تكوينية جزائرية ({code}): {ar} ({fr}) | {sub_ar} | معطيات: {facts}",
+                ):
+                    added += 1
+        print(f"  [EDU] tkawen Algeria Training Catalogue -> +{added:,} courses", flush=True)
+
+
+def ingest_macro_and_wikidata(b: KnowledgeLakeBuilder) -> None:
+    print("[11/12] Ingesting World Bank / WFP / Ports / OSM Health Indicators + Wikidata CC0 Algeria (6,791 entities)...", flush=True)
+    # 1. Wikidata CC0 Algeria (6,791 structured entities: people, places, heritage, orgs, clubs)
+    wd_p = RAW_DIR / "wikidata_algeria" / "wikidata_algeria_entities.jsonl"
+    if wd_p.exists():
+        added_wd = 0
+        with open(wd_p, encoding="utf-8", errors="ignore") as f:
+            for ln in f:
+                if not ln.strip():
+                    continue
+                try:
+                    r = json.loads(ln)
+                except Exception:
+                    continue
+                qid = str(r.get("qid") or "")
+                lar = clean_text(str(r.get("label_ar") or ""))
+                lfr = clean_text(str(r.get("label_fr") or ""))
+                len_ = clean_text(str(r.get("label_en") or ""))
+                dar = clean_text(str(r.get("desc_ar") or ""))
+                dfr = clean_text(str(r.get("desc_fr") or ""))
+                cat = str(r.get("category") or "")
+                typ = clean_text(str(r.get("type_or_occ") or ""))
+                title = lar or lfr or len_
+                if not title or len(title) < 2:
+                    continue
+                if cat == "algerian_people":
+                    dom = "history_biography"
+                elif cat == "algerian_orgs_companies_clubs":
+                    dom = "sports_media" if "football" in typ.lower() or "club" in typ.lower() else "economy_finance"
+                else:
+                    dom = "geography_infra" if typ.lower() in ("city", "town", "mountain", "river", "airport", "train station", "port") else "culture_heritage"
+                body = f"{title}" + (f" ({lfr})" if lfr and lfr != title else "") + (f" | {len_}" if len_ and len_ not in (title, lfr) else "")
+                if typ:
+                    body += f" | التصنيف: {typ}"
+                if dar:
+                    body += f" | الوصف: {dar}"
+                elif dfr:
+                    body += f" | Description: {dfr}"
+                if r.get("coord"):
+                    body += f" | الإحداثيات: {r['coord']}"
+                if b.add_doc(
+                    doc_id=f"wikidata_{qid}",
+                    title=title[:200],
+                    title_alt=f"{lfr} {len_}".strip()[:200],
+                    domain=dom,
+                    subdomain=cat,
+                    source="wikidata_algeria_cc0",
+                    license_name="CC0-1.0 (Wikidata)",
+                    lang="ar" if lar else "latin_fr",
+                    quality_score=0.95,
+                    content=body[:1500],
+                    metadata={"qid": qid, "type": typ},
+                ):
+                    added_wd += 1
+        print(f"  [WD]  Wikidata CC0 Algeria Entities -> +{added_wd:,} entities", flush=True)
+
+    # 2. World Bank Combined Indicators for Algeria (concat all splits, group by indicator with latest 6 years!)
+    wb_dir = RAW_DIR / "economy_macro" / "electricsheepafrica__africa-world-bank-combined-indicators-for-algeria"
+    if wb_dir.exists():
+        added_wb = 0
+        dfs_wb = []
+        for fp in sorted(wb_dir.rglob("*.parquet")):
+            try:
+                dfs_wb.append(pd.read_parquet(fp))
+            except Exception:
+                continue
+        if dfs_wb:
+            df = pd.concat(dfs_wb, ignore_index=True).dropna(subset=["indicator_name", "value", "year"]).drop_duplicates(subset=["indicator_name", "year"])
+            for ind_name, grp in df.groupby("indicator_name"):
+                grp_s = grp.sort_values("year", ascending=False).head(6)
+                code = str(grp_s.iloc[0].get("indicator_code") or "")
+                series_str = " | ".join(f"{int(r.year)}: {round(float(r.value), 3)}" for r in grp_s.itertuples())
+                dom, _ = classify_algerian_domain(str(ind_name))
+                if dom == "general_conversation":
+                    dom = "economy_finance"
+                if b.add_doc(
+                    doc_id=f"wb_dz_{hashlib.md5(str(ind_name).encode('utf-8')).hexdigest()[:12]}",
+                    title=f"مؤشر البنك الدولي للجزائر: {str(ind_name)[:160]}",
+                    title_alt=f"World Bank Algeria ({code})",
+                    domain=dom,
+                    subdomain="world_bank_indicator",
+                    source="WorldBank/electricsheepafrica",
+                    license_name="CC-BY-4.0",
+                    lang="latin_en",
+                    quality_score=0.96,
+                    content=f"مؤشر رسمي للجزائر (World Bank — {code}): {ind_name} | القيم السنوية الأخيرة: {series_str}",
+                ):
+                    added_wb += 1
+        print(f"  [MAC] World Bank Algeria Indicators -> +{added_wb:,} indicators", flush=True)
+
+    # 3. WFP Algeria Food Prices (concat all splits, grouped by market + commodity)
+    wfp_dir = RAW_DIR / "economy_macro" / "electricsheepafrica__africa-wfp-food-prices-for-algeria"
+    if wfp_dir.exists():
+        added_wfp = 0
+        dfs_wfp = []
+        for fp in sorted(wfp_dir.rglob("*.parquet")):
+            try:
+                dfs_wfp.append(pd.read_parquet(fp))
+            except Exception:
+                continue
+        if dfs_wfp:
+            df = pd.concat(dfs_wfp, ignore_index=True).drop_duplicates(subset=["market", "commodity", "date"])
+            for (mkt, comm), grp in df.groupby(["market", "commodity"]):
+                grp_s = grp.sort_values("date", ascending=False).head(4)
+                latest = grp_s.iloc[0]
+                hist = " | ".join(f"{str(r.date)[:10]}: {r.price} {r.currency}/{r.unit}" for r in grp_s.itertuples())
+                if b.add_doc(
+                    doc_id=f"wfp_dz_{hashlib.md5(f'{mkt}_{comm}'.encode('utf-8')).hexdigest()[:12]}",
+                    title=f"أسعار الغذاء في الجزائر ({mkt}) — {comm}",
+                    title_alt=f"WFP Algeria {latest.get('admin1','')}",
+                    domain="agriculture_env",
+                    subdomain="wfp_food_prices",
+                    source="WFP/electricsheepafrica",
+                    license_name="CC-BY-4.0",
+                    lang="latin_en",
+                    quality_score=0.93,
+                    content=f"رصد أسعار المواد الغذائية الأساسية في الجزائر (WFP): السوق {mkt} ({latest.get('admin1','')}) | المادة: {comm} ({latest.get('category','')}) | آخر الأسعار المسجلة: {hist}",
+                ):
+                    added_wfp += 1
+        print(f"  [MAC] WFP Algeria Food Prices -> +{added_wfp:,} market-commodity series", flush=True)
+
+    # 4. OSM Health Facilities in Algeria (9,342 facilities)
+    hf_dir = RAW_DIR / "economy_macro" / "electricsheepafrica__africa-health-facilities-algeria"
+    if hf_dir.exists():
+        added_hf = 0
+        for fp in sorted(hf_dir.rglob("*.parquet")):
+            try:
+                df = pd.read_parquet(fp)
+            except Exception:
+                continue
+            for idx, r in enumerate(df.to_dict("records")):
+                nm = clean_text(str(r.get("name") or ""))
+                if not nm or nm == "nan" or len(nm) < 3:
+                    continue
+                city = clean_text(str(r.get("addr_city") or ""))
+                amen = clean_text(str(r.get("amenity") or r.get("healthcare") or "health_facility"))
+                if b.add_doc(
+                    doc_id=f"osm_health_dz_{r.get('osm_id', idx)}",
+                    title=nm[:180],
+                    title_alt=f"{amen} {city}".strip()[:160],
+                    domain="health_medicine",
+                    subdomain=f"osm_{amen[:30]}",
+                    source="OSM_Healthsites/electricsheepafrica",
+                    license_name="ODbL / Open Data",
+                    commune=city if city != "nan" else "",
+                    quality_score=0.89,
+                    content=f"مرفق صحي جزائري ({amen}): {nm}" + (f" | المدينة: {city}" if city and city != "nan" else "") + f" | الإحداثيات: {r.get('y','')}, {r.get('x','')}",
+                ):
+                    added_hf += 1
+        print(f"  [MAC] OSM Algeria Health Facilities -> +{added_hf:,} facilities", flush=True)
+
+    # 5. Algeria Maritime Ports Activity Summary (concat all splits, grouped by port + year)
+    ports_dir = RAW_DIR / "economy_macro" / "electricsheepafrica__africa-ports-algeria"
+    if ports_dir.exists():
+        added_pt = 0
+        dfs_pt = []
+        for fp in sorted(ports_dir.rglob("*.parquet")):
+            try:
+                dfs_pt.append(pd.read_parquet(fp))
+            except Exception:
+                continue
+        if dfs_pt:
+            df = pd.concat(dfs_pt, ignore_index=True).drop_duplicates(subset=["portname", "date"]) if "date" in dfs_pt[0].columns else pd.concat(dfs_pt, ignore_index=True)
+            for (pname, yr), grp in df.groupby(["portname", "year"]):
+                calls = int(grp["portcalls"].sum()) if "portcalls" in grp else 0
+                imp = round(float(grp["import"].sum()), 1) if "import" in grp else 0.0
+                exp = round(float(grp["export"].sum()), 1) if "export" in grp else 0.0
+                if b.add_doc(
+                    doc_id=f"port_dz_{pname}_{yr}",
+                    title=f"ميناء {pname} الجزائري — نشاط الملاحة البحرية لسنة {yr}",
+                    title_alt=f"Port of {pname} Algeria {yr}",
+                    domain="economy_finance",
+                    subdomain="algeria_maritime_port",
+                    source="PortWatch/electricsheepafrica",
+                    license_name="Open Data",
+                    lang="ar",
+                    quality_score=0.94,
+                    content=f"إحصائيات الميناء الجزائري {pname} لسنة {yr}: عدد رسوّ السفن {calls:,} | حجم الواردات التقديري {imp:,.1f} | حجم الصادرات التقديري {exp:,.1f}",
+                ):
+                    added_pt += 1
+        print(f"  [MAC] Algeria Maritime Ports Activity -> +{added_pt:,} port-year records", flush=True)
+
 
 def main() -> None:
     t0 = time.perf_counter()
@@ -1262,11 +1914,14 @@ def main() -> None:
     ingest_asjp_cerist(builder)
     ingest_wikipedia_algeria(builder)
     ingest_tamazight_and_lexicons(builder)
+    ingest_business_cnrc_anae_cod(builder)
+    ingest_real_estate_and_higher_ed(builder)
+    ingest_macro_and_wikidata(builder)
 
     elapsed = round(time.perf_counter() - t0, 2)
     stats = builder.build_indexes_and_close(
         {
-            "version": "2.0.0",
+            "version": "4.0.0",
             "built_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "build_seconds": str(elapsed),
             "engine": "SQLite FTS5 BM25 + DarjaPhonex + Weighted RRF",

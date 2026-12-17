@@ -1883,4 +1883,38 @@ describe('Hardening, NLP Boundary Fixes, CCP/RIP Checksums & Server Guards', () 
     const tSearch = executeAgentTool('search_algerian_knowledge_lake', { query: 'فريضة الميراث', top_k: 3 });
     assert.ok(tSearch.count >= 1);
   });
+
+  it('should support v4 wilaya-by-number, fractional Darja currency, BaridiMob scam guard, and v4 core datasets', () => {
+    // 1. Wilaya-by-number in natural Arabic & French sentences
+    assert.equal(resolveWilaya('ما هي الولاية رقم 69 في الجزائر؟')?.code, 69);
+    assert.ok(extractEntities('توصيل إلى ولاية رقم 59').wilayas.some((w) => w.code === 59));
+    assert.ok(extractEntities('livraison wilaya n° 68').wilayas.some((w) => w.code === 68));
+
+    // 2. Fractional Algerian Darja currency expressions
+    assert.equal(convertAlgerianCurrency('3 ملاين ونص').dzd, 35000);
+    assert.equal(convertAlgerianCurrency('مليون ونص').dzd, 15000);
+    assert.equal(convertAlgerianCurrency('زوج ملاين ونص').dzd, 25000);
+    assert.equal(convertAlgerianCurrency('مليون وربع').dzd, 12500);
+    assert.equal(convertAlgerianCurrency('نص مليون').dzd, 5000);
+    assert.equal(convertAlgerianCurrency('2 ملاير ونص').dzd, 25000000);
+    assert.equal(convertAlgerianCurrency('نص مليار').dzd, 5000000);
+    assert.equal(convertAlgerianCurrency('3 mlayen w noss').dzd, 35000);
+
+    // 3. BaridiMob / Edahabia phishing scam guard
+    const scamOrd = extractOrderPayload('ابعثلي الكود اللي جاك في SMS تاع بريدي موب 0550112233 وهران');
+    assert.ok(scamOrd.riskFlags.includes('SCAM_PHISHING_SIGNAL'));
+    assert.equal(scamOrd.riskLevel, 'HIGH');
+    assert.equal(scamOrd.readyForDispatch, false);
+
+    // 4. Emotion factual neutral & Arabizi shadow
+    assert.equal(analyzeEmotion('وصل الطرد اليوم على الساعة الثالثة مساءً').emotion, 'NEUTRAL');
+    assert.equal(analyzeEmotion('far7an bezzaf lyoum 🎉').emotion, 'JOY');
+
+    // 5. Core v4 expanded counts & 5-variety Tamazight
+    assert.ok((getProceduresData().procedures || []).length >= 130);
+    assert.ok((getLawData().entries || []).length >= 75);
+    const tz = getSocietyData().tamazight_terms || [];
+    assert.ok(tz.length >= 150);
+    assert.ok(tz.some((t: any) => String(t.variant || '').includes('Chenoui')));
+  });
 });

@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Literal, Optional, Tuple
 
+from .arabizi import arabizi_to_arabic
+
 _DATA_DIR = Path(__file__).parent / 'data'
 
 EmotionLabel = Literal[
@@ -34,6 +36,7 @@ _RE_TASHKEEL = re.compile(r'[\u064B-\u065F\u0670\u0640]')
 _RE_ELONG = re.compile(r'(.)\1{2,}')
 _RE_TOK = re.compile(r'[\u0600-\u06FFa-zA-Z0-9_#]+|[\U0001F300-\U0001FAFF\u2600-\u27BF]')
 _RE_LETTER = re.compile(r'[a-zA-Z\u0600-\u06FF]')
+_RE_LATIN_ANY = re.compile(r'[a-zA-Z]')
 
 _NEG_MARKERS = frozenset({
     'ما', 'مش', 'ماشي', 'مشي', 'موش', 'ماش', 'لا', 'والو', 'غير', 'بدون', 'بلا', 'لم', 'لن',
@@ -114,6 +117,17 @@ def _extract_emotion_features(text: str) -> Dict[str, float]:
 
     for i in range(len(toks) - 1):
         add(f'{toks[i]}_{toks[i + 1]}', 1.0)
+
+    if _RE_LATIN_ANY.search(t):
+        ar_txt = arabizi_to_arabic(text).lower()
+        ar_txt = _RE_MENTION.sub(' ', _RE_URL.sub(' ', ar_txt))
+        ar_txt = re.sub(r'[أإآ]', 'ا', _RE_TASHKEEL.sub('', ar_txt)).replace('ة', 'ه').replace('ى', 'ي')
+        ar_toks = [x for x in _RE_TOK.findall(ar_txt) if any('\u0600' <= ch <= '\u06FF' for ch in x)]
+        for i, tok in enumerate(ar_toks):
+            if tok not in feats:
+                add(tok, 0.65)
+            if i > 0 and ar_toks[i - 1] in _NEG_MARKERS:
+                add(f'neg:{tok}', 0.65)
 
     for w in toks:
         if not _RE_LETTER.search(w):

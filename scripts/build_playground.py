@@ -802,7 +802,7 @@ def main() -> None:
   <div class="edition-bar">
     <div class="edition-inner">
       <div class="edition-tags mono">
-        <span><span class="edition-dot"></span>DARJA·NLP·KIT // v2.5</span>
+        <span><span class="edition-dot"></span>DARJA·NLP·KIT // v0.1.0</span>
         <span>0 RUNTIME DEPS</span>
         <span>PYTHON + TYPESCRIPT</span>
         <span>69 WILAYAS (01–69)</span>
@@ -1004,23 +1004,23 @@ def main() -> None:
             <div class="panel-title">🚀 أوامر بناء البحيرة وتدريب LLM جزائري (CPT → SFT → DPO)</div>
             <span class="tag tag-cobalt mono">CLI / QLoRA</span>
           </div>
-          <pre class="code-box" dir="ltr"># 1) جمع المصادر الجزائرية المفتوحة (GeoAlgeria, JORADP, ASJP, HF, Wiki)
-python scripts/collect_mega_algerian_sources.py --all
+          <pre class="code-box" dir="ltr"># 1) جمع 5 ركائز جزائرية مفتوحة (GeoAlgeria, GitHub CNRC/ANAE, 44+ HF, Wiki AR/KAB/FR/EN, Wikidata CC0)
+python scripts/collect_mega_algerian_sources.py --pillars geoalgeria github hf wiki wikidata
 
 # 2) بناء بحيرة المعرفة المفهرسة (SQLite FTS5 + DarjaPhonex + 16 Parquet)
 python scripts/build_algerian_knowledge_lake.py
 
-# 3) بناء مصنع بيانات تدريب الـ AI (MinHash LSH + 13-gram + Law 18-07)
+# 3) بناء مصنع بيانات تدريب الـ AI (MinHash LSH + 13-gram/12 Benchmarks + Law 18-07)
 python scripts/build_ai_training_factory.py
 
-# 4) تدريب نموذج لغوي جزائري على 3 مراحل (CPT -> SFT -> DPO)
-python scripts/train_fine_tuning.py --stage cpt --model Qwen/Qwen2.5-7B
-python scripts/train_fine_tuning.py --stage sft --model Qwen/Qwen2.5-7B-Instruct
-python scripts/train_fine_tuning.py --stage dpo --model Qwen/Qwen2.5-7B-Instruct
+# 4) المرحلة الثانية: تجهيز وتدريب DzQwen-7B (Qwen2.5-7B QLoRA SFT + Gold DPO + 27 MCP Tools)
+python scripts/prepare_qwen_training_mix.py --out-dir D:/darja_ai_lake/qwen_mix
+python examples/fine_tune_dzqwen_qlora.py --mix-dir D:/darja_ai_lake/qwen_mix --stage all --export-gguf
+python scripts/eval_dz_llm.py --provider ollama --model dzqwen:7b --hybrid-rag
 
 # 5) البحث في بحيرة المعرفة من سطر الأوامر (Python / TypeScript)
 darja-nlp lake-stats
-darja-nlp lake-search "قانون الاستثمار 22-18" --top-k 5</pre>
+darja-nlp lake-search "رمز المقاول الذاتي ANAE" --domain economy_finance --top-k 5</pre>
         </div>
       </div>
     </section>
@@ -1080,7 +1080,8 @@ darja-nlp lake-search "قانون الاستثمار 22-18" --top-k 5</pre>
           <button type="button" class="preset-chip" onclick="setCodPreset('سلام خويا حاب نكوموندي 2 حبات صباط أسود طاي 42 لبلدية الخروب قسنطينة ستوب ديسك، الاسم كريم بن علي ورقمي 0661482930 السعر 4500 دج')">✅ طلبية قسنطينة (مكتب Stop-Desk)</button>
           <button type="button" class="preset-chip" onclick="setCodPreset('salam khoya ab3atli 1 parfum l aflou wilaya 59 b 320 alf numero 0770987412 isem Yacine')">🆕 طلبية أرابزي لأفلو (ولاية 59)</button>
           <button type="button" class="preset-chip" onclick="setCodPreset('ابعتلي 3 كاسكيتات ب 1500 دج رقمي 0555555555 زربولي اليوم برك')">🚨 اختبار رقم وهمي + نقص ولاية (Retour)</button>
-          <button type="button" class="preset-chip" onclick="setCodPreset('خويا راني في باب الواد الجزائر العاصمة ندي 1 تريكو مقاس XL توصيل للدار 0550443322 سمير')">🏠 توصيل للمنزل — باب الواد (16)</button>
+          <button type="button" class="preset-chip" onclick="setCodPreset('خويا راني في باب الواد الجزائر العاصمة ندي 1 هاتف ب 3 ملاين ونص توصيل للدار 0550443322 سمير')">🏠 3 ملاين ونص — باب الواد (16)</button>
+          <button type="button" class="preset-chip" onclick="setCodPreset('ابعثلي الكود اللي جاك في SMS تاع بريدي موب باش نكونفيرميلك الطلبية 0550112233 وهران')">🛡️ اختبار احتيال بريدي موب (Phishing)</button>
         </div>
 
         <button type="button" class="btn btn-primary" onclick="runCodExtraction()">استخراج الطلبية وتوليد JSON التوصيل ⚡</button>
@@ -1443,8 +1444,8 @@ $ darja-nlp mcp</pre>
     }
 
     function arabiziToArabic(text) {
-      const vocab = (DATA.arabizi && DATA.arabizi.vocabulary) || {};
-      const map = { '2': 'أ', '3': 'ع', '5': 'خ', '6': 'ط', '7': 'ح', '8': 'ق', '9': 'ق' };
+      const vocab = (DATA.arabizi && (DATA.arabizi.overrides || DATA.arabizi.vocabulary)) || {};
+      const map = { '2': 'أ', '3': 'ع', '5': 'خ', '6': 'ط', '7': 'ح', '8': 'غ', '9': 'ق' };
       return String(text || '').split(/(\s+)/).map(tok => {
         if (!/[A-Za-z]/.test(tok)) return tok;
         const low = tok.toLowerCase().replace(/[^a-z0-9'-]/g, '');
@@ -1568,24 +1569,39 @@ $ darja-nlp mcp</pre>
           }
         }
       }
-      const codeMatch = raw.match(/(?:ولاية|wilaya|w)\s*[:#-]?\s*(0?[1-9]|[1-5]\d|6[0-9])\b/i);
+      const codeMatch = raw.match(/(?:(?:ال)?ولاي[ةه]|wilaya|w)\s*(?:(?:رقم|n°|no\.?|code|#)\s*)?[:#-]?\s*(0?[1-9]|[1-5]\d|6[0-9])\b/i);
       if (codeMatch) {
         const code = Number(codeMatch[1]);
         const found = DATA.wilayas.find(w => w.code === code);
         if (found && !seenW.has(found.code)) { seenW.add(found.code); wilayas.push({ ...found, matched: codeMatch[0] }); }
       }
-      // Prices (DZD / Centimes / Doro)
+      // Prices (DZD / Centimes / Doro / Fractional ملاين ونص / مليار)
       const prices = [];
-      const pRe = /(\d+(?:[.,]\d+)?)\s*(مليون|ملاين|الف|ألف|alf|دج|دينار|da|dzd|دورو|doro|سنتيم|centimes?)/gi;
-      while ((m = pRe.exec(norm)) !== null) {
-        const val = parseFloat(m[1].replace(',', '.'));
-        const unit = m[2];
+      let pScan = norm;
+      const halfRe = /(?:^|\s)(نص|نصف|noss?)\s*(مليون|مليار|melyoun|mlyon|melyar)/gi;
+      while ((m = halfRe.exec(pScan)) !== null) {
+        const isBil = /مليار|melyar/.test(m[2]);
+        const dzd = isBil ? 5000000 : 5000;
+        prices.push({ raw: m[0].trim(), dzd, centimes: dzd * 100 });
+        pScan = pScan.replace(m[0], ' ');
+      }
+      const pRe = /(\d+(?:[.,]\d+)?|زوج|مليون|مليار)?\s*(ملاير|مليار|melyar|مليون|ملاين|ملايين|mlayen|melyoun|mlyon|الف|ألف|alf|دج|دينار|da|dzd|دورو|doro|سنتيم|centimes?)(?:\s*(?:و\s*|w\s+)(نص|نصف|noss?|ربع|rbo3))?/gi;
+      while ((m = pRe.exec(pScan)) !== null) {
+        const rawN = (m[1] || '').trim();
+        const unit = (m[2] || '').toLowerCase();
+        const frac = (m[3] || '').toLowerCase();
+        if (!rawN && !/مليون|مليار/.test(unit)) continue;
+        let val = rawN === 'زوج' ? 2 : (rawN ? parseFloat(rawN.replace(',', '.')) : 1);
+        if (isNaN(val)) val = 1;
+        if (/نص|نصف|nos/.test(frac)) val += 0.5;
+        else if (/ربع|rbo3/.test(frac)) val += 0.25;
         let dzd = val;
-        if (/مليون|ملاين/.test(unit)) dzd = val * 10000;
+        if (/مليار|ملاير|melyar/.test(unit)) dzd = val * 10000000;
+        else if (/مليون|ملاين|ملايين|mlayen|melyoun|mlyon/.test(unit)) dzd = val * 10000;
         else if (/الف|ألف|alf/.test(unit)) dzd = val * 10;
         else if (/سنتيم|centime/.test(unit)) dzd = val / 100;
-        else if (/دورو|doro/.test(unit)) dzd = val * 0.05;
-        prices.push({ raw: m[0], dzd: Math.round(dzd), centimes: Math.round(dzd * 100) });
+        else if (/دورو|doro/.test(unit)) dzd = val * 5;
+        prices.push({ raw: m[0].trim(), dzd: Math.round(dzd), centimes: Math.round(dzd * 100) });
       }
       // PII Redacted
       let redacted = raw.replace(phoneRe, '[PHONE_REDACTED]')
@@ -1754,6 +1770,10 @@ $ darja-nlp mcp</pre>
       if (!wilaya) { riskScore += 25; riskReasons.push('الولاية غير محددة بوضوح'); }
       if (!customerName) { riskScore += 15; riskReasons.push('اسم المستلم غير مذكور في الرسالة'); }
       if (/(زربولي|اليوم برك|بسرعه)/.test(norm) && riskScore > 0) { riskScore += 10; riskReasons.push('ضغط استعجال مع نقص بيانات أساسية'); }
+      if (/(ابعثلي\s+الكود|اعطيني\s+الكود|الكود\s+اللي\s+جاك|كود\s+(?:التاكيد|بريدي\s*موب|الذهبيه)|صوره\s+(?:البطاقه\s+)?الذهبيه|code\s+(?:otp|sms|cvv|baridimob))/i.test(norm)) {
+        riskScore = Math.min(100, riskScore + 75);
+        riskReasons.push('🚨 تحذير احتيال وتصيّد (BaridiMob / Edahabia OTP Phishing — SCAM_PHISHING_SIGNAL)');
+      }
       const riskLevel = riskScore >= 50 ? 'HIGH' : (riskScore >= 25 ? 'MEDIUM' : 'LOW');
 
       const payloads = {

@@ -27,6 +27,7 @@ import re
 import struct
 import sys
 import unicodedata
+import zlib
 from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -181,38 +182,62 @@ _RE_TRANSLATIONESE = re.compile(
 )
 
 
+_NORM_TRANS = str.maketrans(
+    {
+        "أ": "ا", "إ": "ا", "آ": "ا", "ة": "ه", "ى": "ي",
+        "\u0640": None,  # tatweel
+        **{chr(c): None for c in range(0x064B, 0x0660)},
+        "\u0670": None,
+        "\u200b": None, "\u200c": None, "\u200d": None, "\u200e": None, "\u200f": None,
+        "\u202a": None, "\u202b": None, "\u202c": None, "\u202d": None, "\u202e": None, "\ufeff": None,
+    }
+)
+
+
 def normalize_for_hash(text: str) -> str:
     """Fast canonical normalization (incl. NFKC for PDF Arabic presentation forms)."""
-    t = unicodedata.normalize("NFKC", str(text or ""))
-    t = _RE_BIDI.sub("", t)
-    t = _RE_URL.sub(" ", t).lower()
-    t = _RE_TASHKEEL.sub("", t)
-    t = t.replace("أ", "ا").replace("إ", "ا").replace("آ", "ا").replace("ة", "ه").replace("ى", "ي")
+    t = str(text or "")
+    if not t:
+        return ""
+    if not t.isascii():
+        t = unicodedata.normalize("NFKC", t)
+    t = t.translate(_NORM_TRANS)
+    if "http" in t or "www." in t or "HTTP" in t:
+        t = _RE_URL.sub(" ", t)
+    t = t.lower()
     t = _RE_ELONG.sub(r"\1\1", t)
-    return _RE_WS.sub(" ", t).strip()
+    return " ".join(t.split())
 
 
 def clean_text(text: str, preserve_newlines: bool = False, keep_mentions: bool = False) -> str:
     """Clean NFKC presentation forms, control chars, HTML entities, URLs, elongations, and spacing."""
     if not text:
         return ""
-    s = unicodedata.normalize("NFKC", str(text))
+    s = str(text)
+    if not s.isascii():
+        s = unicodedata.normalize("NFKC", s)
     s = _RE_BIDI.sub("", s)
-    s = s.replace("&quot;", '"').replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&nbsp;", " ")
-    s = _RE_URL.sub(" ", s)
-    if not keep_mentions:
+    if "&" in s:
+        s = s.replace("&quot;", '"').replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&nbsp;", " ")
+    if "http" in s or "www." in s or "HTTP" in s:
+        s = _RE_URL.sub(" ", s)
+    if not keep_mentions and "@" in s:
         s = _RE_MENTION.sub(" ", s)
     s = _RE_ELONG.sub(r"\1\1", s)
     if preserve_newlines:
-        lines = [_RE_WS.sub(" ", ln).strip() for ln in s.splitlines()]
+        lines = [" ".join(ln.split()) for ln in s.splitlines()]
         return "\n".join(ln for ln in lines if ln)
-    return _RE_WS.sub(" ", s).strip()
+    return " ".join(s.split())
+
+
+def _blake2b_64_raw(norm: str) -> int:
+    """Fast 64-bit Blake2b digest of an ALREADY-normalized string (zero re-normalization!)."""
+    return int.from_bytes(hashlib.blake2b(norm.encode("utf-8", errors="ignore"), digest_size=8).digest(), "little")
 
 
 def blake2b_64(text: str) -> int:
     """Compact 64-bit Blake2b digest of normalized text."""
-    norm = normalize_for_hash(text)
-    return int.from_bytes(hashlib.blake2b(norm.encode("utf-8", errors="ignore"), digest_size=8).digest(), "little")
+    return _blake2b_64_raw(normalize_for_hash(text))
 
 
 # ---------------------------------------------------------------------------
@@ -244,14 +269,15 @@ class Law1807PIIScrubber:
 # 2. MinHash + Banded LSH Near-Duplicate Detector (Pure NumPy)
 # ---------------------------------------------------------------------------
 class MinHashLSH:
-    """RAM-efficient banded MinHash LSH for near-duplicate detection across millions of texts.
+    """Constant-RAM Bloom-Banded MinHash LSH for near-duplicate detection across millions of texts.
 
-    Default configuration: 64 permutations, 16 bands x 4 rows -> S-curve inflection around
-    Jaccard similarity ~0.68 (high recall for >=0.80 near-duplicates, low false positives).
+    Default configuration: 64 permutations, 16 bands x 4 rows, backed by 16 fixed-size
+    16 MB Bloom bitsets (256 MB total constant RAM — zero GC pressure or swap thrashing,
+    <0.02% false positive rate at 2.5M docs with k=2 probes & >=2 matching bands,
+    >99.7% recall at Jaccard >= 0.80).
     """
 
-    _MERSENNE_PRIME = (1 << 61) - 1
-    _MAX_HASH = (1 << 32) - 1
+    _MASK64 = 0xFFFFFFFFFFFFFFFF
 
     def __init__(
         self,
@@ -259,6 +285,7 @@ class MinHashLSH:
         num_bands: int = 16,
         shingle_size: int = 5,
         seed: int = 42,
+        bloom_bits_log2: int = 27,  # 2^27 bits = 16 MB per band (16 bands = 256 MB total)
     ) -> None:
         if num_perm % num_bands != 0:
             raise ValueError("num_perm must be divisible by num_bands")
@@ -267,67 +294,119 @@ class MinHashLSH:
         self.rows_per_band = num_perm // num_bands
         self.shingle_size = shingle_size
         rng = np.random.default_rng(seed)
-        self._a = (rng.integers(1, self._MERSENNE_PRIME, size=num_perm, dtype=np.uint64) & np.uint64(0x1FFFFFFF))[None, :]
-        self._b = (rng.integers(0, self._MERSENNE_PRIME, size=num_perm, dtype=np.uint64) & np.uint64(0x1FFFFFFF))[None, :]
-        self._prime = np.uint64(4294967291)
-        self._buckets: List[Set[bytes]] = [set() for _ in range(num_bands)]
+        # Odd 64-bit multipliers for fast multiply-shift universal hashing (no slow 64-bit modulo!)
+        self._a = (rng.integers(1, (1 << 62), size=num_perm, dtype=np.uint64) | np.uint64(1))[None, :]
+        self._b = rng.integers(0, (1 << 62), size=num_perm, dtype=np.uint64)[None, :]
+        self._bloom_mask = (1 << bloom_bits_log2) - 1
+        bloom_bytes = 1 << (bloom_bits_log2 - 3)
+        self._blooms: List[bytearray] = [bytearray(bloom_bytes) for _ in range(num_bands)]
+        self._short_mask = (1 << 26) - 1  # 8 MB Bloom for short texts (< min_words_for_lsh)
+        self._short_bloom = bytearray(1 << 23)
         self.total_indexed: int = 0
         self.near_duplicates_caught: int = 0
 
-    def _shingle_hashes(self, norm_text: str) -> np.ndarray:
-        words = _RE_WORD.findall(norm_text)
+    def _shingle_hashes_from_words(self, words: List[str], norm_text: str) -> np.ndarray:
         k = self.shingle_size
-        if len(words) >= k:
-            shingles = [" ".join(words[i : i + k]) for i in range(min(len(words) - k + 1, 256))]
+        n_w = len(words)
+        if n_w >= k:
+            limit = min(n_w - k + 1, 224)
+            # C-speed zlib.crc32 over unique 5-word shingles
+            seen: Set[int] = set()
+            vals: List[int] = []
+            crc32 = zlib.crc32
+            for i in range(limit):
+                h = crc32(" ".join(words[i : i + k]).encode("utf-8", errors="ignore"))
+                if h not in seen:
+                    seen.add(h)
+                    vals.append(h)
+                    if len(vals) >= 160:
+                        break
         elif len(norm_text) >= 12:
-            shingles = [norm_text[i : i + 5] for i in range(0, min(len(norm_text) - 4, 256), 2)]
+            seen = set()
+            vals = []
+            crc32 = zlib.crc32
+            for i in range(0, min(len(norm_text) - 4, 224), 2):
+                h = crc32(norm_text[i : i + 5].encode("utf-8", errors="ignore"))
+                if h not in seen:
+                    seen.add(h)
+                    vals.append(h)
+        elif norm_text:
+            vals = [zlib.crc32(norm_text.encode("utf-8", errors="ignore"))]
         else:
-            shingles = [norm_text] if norm_text else []
-        if not shingles:
             return np.empty(0, dtype=np.uint64)
-        uniq = list(dict.fromkeys(shingles))[:192]
-        vals = [
-            struct.unpack("<I", hashlib.blake2b(s.encode("utf-8", errors="ignore"), digest_size=4).digest())[0]
-            for s in uniq
-        ]
         return np.array(vals, dtype=np.uint64)
 
     def signature(self, text: str) -> Optional[np.ndarray]:
         norm = normalize_for_hash(text)
-        sh = self._shingle_hashes(norm)
+        words = _RE_WORD.findall(norm)
+        return self._signature_from_words(words, norm)
+
+    def _signature_from_words(self, words: List[str], norm: str) -> Optional[np.ndarray]:
+        sh = self._shingle_hashes_from_words(words, norm)
         if sh.size == 0:
             return None
-        hashes = (sh[:, None] * self._a + self._b) % self._prime
+        # Fast uint64 multiply-shift universal hash (pure SIMD add/mul/shift, no division!)
+        hashes = (sh[:, None] * self._a + self._b) >> np.uint64(32)
         return hashes.min(axis=0).astype(np.uint32)
 
-    def is_duplicate_or_add(self, text: str, min_words_for_lsh: int = 10) -> bool:
+    def is_duplicate_or_add(
+        self,
+        text: str,
+        min_words_for_lsh: int = 10,
+        *,
+        norm: Optional[str] = None,
+        words: Optional[List[str]] = None,
+    ) -> bool:
         """Check if text is a near-duplicate of any previously indexed text; if not, index it."""
-        norm = normalize_for_hash(text)
-        if not norm:
+        norm_s = norm if norm is not None else normalize_for_hash(text)
+        if not norm_s:
             return True
-        words = _RE_WORD.findall(norm)
-        if len(words) < min_words_for_lsh:
-            # Too short for LSH shingling; rely on exact hash in band 0
-            key = hashlib.blake2b(norm.encode("utf-8", errors="ignore"), digest_size=8).digest()
-            if key in self._buckets[0]:
+        w_list = words if words is not None else _RE_WORD.findall(norm_s)
+        if len(w_list) < min_words_for_lsh:
+            # Too short for LSH shingling; k=2 Bloom check on 64-bit blake2b digest
+            h64 = _blake2b_64_raw(norm_s)
+            m = self._short_mask
+            b1 = h64 & m
+            b2 = ((h64 >> 26) ^ ((h64 * 0x9E3779B97F4A7C15) >> 38)) & m
+            sb = self._short_bloom
+            if (sb[b1 >> 3] & (1 << (b1 & 7))) and (sb[b2 >> 3] & (1 << (b2 & 7))):
                 self.near_duplicates_caught += 1
                 return True
-            self._buckets[0].add(key)
+            sb[b1 >> 3] |= 1 << (b1 & 7)
+            sb[b2 >> 3] |= 1 << (b2 & 7)
             self.total_indexed += 1
             return False
 
-        sig = self.signature(norm)
+        sig = self._signature_from_words(w_list, norm_s)
         if sig is None:
             return True
         r = self.rows_per_band
-        band_keys = [sig[b * r : (b + 1) * r].tobytes() for b in range(self.num_bands)]
-        # Require at least 2 matching bands for ultra-low false positive rate on large corpora
-        hits = sum(1 for b, bk in enumerate(band_keys) if bk in self._buckets[b])
+        m = self._bloom_mask
+        blooms = self._blooms
+        # Pack each 4-uint32 band into two bit indices (k=2 Bloom probe per band)
+        sig_list = sig.tolist()
+        probes: List[Tuple[int, int]] = []
+        hits = 0
+        for b in range(self.num_bands):
+            off = b * r
+            # Fast FNV-style 64-bit mix of the 4 uint32 band rows
+            h = (sig_list[off] * 0x9E3779B97F4A7C15) ^ (sig_list[off + 1] * 0xBF58476D1CE4E5B9)
+            if r >= 4:
+                h ^= (sig_list[off + 2] * 0x94D049BB133111EB) ^ (sig_list[off + 3] * 0xD6E8FEB86659FD93)
+            h &= 0xFFFFFFFFFFFFFFFF
+            p1 = h & m
+            p2 = ((h >> 27) ^ ((h * 0x517CC1B727220A95) >> 37)) & m
+            probes.append((p1, p2))
+            bl = blooms[b]
+            if (bl[p1 >> 3] & (1 << (p1 & 7))) and (bl[p2 >> 3] & (1 << (p2 & 7))):
+                hits += 1
         if hits >= 2:
             self.near_duplicates_caught += 1
             return True
-        for b, bk in enumerate(band_keys):
-            self._buckets[b].add(bk)
+        for b, (p1, p2) in enumerate(probes):
+            bl = blooms[b]
+            bl[p1 >> 3] |= 1 << (p1 & 7)
+            bl[p2 >> 3] |= 1 << (p2 & 7)
         self.total_indexed += 1
         return False
 
@@ -355,15 +434,15 @@ class NgramDecontaminator:
         norm = normalize_for_hash(text)
         if len(norm) < 6:
             return
-        self._exact_hashes.add(blake2b_64(norm))
+        self._exact_hashes.add(_blake2b_64_raw(norm))
         words = _RE_WORD.findall(norm)
         if len(words) >= self.n:
             for i in range(len(words) - self.n + 1):
                 win = " ".join(words[i : i + self.n])
-                self._ngram_hashes.add(blake2b_64(win))
+                self._ngram_hashes.add(_blake2b_64_raw(win))
         elif len(words) >= self.short_n:
             win = " ".join(words[: self.short_n])
-            self._ngram_hashes.add(blake2b_64(win))
+            self._ngram_hashes.add(_blake2b_64_raw(win))
         self.indexed_eval_texts += 1
 
     def add_eval_texts(self, texts: Iterable[str]) -> None:
@@ -371,21 +450,33 @@ class NgramDecontaminator:
             if t:
                 self.add_eval_text(str(t))
 
-    def is_contaminated(self, text: str) -> bool:
-        norm = normalize_for_hash(text)
-        if not norm:
+    def is_contaminated(
+        self,
+        text: str,
+        *,
+        norm: Optional[str] = None,
+        words: Optional[List[str]] = None,
+        exact_hash: Optional[int] = None,
+    ) -> bool:
+        norm_s = norm if norm is not None else normalize_for_hash(text)
+        if not norm_s:
             return False
-        if blake2b_64(norm) in self._exact_hashes:
+        eh = exact_hash if exact_hash is not None else _blake2b_64_raw(norm_s)
+        if eh in self._exact_hashes:
             return True
-        words = _RE_WORD.findall(norm)
-        if len(words) >= self.n:
-            step = 1 if len(words) <= 120 else 3
-            for i in range(0, len(words) - self.n + 1, step):
-                win = " ".join(words[i : i + self.n])
-                if blake2b_64(win) in self._ngram_hashes:
+        w_list = words if words is not None else _RE_WORD.findall(norm_s)
+        n_w = len(w_list)
+        if n_w >= self.n:
+            scan_end = min(n_w, 260) - self.n + 1
+            step = 1 if n_w <= 60 else 3
+            ng_set = self._ngram_hashes
+            raw_h = _blake2b_64_raw
+            n = self.n
+            for i in range(0, scan_end, step):
+                if raw_h(" ".join(w_list[i : i + n])) in ng_set:
                     return True
-        elif len(words) >= self.short_n:
-            if blake2b_64(" ".join(words[: self.short_n])) in self._ngram_hashes:
+        elif n_w >= self.short_n:
+            if _blake2b_64_raw(" ".join(w_list[: self.short_n])) in self._ngram_hashes:
                 return True
         return False
 
@@ -602,15 +693,53 @@ def _load_wilaya_matchers() -> List[Tuple[int, List[str]]]:
     return out
 
 
-def detect_wilaya_code_fast(text: str) -> Optional[int]:
+_DOMAIN_TOKEN_INDEX: Optional[Tuple[Dict[str, Tuple[str, ...]], Dict[str, Tuple[str, ...]]]] = None
+
+
+def _get_domain_token_index() -> Tuple[Dict[str, Tuple[str, ...]], Dict[str, Tuple[str, ...]]]:
+    """Build O(N) single-pass unigram + bigram lookup tables across all 16 domains."""
+    global _DOMAIN_TOKEN_INDEX
+    if _DOMAIN_TOKEN_INDEX is not None:
+        return _DOMAIN_TOKEN_INDEX
+    uni: Dict[str, List[str]] = defaultdict(list)
+    bi: Dict[str, List[str]] = defaultdict(list)
+    for dom, kws in DOMAIN_KEYWORDS.items():
+        for kw in kws:
+            nkw = normalize_for_hash(kw)
+            parts = _RE_WORD.findall(nkw)
+            if len(parts) == 1:
+                w = parts[0]
+                if dom not in uni[w]:
+                    uni[w].append(dom)
+                # Also strip leading Arabic 'ال' for flexible prefix matching
+                if w.startswith("ال") and len(w) >= 4:
+                    bare = w[2:]
+                    if dom not in uni[bare]:
+                        uni[bare].append(dom)
+                elif len(w) >= 3 and "\u0600" <= w[0] <= "\u06ff":
+                    al_w = "ال" + w
+                    if dom not in uni[al_w]:
+                        uni[al_w].append(dom)
+            elif len(parts) >= 2:
+                bg = f"{parts[0]} {parts[1]}"
+                if dom not in bi[bg]:
+                    bi[bg].append(dom)
+    _DOMAIN_TOKEN_INDEX = (
+        {k: tuple(v) for k, v in uni.items()},
+        {k: tuple(v) for k, v in bi.items()},
+    )
+    return _DOMAIN_TOKEN_INDEX
+
+
+def detect_wilaya_code_fast(text: str, norm: Optional[str] = None) -> Optional[int]:
     """O(N) single-pass compiled-regex geo-tagger returning primary wilaya code (1..69)."""
-    norm = normalize_for_hash(text[:1000])
-    if not norm:
+    norm_s = norm if norm is not None else normalize_for_hash(text[:1000])
+    if not norm_s:
         return None
     _load_wilaya_matchers()
     if _WILAYA_REGEX is None:
         return None
-    matches = _WILAYA_REGEX.findall(norm)
+    matches = _WILAYA_REGEX.findall(norm_s)
     if not matches:
         return None
     # Prefer specific non-16 wilaya over Algiers fallback if both appear
@@ -625,38 +754,61 @@ def detect_wilaya_code_fast(text: str) -> Optional[int]:
     return 16 if fallback_16 else None
 
 
-def classify_algerian_domain(text: str, source_hint: str = "") -> Tuple[str, float]:
-    """Fast precompiled-regex 16-domain Algerian Taxonomy classifier."""
+def classify_algerian_domain(text: str, source_hint: str = "", norm: Optional[str] = None, words: Optional[Sequence[str]] = None) -> Tuple[str, float]:
+    """O(N) single-pass 16-domain Algerian Taxonomy classifier."""
     hint = (source_hint or "").lower()
     for prefix, dom in _SOURCE_PRIORS:
         if prefix in hint:
             return dom, 0.95
 
-    sample = text[:2000]
+    sample = text[:1600]
     if not sample:
         return "general_conversation", 0.0
 
-    if len(_RE_TIFINAGH.findall(sample)) >= 4 or len(_RE_KABYLE_CHARS.findall(sample)) >= 3:
+    if len(_RE_TIFINAGH.findall(sample[:400])) >= 4 or len(_RE_KABYLE_CHARS.findall(sample[:400])) >= 3:
         return "tamazight_amazigh", 0.92
 
-    norm = normalize_for_hash(sample)
-    if not norm:
-        return "general_conversation", 0.0
+    if words is None:
+        norm_s = norm if norm is not None else normalize_for_hash(sample)
+        if not norm_s:
+            return "general_conversation", 0.0
+        w_list = _RE_WORD.findall(norm_s)
+    else:
+        w_list = words
+
+    uni_idx, bi_idx = _get_domain_token_index()
+    dom_hits: Dict[str, Set[str]] = defaultdict(set)
+    for w in set(w_list):
+        doms = uni_idx.get(w)
+        if doms:
+            for d in doms:
+                dom_hits[d].add(w)
+        elif len(w) >= 4 and w[0] in ("و", "ب", "ل", "ف") and w[1:] in uni_idx:
+            sub = w[1:]
+            for d in uni_idx[sub]:
+                dom_hits[d].add(sub)
+    for i in range(len(w_list) - 1):
+        bg = f"{w_list[i]} {w_list[i + 1]}"
+        doms = bi_idx.get(bg)
+        if doms:
+            for d in doms:
+                dom_hits[d].add(bg)
+
+    if not dom_hits:
+        return "general_conversation", 0.25
 
     best_dom = "general_conversation"
     best_hits = 0
     second_hits = 0
-    for dom, pat in _get_domain_regexes():
-        hits = len(set(pat.findall(norm)))
-        if hits > best_hits:
+    for d, hset in dom_hits.items():
+        h = len(hset)
+        if h > best_hits:
             second_hits = best_hits
-            best_hits = hits
-            best_dom = dom
-        elif hits > second_hits:
-            second_hits = hits
+            best_hits = h
+            best_dom = d
+        elif h > second_hits:
+            second_hits = h
 
-    if best_hits == 0:
-        return "general_conversation", 0.25
     conf = min(0.95, 0.45 + 0.15 * best_hits + 0.05 * max(0, best_hits - second_hits))
     return best_dom, round(conf, 3)
 
@@ -685,15 +837,16 @@ class QualityReport:
 
 
 def detect_script(text: str) -> str:
-    ar = len(_RE_ARABIC.findall(text))
-    lat = len(_RE_LATIN.findall(text))
-    tif = len(_RE_TIFINAGH.findall(text))
+    sample = text[:450]
+    ar = len(_RE_ARABIC.findall(sample))
+    lat = len(_RE_LATIN.findall(sample))
+    tif = len(_RE_TIFINAGH.findall(sample))
     tot = ar + lat + tif
     if tot == 0:
         return "other"
     if tif >= 4 and tif / tot >= 0.12:
         return "tifinagh" if (ar == 0 and lat == 0) else "tifinagh_mixed"
-    if _RE_KABYLE_CHARS.search(text) and lat > ar:
+    if _RE_KABYLE_CHARS.search(sample) and lat > ar:
         return "kabyle_latin"
     if ar > 0 and lat > 0:
         if ar >= lat * 3:
@@ -703,7 +856,7 @@ def detect_script(text: str) -> str:
         return "mixed_codeswitch"
     if ar > 0:
         return "arabic"
-    if _RE_ARABIZI_DIGIT.search(text):
+    if _RE_ARABIZI_DIGIT.search(sample):
         return "arabizi"
     return "latin_fr"
 
@@ -736,15 +889,28 @@ def score_algerian_document(
     min_chars: int = 12,
     min_words: int = 3,
     is_mt_suspect: bool = False,
+    already_cleaned: bool = False,
+    norm_full: Optional[str] = None,
+    norm_words_full: Optional[List[str]] = None,
 ) -> QualityReport:
     """Evaluate a document on authenticity, cleanliness, dialect purity, and AI-training value."""
-    cleaned = clean_text(text, preserve_newlines=True)
-    words = _RE_WORD.findall(cleaned)
+    cleaned = text if already_cleaned else clean_text(text, preserve_newlines=True)
+    words = norm_words_full if norm_words_full is not None else _RE_WORD.findall(cleaned)
     wc = len(words)
     est_tokens = max(1, int(len(cleaned) / 3.8))
+    if len(cleaned) < min_chars or wc < min_words:
+        return QualityReport(
+            accepted=False, tier="quarantine", score=0.0, reason="too_short",
+            script="other", domain="general_conversation", domain_confidence=0.0,
+            wilaya_code=None, algerian_hits=0, moroccan_hits=0, mashriqi_hits=0,
+            translationese_flag=False, word_count=wc, est_tokens=est_tokens, repetition_ratio=0.0,
+        )
+
+    norm_sample = norm_full[:1400] if norm_full is not None else normalize_for_hash(cleaned[:1400])
+    norm_words = norm_words_full[:260] if norm_words_full is not None else _RE_WORD.findall(norm_sample)
     script = detect_script(cleaned)
-    domain, dom_conf = classify_algerian_domain(cleaned, source_hint=source)
-    w_code = detect_wilaya_code_fast(cleaned)
+    domain, dom_conf = classify_algerian_domain(cleaned, source_hint=source, norm=norm_sample, words=norm_words)
+    w_code = detect_wilaya_code_fast(cleaned, norm=norm_sample[:1000])
 
     def reject(reason: str, score: float = 0.0, **kw: Any) -> QualityReport:
         return QualityReport(
@@ -765,9 +931,6 @@ def score_algerian_document(
             repetition_ratio=kw.get("rep", 0.0),
         )
 
-    if len(cleaned) < min_chars or wc < min_words:
-        return reject("too_short")
-
     low = cleaned.lower()
     if any(sp in low for sp in _SPAM_MARKERS):
         return reject("spam_pattern")
@@ -785,8 +948,8 @@ def score_algerian_document(
     ms_hits = len(_RE_MASHRIQI_STRONG.findall(cleaned))
     mt_flag = bool(_RE_TRANSLATIONESE.search(cleaned))
 
-    # Count Algerian linguistic signals (fast single pass on pre-normalized text)
-    tok_set = set(_RE_WORD.findall(normalize_for_hash(cleaned[:1200])))
+    # Count Algerian linguistic signals (reusing already-normalized words!)
+    tok_set = set(norm_words)
     dz_ar = len(tok_set & _ALGERIAN_AR_MARKERS)
     dz_lat = len(tok_set & _ALGERIAN_LATIN_MARKERS)
     dz_hits = dz_ar + dz_lat + (2 if w_code is not None else 0)

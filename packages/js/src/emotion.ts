@@ -3,6 +3,7 @@
  */
 import * as fs from 'fs';
 import * as path from 'path';
+import { arabiziToArabic } from './arabizi';
 
 export type EmotionLabel =
   | 'NEUTRAL'
@@ -37,6 +38,7 @@ const RE_ALEF = /[أإآ]/g;
 const RE_ELONG = /(.)\1{2,}/g;
 const RE_TOK = /[\u0600-\u06FFa-zA-Z0-9_#]+|[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu;
 const RE_LETTER = /[a-zA-Z\u0600-\u06FF]/;
+const RE_LATIN_ANY = /[a-zA-Z]/;
 
 const NEG_MARKERS = new Set([
   'ما', 'مش', 'ماشي', 'مشي', 'موش', 'ماش', 'لا', 'والو', 'غير', 'بدون', 'بلا', 'لم', 'لن',
@@ -111,6 +113,18 @@ function extractEmotionFeatures(text: string): Record<string, number> {
 
   for (let i = 0; i < toks.length - 1; i++) {
     add(`${toks[i]}_${toks[i + 1]}`, 1);
+  }
+
+  if (RE_LATIN_ANY.test(t)) {
+    let arTxt = arabiziToArabic(text).toLowerCase();
+    arTxt = arTxt.replace(RE_URL, ' ').replace(RE_MENTION, ' ').replace(RE_TASHKEEL, '');
+    arTxt = arTxt.replace(RE_ALEF, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+    const arToks = (arTxt.match(RE_TOK) || []).filter((x) => /[\u0600-\u06FF]/.test(x));
+    for (let i = 0; i < arToks.length; i++) {
+      const tok = arToks[i];
+      if (!(tok in feats)) add(tok, 0.65);
+      if (i > 0 && NEG_MARKERS.has(arToks[i - 1])) add(`neg:${tok}`, 0.65);
+    }
   }
 
   for (const w of toks) {

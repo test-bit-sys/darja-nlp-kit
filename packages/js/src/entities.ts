@@ -149,10 +149,14 @@ const COMPOUND_MILLIARD_PATTERN = new RegExp(
   'gi',
 );
 const DYNAMIC_MILLIARDS_PATTERN = new RegExp(
-  `(?:^|\\s|[^\\w\\u0600-\\u06FF])(\\d+(?:[.,]\\d+)?|${MILLIONS_WORDS_STR})?\\s*(?:ملاير|مليار|melyar|mlyar|mlayer|milliard|milliards)(?=$|\\s|[^\\w\\u0600-\\u06FF])`,
+  `(?:^|\\s|[^\\w\\u0600-\\u06FF])(\\d+(?:[.,]\\d+)?|${MILLIONS_WORDS_STR})?\\s*(?:ملاير|مليار|melyar|mlyar|mlayer|milliard|milliards)(?:\\s*(?:و\\s*|\\+\\s*|et\\s+|w\\s+)(نص|نصف|noss?|demi|ربع|rbo3|quart))?(?=$|\\s|[^\\w\\u0600-\\u06FF])`,
   'gi',
 );
-const DYNAMIC_MILLIONS_PATTERN = /(?:^|\s|[^\w\u0600-\u06FF])(\d+(?:[.,]\d+)?)\s*(?:ملاين|ملايين|مليون|mlyon|melyon|melyoun|mlayen|mlayin|mlayoun)(?=$|\s|[^\w\u0600-\u06FF])/gi;
+const DYNAMIC_MILLIONS_PATTERN = new RegExp(
+  `(?:^|\\s|[^\\w\\u0600-\\u06FF])(\\d+(?:[.,]\\d+)?|${MILLIONS_WORDS_STR})?\\s*(?:ملاين|ملايين|مليون|mlyon|melyon|melyoun|mlayen|mlayin|mlayoun)(?:\\s*(?:و\\s*|\\+\\s*|et\\s+|w\\s+)(نص|نصف|noss?|demi|ربع|rbo3|quart))?(?=$|\\s|[^\\w\\u0600-\\u06FF])`,
+  'gi',
+);
+const HALF_UNIT_PATTERN = /(?:^|\s|[^\w\u0600-\u06FF])(?:نص|نصف|noss?|demi)\s*(مليون|مليار|mlyon|melyon|melyoun|melyar|mlyar|milliard)(?=$|\s|[^\w\u0600-\u06FF])/gi;
 const DARJA_AMOUNTS: Array<{ pattern: RegExp; value: number }> = [
   { pattern: /(?:^|\s|[^\w\u0600-\u06FF])(عشرين\s*دورو|20\s*doro)(?=$|\s|[^\w\u0600-\u06FF])/i, value: 100 },
   { pattern: /(?:^|\s|[^\w\u0600-\u06FF])(مية\s*دورو|100\s*doro)(?=$|\s|[^\w\u0600-\u06FF])/i, value: 500 },
@@ -188,7 +192,7 @@ function maskCommuneSpan(text: string, phrase: string): string {
 }
 
 const ADJECTIVE_GEO_HOMOGRAPHS = new Set(['جميله', 'سعيده', 'البيضاء', 'العاليه', 'العزيزيه']);
-const WILAYA_CODE_REGEX = /\b(?:(?:wilaya|ولاية|ولايه)\s*([0-6]?[0-9])|w([0-6]?[0-9])|l\s+([0-6]?[0-9])(?!\s*(?:alf|الف|ألف|da|dzd|دج|دينار|doro|doros|دورو|سنتيم|centimes?|mlyon|melyon|melyoun|mlayen|مليون|ملاين|مليار|hba|hbat|7ba|7bat|حبة|حبات|شكارة|شكاير|باكية|كرطونة|سنة|عام|يوم|ساعة|kg|كغ|%)))\b/gi;
+const WILAYA_CODE_REGEX = /(?<![a-zA-Z0-9\u0600-\u06FF])(?:(?:wilaya|(?:ال)?ولاي[ةه])\s*(?:(?:رقم|n°|no\.?|num[eé]ro|code|#)\s*)?([0-6]?[0-9])|w([0-6]?[0-9])|l\s+([0-6]?[0-9])(?!\s*(?:alf|الف|ألف|da|dzd|دج|دينار|doro|doros|دورو|سنتيم|centimes?|mlyon|melyon|melyoun|mlayen|مليون|ملاين|مليار|hba|hbat|7ba|7bat|حبة|حبات|شكارة|شكاير|باكية|كرطونة|سنة|عام|يوم|ساعة|kg|كغ|%)))(?![a-zA-Z0-9\u0600-\u06FF])/gi;
 const GEO_CUE_BEFORE = /(?:ولاية|ولايه|بلدية|بلديه|دائرة|دائره|مدينة|مدينه|في|من|إلى|الى|نحو|توصيل|لتوصيل|التوصيل|ليفريزون|طريق|حي|سكان)\s+$/;
 
 function matchesGeoTerm(targetText: string, targetTerm: string): boolean {
@@ -525,7 +529,27 @@ function extractPrices(text: string): PriceEntity[] {
     maskedText = maskedText.slice(0, start) + ' '.repeat(len) + maskedText.slice(start + len);
   }
 
-  // 1c. Dynamic colloquial milliards (e.g. "2.1 مليار" = 21,000,000 DZD)
+  const parseFracSuffix = (frac?: string): number => {
+    if (!frac) return 0;
+    const fl = frac.toLowerCase();
+    if (fl === 'نص' || fl === 'نصف' || fl === 'nos' || fl === 'noss' || fl === 'demi') return 0.5;
+    if (fl === 'ربع' || fl === 'rbo3' || fl === 'quart') return 0.25;
+    return 0;
+  };
+
+  // 1b2. Half-million / half-milliard colloquial phrases ("نص مليون" = 5,000 DZD, "نص مليار" = 5,000,000 DZD)
+  const halfUnitRegex = new RegExp(HALF_UNIT_PATTERN.source, 'gi');
+  let halfMatch: RegExpExecArray | null;
+  while ((halfMatch = halfUnitRegex.exec(maskedText)) !== null) {
+    const u = halfMatch[1].toLowerCase();
+    const amt = u.includes('مليار') || u.includes('melyar') || u.includes('mlyar') || u.includes('milliard') ? 5000000 : 5000;
+    results.push({ raw: halfMatch[0].trim(), amount: amt, currency: 'DZD' });
+    const start = halfMatch.index;
+    const len = halfMatch[0].length;
+    maskedText = maskedText.slice(0, start) + ' '.repeat(len) + maskedText.slice(start + len);
+  }
+
+  // 1c. Dynamic colloquial milliards (e.g. "2.1 مليار" = 21M DZD, "2 ملاير ونص" = 25M DZD)
   const dynMilliardRegex = new RegExp(DYNAMIC_MILLIARDS_PATTERN.source, 'gi');
   let dynMilliardMatch: RegExpExecArray | null;
   while ((dynMilliardMatch = dynMilliardRegex.exec(maskedText)) !== null) {
@@ -540,6 +564,7 @@ function extractPrices(text: string): PriceEntity[] {
         bVal = isNaN(parsed) ? 1 : parsed;
       }
     }
+    bVal += parseFracSuffix(dynMilliardMatch[2]);
     results.push({
       raw: dynMilliardMatch[0].trim(),
       amount: bVal * 10000000,
@@ -587,12 +612,23 @@ function extractPrices(text: string): PriceEntity[] {
     maskedText = maskedText.slice(0, start) + ' '.repeat(len) + maskedText.slice(start + len);
   }
 
-  // 3. Dynamic colloquial millions
+  // 3. Dynamic colloquial millions (e.g. "3 ملاين ونص" = 35,000 DZD, "مليون ونص" = 15,000 DZD)
   const dynRegex = new RegExp(DYNAMIC_MILLIONS_PATTERN.source, 'gi');
   let dynMatch: RegExpExecArray | null;
   while ((dynMatch = dynRegex.exec(maskedText)) !== null) {
-    const rawVal = dynMatch[1].replace(',', '.');
-    const val = parseFloat(rawVal) * 10000;
+    const rawM = dynMatch[1];
+    let mVal = 1;
+    if (rawM) {
+      const mk = rawM.toLowerCase();
+      if (DARJA_MILLIONS_WORDS[mk] !== undefined) {
+        mVal = DARJA_MILLIONS_WORDS[mk];
+      } else {
+        const parsed = parseFloat(mk.replace(',', '.'));
+        mVal = isNaN(parsed) ? 1 : parsed;
+      }
+    }
+    mVal += parseFracSuffix(dynMatch[2]);
+    const val = mVal * 10000;
     results.push({
       raw: dynMatch[0].trim(),
       amount: val,

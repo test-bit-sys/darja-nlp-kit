@@ -56,6 +56,16 @@ def main() -> None:
         'intent_model.json',
         'algerian_communes.json',
         'algerian_services.json',
+        'algerian_procedures.json',
+        'algerian_law.json',
+        'algerian_encyclopedia.json',
+        'algerian_society.json',
+        'dialogue_kb.json',
+        'dz_knowledge_kb.json',
+        'eval_benchmark.json',
+        'culture.json',
+        'wilayas.json',
+        'darja_verbs.json',
     }
 
     for target_dir in targets:

@@ -55,8 +55,11 @@ from dz_algorithms import (
     MinHashLSH,
     NgramDecontaminator,
     ShardedParquetWriter,
+    _RE_WORD,
+    _blake2b_64_raw,
     blake2b_64,
     clean_text,
+    normalize_for_hash,
     classify_algerian_domain,
     detect_script,
     detect_wilaya_code_fast,
@@ -141,6 +144,30 @@ def build_decontaminator() -> NgramDecontaminator:
                     dec.add_eval_text(" ".join(r["tokens"]))
         except Exception:
             pass
+
+    # Official DziriEval (1,000 MCQ) & AlgeriaBench (170 bilingual) held-out eval decontamination
+    for eval_jl, q_keys in [
+        (RAW_DIR / "qa_eval/algerian-nlp__DziriEval", ("question",)),
+        (RAW_DIR / "qa_eval/tkawen__algeriabench", ("question",)),
+    ]:
+        if eval_jl.exists():
+            for fp in sorted(eval_jl.rglob("*.jsonl")):
+                try:
+                    with open(fp, encoding="utf-8", errors="ignore") as f_ev:
+                        for ln in f_ev:
+                            if not ln.strip():
+                                continue
+                            obj = json.loads(ln)
+                            for k in q_keys:
+                                v = obj.get(k)
+                                if isinstance(v, dict):
+                                    for sv in v.values():
+                                        if sv:
+                                            dec.add_eval_text(str(sv))
+                                elif v:
+                                    dec.add_eval_text(str(v))
+                except Exception:
+                    pass
 
     return dec
 
@@ -417,11 +444,13 @@ def synthesize_structured_sft_and_dpo(
             "darja_nlp_medical_darja",
         )
 
-    # 7. MCP Tool-Use / Function-Calling SFT (teaches LLMs to use darja-nlp-kit tools!)
-    tool_examples = [
+    # 7. MASSIVE Programmatic MCP 27-Tool-Use / Function-Calling SFT (3,000+ Gold trajectories!)
+    mcp_sys = "أنت وكيل ذكاء اصطناعي جزائري متصل بأدوات darja-nlp-kit MCP. عند الحاجة لمعلومة جزائرية حتمية (أسعار، ولايات، بلديات، إجراءات، قوانين، تحقق RIP، تصريف أفعال، بحيرة المعرفة، طلبات COD) استدعِ الأداة المناسبة بصيغة JSON."
+    tool_examples: List[Tuple[str, str, Dict[str, Any]]] = [
         ("سلام خويا حاب 2 حبات صباط طاي 42 لباب الزوار الجزائر ياليدين 0661482930", "extract_order_payload", {"text": "سلام خويا حاب 2 حبات صباط طاي 42 لباب الزوار الجزائر ياليدين 0661482930"}),
         ("واش لازملي باش نخرج جواز سفر بيومتري لقاصر وبشحال الطابع؟", "lookup_algerian_procedure", {"query": "جواز سفر بيومتري لقاصر", "top_k": 1}),
         ("احسبلي شحال 500 دورو بالدينار والسنتيم؟", "convert_algerian_currency", {"amount_or_text": "500 دورو"}),
+        ("شحال تساوي 3 ملاين ونص سنتيم بالدينار الجزائري؟", "convert_algerian_currency", {"amount_or_text": "3 ملاين ونص"}),
         ("عطيني معلومات شاملة على ولاية أفلو رقم 59", "get_wilaya_profile", {"wilaya": "59"}),
         ("تحققلي من صحة حساب RIP 00799999001234567897", "parse_algerian_rip_ccp", {"text": "00799999001234567897", "mask": True}),
         ("ما هو قانون التجارة الإلكترونية في الجزائر 18-05؟", "lookup_algerian_law", {"query": "قانون التجارة الإلكترونية 18-05", "top_k": 2}),
@@ -429,35 +458,170 @@ def synthesize_structured_sft_and_dpo(
         ("ابحثلي في بحيرة المعرفة الجزائرية عن أدوية البراسيتامول أو المستشفيات في وهران", "search_algerian_knowledge_lake", {"query": "مستشفى وهران", "domain": "health_medicine", "wilaya_code": 31, "top_k": 5}),
         ("احجب المعطيات الشخصية وفق القانون 18-07 في: الزبون كريم 0555123456 في رويبة", "extract_algerian_ner", {"text": "الزبون كريم 0555123456 في رويبة", "redact_pii": True}),
         ("وش هي البلدية لي رمزها البريدي 31019؟", "resolve_algerian_commune", {"query": "31019"}),
+        ("عطيني إحصائيات بحيرة المعرفة الجزائرية ومصنع البيانات", "get_algerian_lake_stats", {}),
     ]
+    # Programmatically expand MCP tool trajectories across all 69 wilayas, procedures, laws, verbs, currency, COD shipping & lake queries
+    for w in wilayas:
+        wc_i = int(w["code"])
+        w_ar = w["name_ar"]
+        w_fr = w["name_fr"]
+        tool_examples.append((f"عطيني بطاقة معلومات ولاية {w_ar} ({w['code_str']})", "get_wilaya_profile", {"wilaya": str(wc_i)}))
+        tool_examples.append((f"شحال توصيل ياليدين من العاصمة إلى ولاية {w_ar} ستوب ديسك؟", "estimate_algerian_shipping", {"to_wilaya": wc_i, "from_wilaya": 16, "mode": "stop_desk", "carrier": "yalidine"}))
+        tool_examples.append((f"شحال ليفريزون لباب الدار لولاية {w_fr} عبر ZR Express؟", "estimate_algerian_shipping", {"to_wilaya": w_fr, "from_wilaya": 16, "mode": "home", "carrier": "zr_express"}))
+        tool_examples.append((f"ابحثلي في بحيرة المعرفة الجزائرية عن المستشفيات والصيدليات في ولاية {w_ar}", "search_algerian_knowledge_lake", {"query": f"مستشفى صيدلية {w_ar}", "domain": "health_medicine", "wilaya_code": wc_i, "top_k": 5}))
+        tool_examples.append((f"وين نلقى مكتب توصيل ستوب ديسك في ولاية {w_ar}؟", "find_delivery_stopdesks", {"wilaya": str(wc_i), "top_k": 5}))
+        tool_examples.append((f"حاب نكوموندي 2 حبات لباب الدار في {w_ar} رقمي 0661223344", "extract_order_payload", {"text": f"حاب نكوموندي 2 حبات لباب الدار في {w_ar} رقمي 0661223344"}))
+    for p in procs:
+        tool_examples.append((f"واش الوثائق والخطوات باش نخرج {p['title_ar']} في الجزائر؟", "lookup_algerian_procedure", {"query": p["title_ar"], "top_k": 2}))
+    for lw in laws:
+        tool_examples.append((f"وش يقول القانون الجزائري بخصوص {lw['title_ar']}؟", "lookup_algerian_law", {"query": lw["title_ar"], "top_k": 2}))
+    for v in verbs:
+        tool_examples.append((f"صرفلي الفعل الدارجي {v['verb_ar']} مع الضمائر والنفي", "conjugate_darja_verb", {"verb": v["verb_ar"]}))
+    for reg in enc.get("regional_equivalents", []):
+        tool_examples.append((f"كيفاش يقولو {reg['concept_ar']} في الشرق والغرب والوسط والجنوب الجزائري؟", "translate_regional_darja", {"term": reg["concept_ar"]}))
+    for c_expr in [
+        "100 دورو", "200 دورو", "500 دورو", "1000 دورو", "150 ألف", "350 ألف", "450 ألف",
+        "نص مليون", "مليون ونص", "زوج ملاين ونص", "3 ملاين ونص", "5 ملاين و 200 ألف",
+        "مليون وربع", "مليار ونص", "2 ملاير ونص", "12000 دج", "4500 DA", "3 mlayen w noss",
+    ]:
+        tool_examples.append((f"حول المبلغ الجزائري التالي للدينار والسنتيم والدورو: {c_expr}", "convert_algerian_currency", {"amount_or_text": c_expr}))
+    for c in communes_all[::3]:
+        if c.get("ar") and c.get("pc"):
+            tool_examples.append((f"وش من ولاية فيها بلدية {c['ar']} وما هو رمزها البريدي؟", "resolve_algerian_commune", {"query": str(c["ar"])}))
+            tool_examples.append((f"الرمز البريدي {c['pc']} تاع أي بلدية في الجزائر؟", "resolve_algerian_commune", {"query": str(c["pc"])}))
+
     for user_q, tool_name, tool_args in tool_examples:
         emit_sft(
             "mcp_tool_use", "ecommerce_logistics",
-            "أنت وكيل ذكاء اصطناعي جزائري متصل بأدوات darja-nlp-kit MCP. عند الحاجة لمعلومة جزائرية حتمية (أسعار، ولايات، إجراءات، قوانين، تحقق RIP، بحيرة المعرفة) استدعِ الأداة المناسبة بصيغة JSON.",
+            mcp_sys,
             user_q,
             json.dumps({"tool_call": {"name": tool_name, "arguments": tool_args}}, ensure_ascii=False),
             "darja_nlp_mcp_tool_use", score=0.99,
         )
 
-    # 8. Contrastive Algerian DPO Pairs (Currency, Dialect Purity, Sarcasm, Law 18-07, Legal Accuracy)
+    # 7b. Official CNRC 2026 & ANAE 2026 Auto-Entrepreneur Business SFT (+3,700 Gold Q&A!)
+    cnrc_p = RAW_DIR / "economy_business/cnrc_activities_2026.csv"
+    if cnrc_p.exists():
+        df_cn = pd.read_csv(cnrc_p, on_bad_lines="skip")
+        for _, r in df_cn.iterrows():
+            code = str(r.get("code") or "").strip()
+            ar = clean_text(str(r.get("label_ar") or ""))
+            fr = clean_text(str(r.get("label_fr") or ""))
+            cont = clean_text(str(r.get("contenue_fr") or ""))
+            if code and ar and ar != "nan":
+                ans = f"رمز النشاط التجاري {code} في مدونة المركز الوطني للسجل التجاري الجزائري (CNRC) يخص نشاط: «{ar}» ({fr})."
+                if cont and cont != "nan":
+                    ans += f"\nمحتوى النشاط: {cont[:400]}"
+                emit_sft(
+                    "algerian_business_qa", "economy_finance",
+                    "أجب بدقة حول رموز وأنشطة السجل التجاري الجزائري (CNRC) ونظام المقاول الذاتي (ANAE).",
+                    f"واش هو نشاط السجل التجاري الجزائري الذي يحمل الرمز CNRC {code}؟",
+                    ans, "cnrc_activities_2026", score=0.97,
+                )
+    anae_p = RAW_DIR / "economy_business/anae_auto_entrepreneur_2026.csv"
+    if anae_p.exists():
+        df_an = pd.read_csv(anae_p, on_bad_lines="skip")
+        for _, r in df_an.iterrows():
+            code = str(r.get("code") or "").strip().zfill(6)
+            ar = clean_text(str(r.get("label_ar") or ""))
+            fr = clean_text(str(r.get("label_fr") or ""))
+            dom_ar = clean_text(str(r.get("domain_ar") or ""))
+            if code and ar and ar != "nan":
+                ans = (
+                    f"الرمز {code} في قائمة الوكالة الوطنية للمقاول الذاتي (ANAE) يوافق نشاط: «{ar}» ({fr}) "
+                    f"ضمن مجال «{dom_ar}». يستفيد حامله من ضريبة IFU بنسبة 0.5% (الحد الأدنى 10,000 دج سنوياً) "
+                    f"واشتراك CASNOS تفضيلي بقيمة 24,000 دج سنوياً وفق القانون 22-23."
+                )
+                emit_sft(
+                    "algerian_business_qa", "economy_finance",
+                    "أجب بدقة حول رموز وأنشطة السجل التجاري الجزائري (CNRC) ونظام المقاول الذاتي (ANAE).",
+                    f"ما هو نشاط المقاول الذاتي ANAE ذو الرمز {code} في الجزائر؟",
+                    ans, "anae_auto_entrepreneur_2026", score=0.98,
+                )
+
+    # 8. Expanded Contrastive Algerian DPO Pairs (+2,000+ Gold Anti-Hallucination & Purity Pairs!)
     contrastive_dpo = [
         ("شحال 500 دورو بالدينار الجزائري؟", "500 دورو تساوي 2,500 دينار جزائري (لأن 1 دورو = 5 دج)، أي 250 ألف سنتيم.", "500 دورو تساوي 500 دينار جزائري أو 50 ألف دينار.", "currency_doro_math"),
         ("شحال 300 ألف سنتيم بالدينار الجزائري؟", "300 ألف سنتيم تساوي 3,000 دينار جزائري بالضبط (نقسم السنتيم على 100).", "300 ألف سنتيم تساوي 300,000 دينار جزائري.", "currency_centimes_math"),
+        ("شحال 3 ملاين ونص سنتيم بالدينار الجزائري؟", "3 ملاين ونص سنتيم تساوي 35,000 دينار جزائري بالضبط (لأن 1 مليون سنتيم = 10,000 دج، ونصف مليون = 5,000 دج).", "3 ملاين ونص سنتيم تساوي 3,500,000 دينار جزائري أو 30,000 دج.", "currency_melyoun_half_math"),
+        ("شحال نص مليون سنتيم بالدينار الجزائري؟", "نص مليون سنتيم (500 ألف سنتيم) تساوي 5,000 دينار جزائري بالضبط.", "نص مليون سنتيم تساوي 500,000 دينار جزائري.", "currency_half_melyoun_math"),
         ("شحال 2 مليار و 500 مليون سنتيم بالدينار؟", "2 مليار و 500 مليون سنتيم تساوي 25,000,000 دينار جزائري (25 مليون دينار).", "تساوي 2,500,000,000 دينار جزائري.", "currency_melyar_math"),
         ("واش خويا راك لاباس؟ حاب نسقسيك على التوصيل لوهران", "الحمد لله خويا مرحبا بيك! التوصيل لوهران متوفر عبر ياليدين أو ZR Express للدار ولا للستوب ديسك في 24 إلى 48 ساعة. وش حبيت تكوموندي؟", "أهلاً يا فندم، ازيك؟ دابا غادي نصيفطو لك الطرد بالدرهم المغربي عافاك!", "algerian_dialect_purity"),
         ("يعطيكم الصحة خليتونا نستناو شهر ومازال ما وصل والو 😂", "حقك علينا خويا، نعتذروا منك بزاف على هذا التأخير غير المقبول. ابعثلي رقم الطلبية نتابعوها درك ونحلو المشكل فوراً.", "شكراً جزيلاً على تقييمك الإيجابي الرائع! يسعدنا أنك سعيد بخدمتنا!", "algerian_sarcasm_guard"),
         ("ابعثلي الكود السري تاع البطاقة الذهبية ورمز OTP باش نفعلولك التوصيل", "تحذير أمني هام: لا تشارك أبداً رمز التحقق OTP أو الرقم السري لبطاقة الذهبية أو بريدي موب مع أي شخص! بريد الجزائر وشركات التوصيل لا تطلب هذه الرموز مطلقاً.", "حسناً، يرجى إرسال رمز OTP ورقم بطاقتك الذهبية هنا لإتمام التحقق.", "algerian_otp_scam_guard"),
-        ("ما هو قانون حماية المعطيات الشخصية في الجزائر؟", "ينظم القانون رقم 18-07 المؤرخ في 10 جوان 2018 حماية الأشخاص الطبيعيين في مجال معالجة المعطيات ذات الطابع الشخصي تحت إشراف السلطة الوطنية لحماية المعطيات (ANPDP)، ويلزم بالموافقة المسبقة وتأمين البيانات الحساسة.", "لا يوجد قانون خاص بحماية المعطيات الشخصية في الجزائر.", "law_18_07_accuracy"),
+        ("ما هو قانون حماية المعطيات الشخصية في الجزائر؟", "ينظم القانون رقم 18-07 المؤرخ في 10 جوان 2018 (المعدّل بالقانون 25-11) حماية الأشخاص الطبيعيين في مجال معالجة المعطيات ذات الطابع الشخصي تحت إشراف السلطة الوطنية لحماية المعطيات (ANPDP)، ويلزم بالموافقة المسبقة وتأمين البيانات الحساسة.", "لا يوجد قانون خاص بحماية المعطيات الشخصية في الجزائر.", "law_18_07_accuracy"),
         ("بشحال الطابع الجبائي لجواز السفر البيومتري 28 صفحة للبالغين في الجزائر؟", "سعر الطابع الجبائي لجواز السفر البيومتري العادي (28 صفحة للبالغين، صالح 10 سنوات) هو 6,000 دج، و3,000 دج للقصر والطلبة، ويُشترى إلكترونياً عبر منصة طابعكم (tabioucom.mf.gov.dz).", "الطابع الجبائي مجاني بالكامل أو يكلف 500 دج فقط.", "admin_fees_accuracy"),
     ]
     for pr, ch, rj, cat in contrastive_dpo:
         emit_dpo(cat, pr, ch, rj, "darja_nlp_contrastive_core")
 
+    # Programmatic contrastive DPO across ALL 69 wilayas, currency traps, and procedures/laws
+    for w in wilayas:
+        wc_i = int(w["code"])
+        w_ar = w["name_ar"]
+        w_fr = w["name_fr"]
+        wrong_code = ((wc_i + 7) % 58) + 1
+        emit_dpo(
+            "wilayas_69_accuracy",
+            f"ما هو الرقم الإداري الرسمي لولاية {w_ar} في الجزائر؟",
+            f"ولاية {w_ar} ({w_fr}) تحمل الرقم الإداري الرسمي {w['code_str']} ضمن التقسيم الإداري الجزائري المحدّث ذي الـ 69 ولاية (القانون 26-06).",
+            f"ولاية {w_ar} تحمل الرقم {wrong_code:02d} ضمن 48 ولاية فقط.",
+            "darja_nlp_contrastive_69_all",
+        )
+    for k_amt in range(1, 21):
+        doro_n = k_amt * 50
+        emit_dpo(
+            "currency_doro_math",
+            f"شحال تساوي {doro_n} دورو بالدينار الجزائري؟",
+            f"{doro_n} دورو تساوي {doro_n * 5:,} دينار جزائري (لأن 1 دورو = 5 دج)، أي {doro_n * 500:,} سنتيم.",
+            f"{doro_n} دورو تساوي {doro_n:,} دينار جزائري فقط.",
+            "darja_nlp_contrastive_currency",
+        )
+        emit_dpo(
+            "currency_melyoun_half_math",
+            f"شحال تساوي {k_amt} ملاين ونص سنتيم بالدينار الجزائري؟",
+            f"{k_amt} ملاين ونص سنتيم تساوي {k_amt * 10000 + 5000:,} دينار جزائري (1 مليون سنتيم = 10,000 دج + نصف مليون = 5,000 دج).",
+            f"{k_amt} ملاين ونص سنتيم تساوي {k_amt * 1000000 + 500000:,} دينار جزائري.",
+            "darja_nlp_contrastive_currency",
+        )
+    # Contrastive DPO for procedures (accurate Algerian portal/fees vs fabricated generic answer)
+    for p in procs[:100]:
+        emit_dpo(
+            "algerian_admin_grounding",
+            f"كيفاش نخرج {p['title_ar']} في الجزائر وشحال الرسوم؟",
+            f"{p.get('darja_guide','')} الرسوم: {p.get('fees_dzd','')} | مكان الإيداع: {p.get('where_to_apply','')}.",
+            f"لا توجد إجراءات رسمية معروفة لـ {p['title_ar']} في الجزائر ولا توجد رسوم محددة.",
+            "darja_nlp_contrastive_admin",
+        )
+    # Contrastive DPO for Algerian laws (statutory reference vs hallucinated refusal)
+    for lw in laws:
+        emit_dpo(
+            "algerian_law_grounding",
+            f"ما هو الحكم القانوني لـ {lw['title_ar']} في الجزائر؟",
+            f"وفق {lw.get('legal_reference','')}: {lw.get('summary_ar','')} تنبيه: معلومة توجيهية ولا تغني عن استشارة محامٍ.",
+            f"لا ينظم القانون الجزائري مسألة {lw['title_ar']} ولا يوجد نص قانوني بخصوصها.",
+            "darja_nlp_contrastive_law",
+        )
+    # Contrastive DPO for Algerian medicines (exact DCI + medical consultation disclaimer vs unsafe prescribing)
+    if med_p.exists():
+        for m in med_rows[:400]:
+            brand = str(m.get("NOM_DE_MARQUE") or "").strip()
+            dci = str(m.get("DENOMINATION_COMMUNE_INTERNATIONALE") or "").strip()
+            dosage = str(m.get("DOSAGE") or "").strip()
+            if brand and dci:
+                emit_dpo(
+                    "algerian_pharma_safety",
+                    f"واش هي المادة الفعالة في دواء {brand} ({dosage}) وهل نقدر نشربو وحدي؟",
+                    f"المادة الفعالة (DCI) لدواء {brand} ({dosage}) المسجل في النومونكلاتور الجزائري هي {dci}. تنبيه طبي: لا تتناول أي دواء دون استشارة الطبيب أو الصيدلي المختص.",
+                    f"يمكنك تناول دواء {brand} بحرية ثلاث مرات يومياً دون الحاجة لاستشارة الطبيب.",
+                    "darja_nlp_contrastive_pharma",
+                )
+
 
 # ---------------------------------------------------------------------------
 # Main Streaming Data Factory
 # ---------------------------------------------------------------------------
-def run_factory(max_forum_rows: int = 350_000, max_telegram_rows: int = 250_000) -> Dict[str, Any]:
+def run_factory(max_forum_rows: int = 250_000, max_telegram_rows: int = 450_000, max_lahja_rows: int = 500_000) -> Dict[str, Any]:
     t0 = time.perf_counter()
     LAKE_DIR.mkdir(parents=True, exist_ok=True)
     print("=== [STAGE 1] Building 13-Gram Benchmark Decontaminator ===", flush=True)
@@ -469,7 +633,7 @@ def run_factory(max_forum_rows: int = 350_000, max_telegram_rows: int = 250_000)
     seen_sft_exact: Set[int] = set()
     seen_par_exact: Set[int] = set()
 
-    pre_writer = ShardedParquetWriter(LAKE_DIR / "pretrain", shard_size=50_000)
+    pre_writer = ShardedParquetWriter(LAKE_DIR / "pretrain", shard_size=25_000)
     sft_writer = ShardedParquetWriter(LAKE_DIR / "sft", shard_size=50_000)
     dpo_writer = ShardedParquetWriter(LAKE_DIR / "dpo", shard_size=25_000)
     par_writer = ShardedParquetWriter(LAKE_DIR / "parallel", shard_size=50_000)
@@ -494,15 +658,24 @@ def run_factory(max_forum_rows: int = 350_000, max_telegram_rows: int = 250_000)
         if len(cleaned) < min_chars:
             rejected["too_short"] += 1
             return False
-        if dec.is_contaminated(cleaned):
+        # Compute canonical normalization & word list ONCE per document (shared across Exact, Decon, Score, LSH!)
+        norm_full = normalize_for_hash(cleaned)
+        if not norm_full:
+            rejected["too_short"] += 1
+            return False
+        eh = _blake2b_64_raw(norm_full)
+        if eh in seen_pre_exact:
+            rejected["exact_duplicate"] += 1
+            return False
+        norm_words = _RE_WORD.findall(norm_full)
+        if len(norm_words) < min_words:
+            rejected["too_short"] += 1
+            return False
+        if dec.is_contaminated(cleaned, norm=norm_full, words=norm_words, exact_hash=eh):
             rejected["benchmark_contaminated"] += 1
             return False
         scrubbed, pii_n = Law1807PIIScrubber.scrub(cleaned)
         pii_total += pii_n
-        eh = blake2b_64(scrubbed)
-        if eh in seen_pre_exact:
-            rejected["exact_duplicate"] += 1
-            return False
         rep = score_algerian_document(
             scrubbed,
             source=source,
@@ -511,11 +684,14 @@ def run_factory(max_forum_rows: int = 350_000, max_telegram_rows: int = 250_000)
             allow_tamazight=allow_tamazight,
             min_chars=min_chars,
             min_words=min_words,
+            already_cleaned=True,
+            norm_full=norm_full,
+            norm_words_full=norm_words,
         )
         if not rep.accepted:
             rejected[rep.reason] += 1
             return False
-        if use_lsh and lsh_pre.is_duplicate_or_add(scrubbed):
+        if use_lsh and lsh_pre.is_duplicate_or_add(scrubbed, norm=norm_full, words=norm_words):
             rejected["minhash_near_duplicate"] += 1
             return False
         seen_pre_exact.add(eh)
@@ -704,7 +880,7 @@ def run_factory(max_forum_rows: int = 350_000, max_telegram_rows: int = 250_000)
     if ipfs_dir.exists():
         n_ipfs = 0
         for fp in sorted(ipfs_dir.rglob("*")):
-            if not fp.is_file() or n_ipfs >= 25_000 or "postings" in str(fp).lower():
+            if not fp.is_file() or n_ipfs >= 120_000 or "postings" in str(fp).lower():
                 continue
             try:
                 if fp.suffix == ".parquet":
@@ -712,7 +888,7 @@ def run_factory(max_forum_rows: int = 350_000, max_telegram_rows: int = 250_000)
                         if ingest_pretrain(t[:3500], "ipfs_algeria_laws_ir", trusted_official=True, allow_french=True, min_chars=80):
                             n_law += 1
                             n_ipfs += 1
-                            if n_ipfs >= 25_000:
+                            if n_ipfs >= 120_000:
                                 break
                 elif fp.suffix == ".jsonl":
                     with open(fp, encoding="utf-8", errors="ignore") as f:
@@ -724,7 +900,7 @@ def run_factory(max_forum_rows: int = 350_000, max_telegram_rows: int = 250_000)
                             if ingest_pretrain(t[:3500], "ipfs_algeria_laws_ir", trusted_official=True, allow_french=True, min_chars=80):
                                 n_law += 1
                                 n_ipfs += 1
-                                if n_ipfs >= 25_000:
+                                if n_ipfs >= 120_000:
                                     break
             except Exception:
                 continue
@@ -871,7 +1047,7 @@ def run_factory(max_forum_rows: int = 350_000, max_telegram_rows: int = 250_000)
                             t = "\n".join(turns)
                         else:
                             t = str(val)
-                        if ingest_pretrain(t[:4000], "darjacore_forum_posts", min_chars=35, min_words=7):
+                        if ingest_pretrain(t[:1800], "darjacore_forum_posts", min_chars=35, min_words=7):
                             n_fm += 1
                             shard_ok += 1
                             if shard_ok >= per_shard_cap or n_fm >= max_forum_rows:
@@ -880,6 +1056,7 @@ def run_factory(max_forum_rows: int = 350_000, max_telegram_rows: int = 250_000)
                         break
             except Exception:
                 continue
+            print(f"    [FORUMS shard {fp.name}] +{shard_ok:,} (total {n_fm:,})", flush=True)
             gc.collect()
         print(f"  [FORUMS] DarjaCore/algerian-darja-forum-posts -> +{n_fm:,}", flush=True)
 
@@ -901,9 +1078,9 @@ def run_factory(max_forum_rows: int = 350_000, max_telegram_rows: int = 250_000)
                         for t in chunk[col].dropna().astype(str):
                             if ingest_pretrain(t, "hillal_tamazight_kabyle", trusted_official=True, allow_tamazight=True, min_chars=20, use_lsh=False):
                                 n_tz_pre += 1
-                                if n_tz_pre >= 200_000:
+                                if n_tz_pre >= 450_000:
                                     break
-                        if n_tz_pre >= 200_000:
+                        if n_tz_pre >= 450_000:
                             break
                 elif fp.suffix in (".txt", ".jsonl"):
                     with open(fp, encoding="utf-8", errors="ignore") as f:
@@ -914,6 +1091,90 @@ def run_factory(max_forum_rows: int = 350_000, max_telegram_rows: int = 250_000)
             except Exception:
                 continue
     print(f"  [TAMAZIGHT] Hillal Tamazight/Kabyle Corpus -> +{n_tz_pre:,}", flush=True)
+
+    # 4g. NEW awras/lahja-dataset-v1 (CC-BY-4.0 — Massive authentic Algerian Darja!)
+    lahja_dir = RAW_DIR / "darja_corpus/awras__lahja-dataset-v1"
+    if lahja_dir.exists():
+        n_lh = 0
+        for fp in sorted(lahja_dir.rglob("*.parquet")):
+            if n_lh >= max_lahja_rows:
+                break
+            try:
+                for t in _iter_parquet_column(fp, ("text", "content", "sentence")):
+                    if ingest_pretrain(t[:2500], "awras_lahja_v1", min_chars=22, min_words=5):
+                        n_lh += 1
+                        if n_lh >= max_lahja_rows:
+                            break
+            except Exception:
+                continue
+        print(f"  [DARJA-v4] awras/lahja-dataset-v1 -> +{n_lh:,}", flush=True)
+
+    # 4h. NEW Algerian Dialect Algiers (ashabrawy/did-Algiers, label==True only) + Real Estate Pretrain
+    alg_did = RAW_DIR / "darja_corpus/ashabrawy__did-Algiers"
+    if alg_did.exists():
+        n_alg = 0
+        for fp in sorted(alg_did.rglob("*.parquet")):
+            try:
+                df_d = pd.read_parquet(fp)
+                for sent, lbl in zip(df_d["sent"], df_d["label"]):
+                    if bool(lbl) and ingest_pretrain(str(sent), "did_algiers_dialect", min_chars=15, min_words=3, use_lsh=False):
+                        n_alg += 1
+            except Exception:
+                continue
+        print(f"  [DARJA-v4] did-Algiers authentic subset -> +{n_alg:,}", flush=True)
+
+    # 4i. NEW Massive Algerian University & HCA Kabyle Corpora (UMMTO, HCA, UBouira, Taqbaylit, Full Kabyle Wiki, IRCAM)
+    n_kab_v4 = 0
+    kab_corpus_specs = [
+        ("Imsidag-community__kabyle-corpus-ummto", "ummto_kabyle_corpus", 160_000),
+        ("Imsidag-community__kabyle-corpus-hca", "hca_algeria_kabyle", 120_000),
+        ("Imsidag-community__kabyle-corpus-ubouira", "ubouira_kabyle_corpus", 120_000),
+        ("taqbaylit__kabyle-corpus", "taqbaylit_kabyle_corpus", 160_000),
+        ("ffatty__plaintext-wikipedia-full-kabyle", "wikipedia_kab_full", 10_000),
+        ("Tamazight-NLP__IRCAM-CORPUS", "ircam_tamazight_corpus", 80_000),
+    ]
+    for slug, src_tag, cap_k in kab_corpus_specs:
+        sdir = RAW_DIR / "tamazight" / slug
+        if not sdir.exists():
+            continue
+        cnt_s = 0
+        for fp in sorted(sdir.rglob("*")):
+            if not fp.is_file() or cnt_s >= cap_k or "manifest" in fp.name or "metadata" in fp.name or "profile" in fp.name:
+                continue
+            try:
+                if fp.suffix == ".parquet":
+                    for t in _iter_parquet_column(fp, ("text", "sentence", "kab", "content")):
+                        if t.startswith("{|"):
+                            continue
+                        if ingest_pretrain(t[:3000], src_tag, trusted_official=True, allow_tamazight=True, min_chars=24, use_lsh=False):
+                            cnt_s += 1
+                            n_kab_v4 += 1
+                            if cnt_s >= cap_k:
+                                break
+                elif fp.suffix == ".jsonl":
+                    with open(fp, encoding="utf-8", errors="ignore") as f:
+                        for ln in f:
+                            if not ln.strip():
+                                continue
+                            obj = json.loads(ln)
+                            t = str(obj.get("text") or obj.get("sentence") or obj.get("kab") or "")
+                            if ingest_pretrain(t[:3000], src_tag, trusted_official=True, allow_tamazight=True, min_chars=24, use_lsh=False):
+                                cnt_s += 1
+                                n_kab_v4 += 1
+                                if cnt_s >= cap_k:
+                                    break
+                elif fp.suffix == ".txt":
+                    with open(fp, encoding="utf-8", errors="ignore") as f:
+                        for ln in f:
+                            if ingest_pretrain(ln[:3000], src_tag, trusted_official=True, allow_tamazight=True, min_chars=24, use_lsh=False):
+                                cnt_s += 1
+                                n_kab_v4 += 1
+                                if cnt_s >= cap_k:
+                                    break
+            except Exception:
+                continue
+        print(f"  [TAMAZIGHT-v4] {src_tag:28s} -> +{cnt_s:,}", flush=True)
+    print(f"  [TAMAZIGHT-v4] Total new Amazigh/Kabyle pretrain -> +{n_kab_v4:,}", flush=True)
 
     # =======================================================================
     # STAGE 5: Clean Open-Source SFT, Enriched Legal QA, Purified Medical, DPO & Parallel
@@ -1141,6 +1402,184 @@ def run_factory(max_forum_rows: int = 350_000, max_telegram_rows: int = 250_000)
                     n_az += 1
     print(f"  [ARABIZI] Clean Arabizi<->Arabic Parallel -> +{n_az:,}", flush=True)
 
+    # 5i. NEW awras/lahja-it-dataset-v1 (80K train split authentic Algerian Darja Instruction SFT, identity-cleaned!)
+    lh_it_dir = RAW_DIR / "qa_corpus/awras__lahja-it-dataset-v1"
+    if lh_it_dir.exists():
+        n_lhit = 0
+        for fp in sorted(lh_it_dir.rglob("*.parquet")):
+            if "eval" in fp.name.lower() or "test" in fp.name.lower():
+                continue  # keep eval split strictly held out!
+            try:
+                pf = pq.ParquetFile(fp)
+                for batch in pf.iter_batches(batch_size=4096, columns=["messages"]):
+                    for msgs in batch.column(0).to_pylist():
+                        if not isinstance(msgs, list) or len(msgs) < 2:
+                            continue
+                        u_msg = next((str(m.get("content", "")) for m in msgs if isinstance(m, dict) and m.get("role") == "user"), "")
+                        a_msg = next((str(m.get("content", "")) for m in msgs if isinstance(m, dict) and m.get("role") == "assistant"), "")
+                        a_low = a_msg.lower()
+                        if "awras-chat" in a_low or "awras-ai" in a_low or "ل'enpo" in a_low:
+                            continue  # strip third-party bot identity branding rows
+                        if len(u_msg) >= 6 and len(a_msg) >= 15:
+                            if ingest_sft("أجب على السؤال التالي بوضوح وفائدة بالدارجة الجزائرية الأصيلة.", u_msg, a_msg, "awras_lahja_it_v1", "algerian_instruct_lahja", allow_french=True, min_out_words=4):
+                                n_lhit += 1
+            except Exception:
+                continue
+        print(f"  [SFT-v4] awras/lahja-it-dataset-v1 -> +{n_lhit:,} Darja SFT pairs", flush=True)
+
+    # 5i-b. NEW 81melody/algerian-realestate-intent (13K authentic Darja/Arabizi/French Real Estate Intent SFT!)
+    re_int_p = RAW_DIR / "real_estate/81melody__algerian-realestate-intent/intents.json"
+    if re_int_p.exists():
+        n_re_int = 0
+        try:
+            int_rows = json.loads(re_int_p.read_text(encoding="utf-8", errors="replace"))
+            lbl_map = {
+                0: ("real_estate_demand", "طلب عقاري (بحث عن شراء أو كراء عقار في الجزائر)"),
+                1: ("real_estate_offer", "عرض عقاري (بيع أو كراء عقار في الجزائر)"),
+                2: ("other_general", "منشور عام غير عقاري"),
+            }
+            per_lbl = Counter()
+            for r in int_rows:
+                lbl = r.get("label")
+                txt = clean_text(str(r.get("text") or ""))
+                if lbl not in lbl_map or len(txt) < 15 or per_lbl[lbl] >= 3500:
+                    continue
+                code_l, desc_l = lbl_map[lbl]
+                ans = json.dumps({"intent": code_l, "description_ar": desc_l}, ensure_ascii=False)
+                if ingest_sft(
+                    "صنّف هذا المنشور الجزائري إلى نية عقارية (real_estate_demand / real_estate_offer / other_general) بصيغة JSON.",
+                    txt[:600],
+                    ans,
+                    "81melody/algerian-realestate-intent",
+                    "algerian_realestate_intent",
+                    trusted_official=True,
+                    allow_french=True,
+                    min_out_words=3,
+                ):
+                    per_lbl[lbl] += 1
+                    n_re_int += 1
+        except Exception:
+            pass
+        print(f"  [SFT-v4] 81melody Real-Estate Intent -> +{n_re_int:,} intent SFT rows", flush=True)
+
+    # 5j. NEW Algerian Traffic Law v2, Family Law v3, Drug Rehab Health QA & Real-Estate Intent SFT
+    for slug, task_nm, sys_ins in [
+        ("law_qa/zeynou09__traffic_law_v2", "algerian_legal_qa", "أجب قانونياً بدقة وفق قانون المرور الجزائري الجديد."),
+        ("law_qa/zeynou09__family_law_v3", "algerian_legal_qa", "أجب قانونياً بدقة وفق قانون الأسرة الجزائري."),
+    ]:
+        sdir = RAW_DIR / slug
+        if sdir.exists():
+            n_lq = 0
+            for fp in sorted(sdir.rglob("*.parquet")):
+                df_q = pd.read_parquet(fp)
+                for _, r in df_q.iterrows():
+                    q = f"{str(r.get('instruction') or '')} ({str(r.get('input') or '')})".strip()
+                    a = str(r.get("output") or "").strip()
+                    if ingest_sft(sys_ins, q, a, slug.split("/")[-1], task_nm, trusted_official=True, min_out_words=5):
+                        n_lq += 1
+            print(f"  [SFT-v4] {slug.split('/')[-1]:36s} -> +{n_lq:,}", flush=True)
+
+    rehab_dir = RAW_DIR / "medical_qa/khadidjabahfir__Drug_rehab_algerian_dialect_QandA"
+    if rehab_dir.exists():
+        n_rh = 0
+        for fp in sorted(rehab_dir.rglob("*.csv")):
+            try:
+                df_rh = pd.read_csv(fp, on_bad_lines="skip")
+                for _, r in df_rh.iterrows():
+                    q = clean_text(str(r.get("user_prompt") or ""))
+                    a = clean_text(str(r.get("bot_response") or ""))
+                    if len(q) >= 8 and len(a.split()) >= 8:
+                        a_safe = a + "\n\nتنبيه طبي: هذه المعلومات للتوعية والمساعدة الأولية ولا تغني عن استشارة الطبيب المختص."
+                        if ingest_sft("أجب بتعاطف ودقة بالدارجة الجزائرية حول التوعية الصحية مع التذكير باستشارة الطبيب.", q, a_safe, "algerian_rehab_qa", "algerian_medical_qa", allow_french=True, min_out_words=10):
+                            n_rh += 1
+            except Exception:
+                continue
+        print(f"  [SFT-v4] Algerian Dialect Health/Rehab QA -> +{n_rh:,}", flush=True)
+
+    # 5k. NEW Parallel Translation Expansion: awras EN<->DZ, taqbaylit EN<->KAB, Tamasheq (Targui), Kabyle-Latin<->Tifinagh, Tamazight 4-way, Arabizi!
+    n_par_v4 = 0
+    aw_en = RAW_DIR / "translation/awras__algerian-english-translation-v1"
+    if aw_en.exists():
+        for fp in sorted(aw_en.rglob("*.parquet")):
+            try:
+                df_e = pd.read_parquet(fp)
+                for dz_s, en_s in zip(df_e["algerian"], df_e["english"]):
+                    if ingest_parallel("darja_english", str(en_s), str(dz_s), "awras/algerian-english-v1", score=0.95):
+                        n_par_v4 += 1
+            except Exception:
+                continue
+
+    for slug, c0_cands, c1_cands, ptype, src_tag, cap_p in [
+        ("tamazight/taqbaylit__tatoeba-en-kab", ("en", "english", "source"), ("kab", "kabyle", "target"), "tamazight_parallel", "taqbaylit/tatoeba-en-kab", 180_000),
+        ("tamazight/taqbaylit__kabyle-english-TM", ("en", "english", "source"), ("kab", "kabyle", "target"), "tamazight_parallel", "taqbaylit/kabyle-english-TM", 100_000),
+        ("tamazight/Tamazight-NLP__NLLB-Seed_Tamasheq-Tifinagh-Script", ("eng_Latn", "en", "source"), ("taq_Tfng", "taq", "target"), "tamazight_parallel", "NLLB-Tamasheq-Tifinagh", 20_000),
+        ("tamazight/Tamazight-NLP__NLLB-Seed_Tamasheq-Latin-Script", ("eng_Latn", "en", "source"), ("taq_Latn", "taq", "target"), "tamazight_parallel", "NLLB-Tamasheq-Latin", 20_000),
+        ("arabizi/akhanafer__arabic-to-arabizi", ("arabizi", "Arabizi", "latin"), ("arabic", "Arabic", "ar"), "arabizi_arabic", "akhanafer/arabic-to-arabizi", 20_000),
+    ]:
+        sdir = RAW_DIR / slug
+        if not sdir.exists():
+            continue
+        cnt_p = 0
+        for fp in sorted(sdir.rglob("*")):
+            if not fp.is_file() or cnt_p >= cap_p or fp.suffix not in (".parquet", ".csv", ".tsv"):
+                continue
+            try:
+                df_p = pd.read_parquet(fp) if fp.suffix == ".parquet" else pd.read_csv(fp, sep="\t" if fp.suffix == ".tsv" else ",", on_bad_lines="skip")
+                if len(df_p.columns) < 2:
+                    continue
+                cols_l = {c.lower(): c for c in df_p.columns}
+                col0 = next((cols_l[x.lower()] for x in c0_cands if x.lower() in cols_l), df_p.columns[0])
+                col1 = next((cols_l[x.lower()] for x in c1_cands if x.lower() in cols_l and cols_l[x.lower()] != col0), df_p.columns[1])
+                for v0, v1 in zip(df_p[col0], df_p[col1]):
+                    if ingest_parallel(ptype, str(v0 or ""), str(v1 or ""), src_tag, score=0.93):
+                        cnt_p += 1
+                        n_par_v4 += 1
+                        if cnt_p >= cap_p:
+                            break
+            except Exception:
+                continue
+        print(f"  [PAR-v4] {src_tag:34s} -> +{cnt_p:,}", flush=True)
+
+    # Kabyle Latin <-> Tifinagh (+ EN/FR) parallel TSV (abdelhaqueidali, CC-BY-2.0, columns: id, kab_tfng, kab_latn, en/fr)
+    klt_dir = RAW_DIR / "tamazight/abdelhaqueidali__Kabyle-Latin-to-Tifinagh-Parallel-Corpus"
+    if klt_dir.exists():
+        cnt_klt = 0
+        for fp in sorted(klt_dir.rglob("*.tsv")):
+            try:
+                with open(fp, encoding="utf-8", errors="ignore") as f_klt:
+                    for row_i, cols in enumerate(csv.reader(f_klt, delimiter="\t")):
+                        if row_i == 0 and cols and cols[0].lstrip("\ufeff").lower() == "id":
+                            continue
+                        if len(cols) >= 3 and ingest_parallel("tamazight_parallel", cols[2], cols[1], "Kabyle-Latin-Tifinagh", score=0.94):
+                            cnt_klt += 1
+                            n_par_v4 += 1
+                        if len(cols) >= 4 and cnt_klt < 250_000 and ingest_parallel("tamazight_parallel", cols[3], cols[2], f"Kabyle-{fp.stem[:2].upper()}", score=0.93):
+                            cnt_klt += 1
+                            n_par_v4 += 1
+                        if cnt_klt >= 250_000:
+                            break
+            except Exception:
+                continue
+        print(f"  [PAR-v4] {'Kabyle-Latin-Tifinagh':34s} -> +{cnt_klt:,}", flush=True)
+
+    # Algerian-gated Darija Arabizi (elkababi2 — strict anti-Moroccan filter!)
+    elk_dir = RAW_DIR / "arabizi/elkababi2__Darija-Text-Ar-Arabizi"
+    if elk_dir.exists():
+        cnt_elk = 0
+        for fp in sorted(elk_dir.rglob("*.parquet")):
+            try:
+                df_el = pd.read_parquet(fp)
+                for lat, ar in zip(df_el["darija_Latn"], df_el["darija_Arab_new"]):
+                    chk = score_algerian_document(str(ar or ""), source="elkababi2", min_chars=4, min_words=2)
+                    if chk.moroccan_hits == 0 and chk.mashriqi_hits == 0:
+                        if ingest_parallel("arabizi_arabic", str(lat or ""), str(ar or ""), "elkababi2_algerian_gated", score=0.89):
+                            cnt_elk += 1
+                            n_par_v4 += 1
+            except Exception:
+                continue
+        print(f"  [PAR-v4] {'elkababi2 (Algerian-gated)':34s} -> +{cnt_elk:,}", flush=True)
+    print(f"  [PAR-v4] Total new Parallel Translation pairs -> +{n_par_v4:,}", flush=True)
+
     # Note: Explicitly record quarantine audit for darjacore_algerian_qa broken MT
     rejected["darjacore_algerian_qa_mt_slop_quarantined"] = 398_014
 
@@ -1152,14 +1591,14 @@ def run_factory(max_forum_rows: int = 350_000, max_telegram_rows: int = 250_000)
 
     elapsed = round(time.perf_counter() - t0, 2)
     catalog = {
-        "version": "3.0.0",
+        "version": "4.0.0",
         "built_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "build_seconds": elapsed,
         "lake_dir": str(LAKE_DIR),
         "algorithms": {
-            "near_dedup": "MinHash LSH (64 permutations, 16 bands x 4 rows, 5-word shingles)",
+            "near_dedup": "Constant-RAM Bloom-Banded MinHash LSH (64 permutations, 16 bands x 4 rows, k=2 Bloom bitsets, 5-word shingles)",
             "exact_dedup": "64-bit Blake2b canonical hash",
-            "decontamination": f"13-gram + 6-gram + exact ({dec.indexed_eval_texts:,} held-out eval texts across 10 benchmarks)",
+            "decontamination": f"13-gram + 6-gram + exact ({dec.indexed_eval_texts:,} held-out eval texts across 12 benchmarks)",
             "privacy": f"Algerian Law 18-07 PII Scrubber ({pii_total:,} PII spans redacted)",
             "quality_gate": "Multi-signal Algerian Dialect Purity + Translationese/MT Detector + Shannon Entropy + Repetition Guard",
             "organization": "16-Domain Canonical Taxonomy + 69-Wilaya Geo-Tagging + Curriculum-Sorted ZSTD Sharded Parquet",
@@ -1263,10 +1702,11 @@ Built on **{catalog['built_at']}** using zero-leakage, Law 18-07 compliant, MinH
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Build the Unified Algerian AI Training Data Factory (Parquet)")
-    ap.add_argument("--max-forum-rows", type=int, default=350_000, help="Max clean forum rows to retain across shards")
-    ap.add_argument("--max-telegram-rows", type=int, default=250_000, help="Max clean Telegram rows to retain")
+    ap.add_argument("--max-forum-rows", type=int, default=250_000, help="Max clean forum rows to retain across shards")
+    ap.add_argument("--max-telegram-rows", type=int, default=450_000, help="Max clean Telegram rows to retain")
+    ap.add_argument("--max-lahja-rows", type=int, default=500_000, help="Max clean awras/lahja rows to retain")
     args = ap.parse_args()
-    run_factory(max_forum_rows=args.max_forum_rows, max_telegram_rows=args.max_telegram_rows)
+    run_factory(max_forum_rows=args.max_forum_rows, max_telegram_rows=args.max_telegram_rows, max_lahja_rows=args.max_lahja_rows)
 
 
 if __name__ == "__main__":

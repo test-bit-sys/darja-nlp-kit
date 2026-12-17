@@ -235,10 +235,17 @@ _COMPOUND_MILLIARD_PATTERN = re.compile(
     re.IGNORECASE,
 )
 _DYNAMIC_MILLIARDS_PATTERN = re.compile(
-    rf'(?:^|\s|[^\w\u0600-\u06FF])(\d+(?:[.,]\d+)?|{_MILLIONS_MATCH_WORDS})?\s*(?:ملاير|مليار|melyar|mlyar|mlayer|milliard|milliards)(?=$|\s|[^\w\u0600-\u06FF])',
+    rf'(?:^|\s|[^\w\u0600-\u06FF])(\d+(?:[.,]\d+)?|{_MILLIONS_MATCH_WORDS})?\s*(?:ملاير|مليار|melyar|mlyar|mlayer|milliard|milliards)(?:\s*(?:و\s*|\+\s*|et\s+|w\s+)(نص|نصف|noss?|demi|ربع|rbo3|quart))?(?=$|\s|[^\w\u0600-\u06FF])',
     re.IGNORECASE,
 )
-_DYNAMIC_MILLIONS_PATTERN = re.compile(r'(?:^|\s|[^\w\u0600-\u06FF])(\d+(?:[.,]\d+)?)\s*(?:ملاين|ملايين|مليون|mlyon|melyon|melyoun|mlayen|mlayin|mlayoun)(?=$|\s|[^\w\u0600-\u06FF])', re.IGNORECASE)
+_DYNAMIC_MILLIONS_PATTERN = re.compile(
+    rf'(?:^|\s|[^\w\u0600-\u06FF])(\d+(?:[.,]\d+)?|{_MILLIONS_MATCH_WORDS})?\s*(?:ملاين|ملايين|مليون|mlyon|melyon|melyoun|mlayen|mlayin|mlayoun)(?:\s*(?:و\s*|\+\s*|et\s+|w\s+)(نص|نصف|noss?|demi|ربع|rbo3|quart))?(?=$|\s|[^\w\u0600-\u06FF])',
+    re.IGNORECASE,
+)
+_HALF_UNIT_PATTERN = re.compile(
+    r'(?:^|\s|[^\w\u0600-\u06FF])(?:نص|نصف|noss?|demi)\s*(مليون|مليار|mlyon|melyon|melyoun|melyar|mlyar|milliard)(?=$|\s|[^\w\u0600-\u06FF])',
+    re.IGNORECASE,
+)
 _DARJA_AMOUNTS = [
     (re.compile(r'(?:^|\s|[^\w\u0600-\u06FF])(عشرين\s*دورو|20\s*doro)(?=$|\s|[^\w\u0600-\u06FF])', re.IGNORECASE), 100.0),
     (re.compile(r'(?:^|\s|[^\w\u0600-\u06FF])(مية\s*دورو|100\s*doro)(?=$|\s|[^\w\u0600-\u06FF])', re.IGNORECASE), 500.0),
@@ -271,11 +278,11 @@ def _mask_commune_span(text: str, phrase: str) -> str:
 
 _ADJECTIVE_GEO_HOMOGRAPHS = frozenset({'جميله', 'سعيده', 'البيضاء', 'العاليه', 'العزيزيه'})
 _WILAYA_CODE_REGEX = re.compile(
-    r'\b(?:'
-    r'(?:wilaya|ولاية|ولايه)\s*([0-6]?[0-9])'
+    r'(?<![a-zA-Z0-9\u0600-\u06FF])(?:'
+    r'(?:wilaya|(?:ال)?ولاي[ةه])\s*(?:(?:رقم|n°|no\.?|num[eé]ro|code|#)\s*)?([0-6]?[0-9])'
     r'|w([0-6]?[0-9])'
     r'|l\s+([0-6]?[0-9])(?!\s*(?:alf|الف|ألف|da|dzd|دج|دينار|doro|doros|دورو|سنتيم|centimes?|mlyon|melyon|melyoun|mlayen|مليون|ملاين|مليار|hba|hbat|7ba|7bat|حبة|حبات|شكارة|شكاير|باكية|كرطونة|سنة|عام|يوم|ساعة|kg|كغ|%))'
-    r')\b',
+    r')(?![a-zA-Z0-9\u0600-\u06FF])',
     re.IGNORECASE,
 )
 _GEO_CUE_BEFORE = re.compile(
@@ -574,7 +581,25 @@ def _extract_prices(text: str) -> List[PriceEntity]:
         start, end = match.start(), match.end()
         masked_text = masked_text[:start] + (' ' * (end - start)) + masked_text[end:]
 
-    # 1c. Match dynamic colloquial milliards (e.g. "2.1 مليار" = 21,000,000 DZD)
+    def _parse_frac_suffix(frac: Optional[str]) -> float:
+        if not frac:
+            return 0.0
+        fl = frac.lower()
+        if fl in ('نص', 'نصف', 'nos', 'noss', 'demi'):
+            return 0.5
+        if fl in ('ربع', 'rbo3', 'quart'):
+            return 0.25
+        return 0.0
+
+    # 1b2. Half-million / half-milliard colloquial phrases ("نص مليون" = 5,000 DZD, "نص مليار" = 5,000,000 DZD)
+    for match in _HALF_UNIT_PATTERN.finditer(masked_text):
+        u = match.group(1).lower()
+        amt = 5_000_000.0 if any(k in u for k in ('مليار', 'melyar', 'mlyar', 'milliard')) else 5_000.0
+        results.append(PriceEntity(raw=match.group(0).strip(), amount=amt, currency='DZD'))
+        start, end = match.start(), match.end()
+        masked_text = masked_text[:start] + (' ' * (end - start)) + masked_text[end:]
+
+    # 1c. Match dynamic colloquial milliards (e.g. "2.1 مليار" = 21M DZD, "2 ملاير ونص" = 25M DZD)
     for match in _DYNAMIC_MILLIARDS_PATTERN.finditer(masked_text):
         raw_b = match.group(1)
         if not raw_b:
@@ -582,6 +607,7 @@ def _extract_prices(text: str) -> List[PriceEntity]:
         else:
             bk = raw_b.lower()
             b_val = _DARJA_MILLIONS_WORDS.get(bk, float(bk.replace(',', '.')) if bk.replace(',', '.').replace('.', '', 1).isdigit() else 1.0)
+        b_val += _parse_frac_suffix(match.group(2))
         results.append(PriceEntity(raw=match.group(0).strip(), amount=b_val * 10_000_000.0, currency='DZD'))
         start, end = match.start(), match.end()
         masked_text = masked_text[:start] + (' ' * (end - start)) + masked_text[end:]
@@ -614,10 +640,16 @@ def _extract_prices(text: str) -> List[PriceEntity]:
         start, end = match.start(), match.end()
         masked_text = masked_text[:start] + (' ' * (end - start)) + masked_text[end:]
 
-    # 3. Match dynamic colloquial millions on masked_text
+    # 3. Match dynamic colloquial millions (e.g. "3 ملاين ونص" = 35,000 DZD, "مليون ونص" = 15,000 DZD)
     for match in _DYNAMIC_MILLIONS_PATTERN.finditer(masked_text):
-        raw_val = match.group(1).replace(',', '.')
-        val = float(raw_val) * 10000.0
+        raw_m = match.group(1)
+        if not raw_m:
+            m_val = 1.0
+        else:
+            mk = raw_m.lower()
+            m_val = _DARJA_MILLIONS_WORDS.get(mk, float(mk.replace(',', '.')) if mk.replace(',', '.').replace('.', '', 1).isdigit() else 1.0)
+        m_val += _parse_frac_suffix(match.group(2))
+        val = m_val * 10000.0
         results.append(PriceEntity(
             raw=match.group(0).strip(),
             amount=val,

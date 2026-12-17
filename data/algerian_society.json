@@ -1,5 +1,5 @@
 {
-  "version": "3.0.0",
+  "version": "4.0.0",
   "description": "Structured Algerian Society Pack: Tamazight/Kabyle/Chaoui terms, major Algerian institutions, universities, football clubs, media, transport, and national holidays.",
   "tamazight_terms": [
     {
@@ -989,6 +989,146 @@
       "variant": "Chaoui (Aurès)",
       "meaning_ar": "اللغة الشاوية (الأوراس: باتنة، خنشلة، أم البواقي، تبسة، بسكرة)",
       "category": "chaoui"
+    },
+    {
+      "term": "ماتّا ثلّيذ",
+      "latin": "matta tellid",
+      "variant": "Chaoui",
+      "meaning_ar": "كيف حالك؟ (تحية شاوية أوراسية)",
+      "category": "greeting"
+    },
+    {
+      "term": "سارح",
+      "latin": "sareh",
+      "variant": "Chaoui",
+      "meaning_ar": "بخير / كل شيء تمام (رد التحية بالشاوية)",
+      "category": "greeting"
+    },
+    {
+      "term": "ثانميرت",
+      "latin": "tanmirt",
+      "variant": "Chaoui",
+      "meaning_ar": "شكراً (بالشاوية)",
+      "category": "gratitude"
+    },
+    {
+      "term": "إيغزر",
+      "latin": "ighzer",
+      "variant": "Chaoui/Pan-Amazigh",
+      "meaning_ar": "الوادي / مجرى الماء",
+      "category": "geography"
+    },
+    {
+      "term": "إيرفان",
+      "latin": "irfan",
+      "variant": "Chaoui",
+      "meaning_ar": "الغضب / الزعل",
+      "category": "emotion"
+    },
+    {
+      "term": "أرخيس",
+      "latin": "arkhis",
+      "variant": "Chaoui",
+      "meaning_ar": "الخبز الشاوي التقليدي (الرخساس)",
+      "category": "gastronomy"
+    },
+    {
+      "term": "زيرار",
+      "latin": "zirar",
+      "variant": "Chaoui",
+      "meaning_ar": "الزيرار (طبق تقليدي شاوي بالعسل والزبدة)",
+      "category": "gastronomy"
+    },
+    {
+      "term": "شخشوخة",
+      "latin": "chakhchoukha",
+      "variant": "Chaoui/East",
+      "meaning_ar": "الشخشوخة الأوراسية التقليدية",
+      "category": "gastronomy"
+    },
+    {
+      "term": "أرحاب",
+      "latin": "arhab",
+      "variant": "Chaoui",
+      "meaning_ar": "الرحابة (فن غنائي ورقص أوراسي تقليدي)",
+      "category": "culture"
+    },
+    {
+      "term": "ثغردايث",
+      "latin": "tagherdayt",
+      "variant": "Mozabite",
+      "meaning_ar": "غرداية (عاصمة وادي ميزاب)",
+      "category": "geography"
+    },
+    {
+      "term": "أث يزقن",
+      "latin": "at isjen",
+      "variant": "Mozabite",
+      "meaning_ar": "بني يزقن (أحد قصور ميزاب التاريخية)",
+      "category": "geography"
+    },
+    {
+      "term": "أمدّاكول",
+      "latin": "ameddakel",
+      "variant": "Chenoui/Kabyle",
+      "meaning_ar": "الصديق / الرفيق",
+      "category": "society"
+    },
+    {
+      "term": "أسلم",
+      "latin": "aslem",
+      "variant": "Chenoui/Pan-Amazigh",
+      "meaning_ar": "السمك",
+      "category": "nature"
+    },
+    {
+      "term": "ثاماشق",
+      "latin": "tamasheq",
+      "variant": "Tamasheq/Tuareg",
+      "meaning_ar": "اللغة الأمازيغية التارقية (التماشق — الأهقار والتاسيلي)",
+      "category": "identity"
+    },
+    {
+      "term": "تين هينان",
+      "latin": "tin hinan",
+      "variant": "Tamasheq/Tuareg",
+      "meaning_ar": "الملكة تين هينان أم الطوارق (أبالسة — تمنراست)",
+      "category": "history"
+    },
+    {
+      "term": "تاسكروت",
+      "latin": "tagella",
+      "variant": "Tamasheq/Tuareg",
+      "meaning_ar": "التاقلة (خبز الرمل التارقي التقليدي)",
+      "category": "gastronomy"
+    },
+    {
+      "term": "تنيري",
+      "latin": "tenere",
+      "variant": "Tamasheq/Tuareg",
+      "meaning_ar": "الصحراء المفتوحة / الفضاء الشاسع",
+      "category": "geography"
+    },
+    {
+      "term": "أمان إيمان",
+      "latin": "aman iman",
+      "variant": "Tamasheq/Tuareg",
+      "meaning_ar": "الماء هو الحياة (مثل تارقي شهير في الصحراء)",
+      "category": "proverb"
+    },
+    {
+      "term": "أناروز",
+      "latin": "anaruz",
+      "variant": "Kabyle/Pan-Amazigh",
+      "meaning_ar": "الأمل / التفاؤل",
+      "category": "values"
+    },
+    {
+      "term": "إيمال",
+      "latin": "imal",
+      "variant": "Kabyle/Pan-Amazigh",
+      "meaning_ar": "المستقبل",
+      "category": "values"
     }
   ],
   "institutions": [

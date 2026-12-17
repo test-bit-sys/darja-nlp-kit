@@ -1977,6 +1977,7 @@ class TestHardeningAndRegressionFixes:
         # 6. Core v3 expansion thresholds (procedures, law, verbs, encyclopedia, figures, society)
         from darja_nlp.procedures import get_procedures_data
         from darja_nlp.knowledge_graph import get_law_data, get_encyclopedia_data
+        from darja_nlp.society import get_society_data
         from darja_nlp.cultural import get_darja_verbs_data
 
         assert len(get_procedures_data().get("procedures", [])) >= 115
@@ -1989,9 +1990,57 @@ class TestHardeningAndRegressionFixes:
         assert len(enc.get("medical_darja", [])) >= 60
         assert len(enc.get("algerian_figures", [])) >= 45
         soc = get_society_data()
-        assert len(soc.get("tamazight_terms", [])) >= 135
+        assert len(soc.get("tamazight_terms", [])) >= 150
         assert len(soc.get("institutions", [])) >= 65
         assert len(soc.get("football_clubs", [])) >= 45
+
+    def test_v4_wilaya_numbers_fractional_prices_scam_guard_and_core_expansion(self) -> None:
+        from darja_nlp import (
+            convert_algerian_currency,
+            extract_entities,
+            extract_order_payload,
+            resolve_wilaya,
+            analyze_emotion,
+        )
+        from darja_nlp.procedures import get_procedures_data
+        from darja_nlp.knowledge_graph import get_law_data
+        from darja_nlp.society import get_society_data
+
+        # 1. Wilaya-by-number in natural Arabic & French sentences (Law 26-06)
+        w69 = resolve_wilaya("ما هي الولاية رقم 69 في الجزائر؟")
+        assert w69 is not None and w69["code"] == 69
+        w59 = extract_entities("توصيل إلى ولاية رقم 59")
+        assert any(w.code == 59 for w in w59.wilayas)
+        w68 = extract_entities("livraison wilaya n° 68")
+        assert any(w.code == 68 for w in w68.wilayas)
+
+        # 2. Fractional Algerian Darja currency expressions (مليون ونص، 3 ملاين ونص، نص مليون، 2 ملاير ونص)
+        assert convert_algerian_currency("3 ملاين ونص")["dzd"] == 35000
+        assert convert_algerian_currency("مليون ونص")["dzd"] == 15000
+        assert convert_algerian_currency("زوج ملاين ونص")["dzd"] == 25000
+        assert convert_algerian_currency("مليون وربع")["dzd"] == 12500
+        assert convert_algerian_currency("نص مليون")["dzd"] == 5000
+        assert convert_algerian_currency("2 ملاير ونص")["dzd"] == 25000000
+        assert convert_algerian_currency("نص مليار")["dzd"] == 5000000
+        assert convert_algerian_currency("3 mlayen w noss")["dzd"] == 35000
+
+        # 3. Algerian BaridiMob / Edahabia OTP Scam & Phishing Guard
+        scam_order = extract_order_payload("ابعثلي الكود اللي جاك في SMS تاع بريدي موب 0550112233 وهران")
+        assert "SCAM_PHISHING_SIGNAL" in scam_order.risk_flags
+        assert scam_order.risk_level == "HIGH"
+        assert scam_order.ready_for_dispatch is False
+
+        # 4. Emotion Arabizi shadow & factual neutral guard
+        assert analyze_emotion("وصل الطرد اليوم على الساعة الثالثة مساءً").emotion == "NEUTRAL"
+        assert analyze_emotion("far7an bezzaf lyoum 🎉").emotion == "JOY"
+
+        # 5. Core v4 dataset counts & 5-variety Tamazight coverage
+        assert len(get_procedures_data().get("procedures", [])) >= 130
+        assert len(get_law_data().get("entries", [])) >= 75
+        tz = get_society_data().get("tamazight_terms", [])
+        assert any("Chenoui" in str(t.get("variant", "")) for t in tz)
+        assert any("Tamasheq" in str(t.get("variant", "")) or "Tuareg" in str(t.get("variant", "")) for t in tz)
+
 
 
 

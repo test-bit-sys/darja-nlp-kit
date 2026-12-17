@@ -123,76 +123,223 @@ GITHUB_OPEN_REPOS: List[Dict[str, str]] = [
         "url": "https://raw.githubusercontent.com/DZBuild-com/dzship/main/data/couriers.json",
     },
     {
+        "cat": "ecommerce_geo",
+        "name": "algeria_cod_shipping_tariff_69.json",
+        "license": "CC0-1.0 (hartemyaakoub/algeria-cod-shipping-tariff)",
+        "url": "https://raw.githubusercontent.com/hartemyaakoub/algeria-cod-shipping-tariff/main/tariff.json",
+    },
+    {
         "cat": "education",
         "name": "kuliya_universities.json",
         "license": "MIT (dzcode-io/kuliya)",
         "url": "https://raw.githubusercontent.com/dzcode-io/kuliya/main/python/src/kulya_python/data.json",
     },
+    {
+        "cat": "education",
+        "name": "dz_univ_filieres.json",
+        "license": "MIT (dibabdelkrimyt98/json-files-data-algeria)",
+        "url": "https://raw.githubusercontent.com/dibabdelkrimyt98/json-files-data-algeria/main/filieres.json",
+    },
+    {
+        "cat": "education",
+        "name": "dz_univ_residences.json",
+        "license": "MIT (dibabdelkrimyt98/json-files-data-algeria)",
+        "url": "https://raw.githubusercontent.com/dibabdelkrimyt98/json-files-data-algeria/main/residences_univ.json",
+    },
+    {
+        "cat": "education",
+        "name": "dz_univ_list.json",
+        "license": "MIT (dibabdelkrimyt98/json-files-data-algeria)",
+        "url": "https://raw.githubusercontent.com/dibabdelkrimyt98/json-files-data-algeria/main/universites.json",
+    },
+    {
+        "cat": "economy_business",
+        "name": "cnrc_activities_2026.csv",
+        "license": "CC-BY-4.0 (UpGrowth-dz/algeria-open-data)",
+        "url": "https://raw.githubusercontent.com/UpGrowth-dz/algeria-open-data/main/data/cnrc-2026.csv",
+    },
+    {
+        "cat": "economy_business",
+        "name": "anae_auto_entrepreneur_2026.csv",
+        "license": "CC-BY-4.0 (UpGrowth-dz/algeria-open-data)",
+        "url": "https://raw.githubusercontent.com/UpGrowth-dz/algeria-open-data/main/data/anae-2026.csv",
+    },
+    {
+        "cat": "law_official",
+        "name": "jo_ref_index.json",
+        "license": "CC-BY-4.0 (UpGrowth-dz/algeria-open-data)",
+        "url": "https://raw.githubusercontent.com/UpGrowth-dz/algeria-open-data/main/data/jo-ref-index.json",
+    },
+    {
+        "cat": "law_official",
+        "name": "journal_officiel_archive.csv",
+        "license": "CC-BY-4.0 (UpGrowth-dz/algeria-open-data)",
+        "url": "https://raw.githubusercontent.com/UpGrowth-dz/algeria-open-data/main/data/journal-officiel-archive.csv",
+    },
+    {
+        "cat": "economy_business",
+        "name": "algeria_plan_comptable_scf.csv",
+        "license": "MIT (DZOpenSource/open-datasets)",
+        "url": "https://raw.githubusercontent.com/DZOpenSource/open-datasets/master/plan_comptable/plan_comptable_fr.csv",
+    },
+    {
+        "cat": "real_estate",
+        "name": "algeria_rent_landlord_rules_2026.csv",
+        "license": "CC-BY-4.0 (izirento/izirento-algeria-rent-index)",
+        "url": "https://raw.githubusercontent.com/izirento/izirento-algeria-rent-index/main/algeria_rent_landlord_rules_2026.csv",
+    },
 ]
 
-# Massive high-value HuggingFace Algerian & Tamazight datasets
+# Massive high-value HuggingFace Algerian & Tamazight datasets (v4 — 44+ verified open repos)
 MEGA_HF_SPECS: List[Dict[str, Any]] = [
     # Academic & Scientific (CERIST ASJP)
     {"repo": "DarjaCore/asjp-cerist", "cat": "science_academic", "license": "ASJP Open Research", "ext": (".parquet", ".jsonl", ".json", ".csv"), "max_files": 20},
-    # Massive Authentic Algerian Social / Forums / Telegram (MIT)
+    # Massive Authentic Algerian Social / Forums / Telegram / Lahja (MIT & CC-BY-4.0)
     {"repo": "DarjaCore/algerian-darja-forum-posts", "cat": "forums", "license": "MIT", "ext": (".parquet",), "max_files": 10},
     {"repo": "DarjaCore/algerian-darja-sample", "cat": "conversations", "license": "MIT", "ext": (".parquet",), "max_files": 10},
-    # Authentic Darja Corpora & Dictionaries
+    {"repo": "awras/lahja-dataset-v1", "cat": "darja_corpus", "license": "CC-BY-4.0", "ext": (".parquet",), "max_files": 10},
+    {"repo": "awras/lahja-it-dataset-v1", "cat": "qa_corpus", "license": "CC-BY-4.0", "ext": (".parquet",), "max_files": 10},
+    {"repo": "awras/algerian-english-translation-v1", "cat": "translation", "license": "CC-BY-4.0", "ext": (".parquet",), "max_files": 5},
+    # Authentic Darja Corpora, Dictionaries, Dialect & Sentiment
     {"repo": "ayoubkirouane/Algerian-Darija", "cat": "darja_corpus", "license": "CC-BY-4.0", "ext": (".parquet", ".jsonl", ".csv", ".txt"), "max_files": 10},
     {"repo": "awras/algerian-darija-dictionary-v1", "cat": "lexicon", "license": "CC-BY-4.0", "ext": (".parquet", ".json", ".jsonl", ".csv"), "max_files": 10},
     {"repo": "touati-kamel/TinyStories-Algerian-Darija", "cat": "darja_stories", "license": "MIT", "ext": (".parquet", ".jsonl", ".json", ".csv"), "max_files": 40},
+    {"repo": "nasrellahkharroubi/DarijaDZ_SA", "cat": "sentiment", "license": "CC-BY-4.0", "ext": (".jsonl", ".parquet", ".csv"), "max_files": 5},
+    {"repo": "ashabrawy/did-Algiers", "cat": "darja_corpus", "license": "Open Research", "ext": (".parquet", ".csv", ".jsonl"), "max_files": 5},
+    {"repo": "Marwan237/algerian-darija-corpus-samples", "cat": "darja_corpus", "license": "MIT", "ext": (".jsonl", ".parquet", ".csv"), "max_files": 5},
     {"repo": "asce3/darja-english", "cat": "translation", "license": "Open Research", "ext": (".parquet", ".jsonl", ".json", ".csv"), "max_files": 10},
     {"repo": "asce3/darja-to-english", "cat": "translation", "license": "Open Research", "ext": (".parquet", ".jsonl", ".json", ".csv"), "max_files": 10},
-    # Massive Algerian Law IR (skip bm25/postings index files; fetch canonical/articles + documents)
+    # Arabizi Transliteration & Comparable Corpora
+    {"repo": "akhanafer/arabic-to-arabizi", "cat": "arabizi", "license": "CC-BY-4.0", "ext": (".parquet", ".csv", ".jsonl"), "max_files": 5},
+    {"repo": "elkababi2/Darija-Text-Ar-Arabizi", "cat": "arabizi", "license": "Open Research", "ext": (".parquet", ".csv", ".jsonl"), "max_files": 10},
+    {"repo": "arbml/comparable_arabizi", "cat": "arabizi", "license": "Open Research", "ext": (".parquet", ".csv", ".jsonl"), "max_files": 5},
+    # Algerian Real Estate, Cars, Training, Pharma & E-commerce
+    {"repo": "callioua/algerian-real-estate", "cat": "real_estate", "license": "Open Community", "ext": (".parquet", ".csv", ".jsonl"), "max_files": 10},
+    {"repo": "81melody/algerian-cars-realestate-search-dataset", "cat": "real_estate", "license": "Apache-2.0", "ext": (".jsonl", ".json", ".parquet"), "max_files": 5},
+    {"repo": "81melody/algerian-realestate-intent", "cat": "real_estate", "license": "Apache-2.0", "ext": (".json", ".jsonl", ".parquet"), "max_files": 5},
+    {"repo": "tkawen/algeria-training-catalogue", "cat": "education", "license": "CC-BY-4.0", "ext": (".jsonl", ".csv", ".parquet"), "max_files": 5},
+    {"repo": "tkawen/algeria-cod-shipping-tariff", "cat": "ecommerce_geo", "license": "CC0-1.0", "ext": (".json", ".csv"), "max_files": 5},
+    {"repo": "tkawen/algerian-drug-nomenclature", "cat": "medical_pharma", "license": "CC-BY-4.0", "ext": (".csv", ".json", ".parquet"), "max_files": 5},
+    {"repo": "khadidjabahfir/Drug_rehab_algerian_dialect_QandA", "cat": "medical_qa", "license": "Apache-2.0", "ext": (".csv", ".jsonl", ".parquet"), "max_files": 5},
+    # Held-out Algerian Benchmarks (for strict 13-gram decontamination & Phase 2 LLM eval!)
+    {"repo": "algerian-nlp/DziriEval", "cat": "qa_eval", "license": "MIT", "ext": (".jsonl", ".json", ".parquet"), "max_files": 5},
+    {"repo": "tkawen/algeriabench", "cat": "qa_eval", "license": "CC-BY-4.0", "ext": (".jsonl", ".json", ".parquet"), "max_files": 5},
+    # Massive Algerian Law IR & Updated Statutory Codes
     {"repo": "justicedao/ipfs_algeria_laws_ir", "cat": "law_official", "license": "Open Legal Data", "ext": (".parquet", ".jsonl", ".json", ".csv"), "exclude_substr": ("postings", "vocab", "meta"), "max_files": 25, "max_mb": 140},
-    # Massive Tamazight / Kabyle / Tifinagh Corpora
+    {"repo": "zeynou09/traffic_law_v2", "cat": "law_qa", "license": "MIT", "ext": (".parquet", ".json", ".csv"), "max_files": 5},
+    {"repo": "zeynou09/family_law_v3", "cat": "law_qa", "license": "MIT", "ext": (".parquet", ".json", ".csv"), "max_files": 5},
+    # Official World Bank / WFP / UNESCO / FAOSTAT / Ports / Health Indicators for Algeria
+    {"repo": "electricsheepafrica/africa-world-bank-combined-indicators-for-algeria", "cat": "economy_macro", "license": "CC-BY-4.0", "ext": (".parquet", ".json"), "max_files": 5},
+    {"repo": "electricsheepafrica/africa-wfp-food-prices-for-algeria", "cat": "economy_macro", "license": "CC-BY-4.0", "ext": (".parquet", ".json"), "max_files": 5},
+    {"repo": "electricsheepafrica/africa-unesco-data-for-algeria", "cat": "economy_macro", "license": "CC-BY-4.0", "ext": (".parquet", ".json"), "max_files": 5},
+    {"repo": "electricsheepafrica/africa-faostat-food-security-indicators-for-algeria", "cat": "economy_macro", "license": "CC-BY-4.0", "ext": (".parquet", ".json"), "max_files": 5},
+    {"repo": "electricsheepafrica/africa-ports-algeria", "cat": "economy_macro", "license": "Open Data", "ext": (".parquet", ".json"), "max_files": 5},
+    {"repo": "electricsheepafrica/africa-health-facilities-algeria", "cat": "economy_macro", "license": "Open Data", "ext": (".parquet", ".json"), "max_files": 5},
+    # Massive Tamazight / Kabyle / Tamasheq / Tifinagh Corpora (UMMTO, HCA, UBouira, Full Wiki, Taqbaylit, TAWNZA)
     {"repo": "Hillal-titouh/tamazight-kabyle-text", "cat": "tamazight", "license": "Open Community", "ext": (".parquet", ".txt", ".jsonl", ".csv"), "max_files": 10},
+    {"repo": "ffatty/plaintext-wikipedia-full-kabyle", "cat": "tamazight", "license": "CC-BY-SA-4.0", "ext": (".parquet", ".json"), "max_files": 10},
+    {"repo": "Imsidag-community/kabyle-corpus-ummto", "cat": "tamazight", "license": "CC-BY-SA-4.0", "ext": (".parquet", ".json"), "max_files": 10},
+    {"repo": "Imsidag-community/kabyle-corpus-hca", "cat": "tamazight", "license": "CC-BY-SA-4.0", "ext": (".parquet", ".json"), "max_files": 10},
+    {"repo": "Imsidag-community/kabyle-corpus-ubouira", "cat": "tamazight", "license": "CC-BY-SA-4.0", "ext": (".parquet", ".json"), "max_files": 10},
+    {"repo": "taqbaylit/kabyle-corpus", "cat": "tamazight", "license": "MIT", "ext": (".jsonl", ".txt", ".parquet"), "max_files": 5},
+    {"repo": "taqbaylit/tatoeba-en-kab", "cat": "tamazight", "license": "CC0-1.0", "ext": (".parquet",), "max_files": 5},
+    {"repo": "taqbaylit/kabyle-english-TM", "cat": "tamazight", "license": "CC-BY-4.0", "ext": (".parquet",), "max_files": 5},
+    {"repo": "taqbaylit/kabyle-toponyms", "cat": "tamazight", "license": "ODbL", "ext": (".parquet",), "max_files": 5},
+    {"repo": "taqbaylit/kab-en-toponyms-sentences", "cat": "tamazight", "license": "MIT", "ext": (".jsonl", ".parquet"), "max_files": 5},
+    {"repo": "taqbaylit/Kabyle_Road_Traffic_Code", "cat": "tamazight", "license": "CC-BY-SA-4.0", "ext": (".csv", ".jsonl"), "max_files": 5},
+    {"repo": "taqbaylit/kabyle-named-entities", "cat": "tamazight", "license": "CC-BY-4.0", "ext": (".tsv", ".csv", ".jsonl"), "max_files": 5},
     {"repo": "Tamazight-NLP/TAWNZA_TIFINAGH_ARABIC_DATASET", "cat": "tamazight", "license": "CC-BY-4.0", "ext": (".parquet", ".csv", ".tsv", ".json"), "max_files": 10},
     {"repo": "taqbaylit/kabyle-verbs", "cat": "tamazight", "license": "CC-BY-4.0", "ext": (".parquet", ".json", ".jsonl", ".csv", ".tsv"), "max_files": 25},
     {"repo": "Tamazight-NLP/1002-Amazigh-Proverbs", "cat": "tamazight", "license": "Open Research", "ext": (".parquet", ".csv", ".tsv", ".json"), "max_files": 10},
     {"repo": "Agurzil-Amazigh/tafsut-lexique-mathematiques-kabyle", "cat": "tamazight", "license": "CC-BY-4.0", "ext": (".parquet", ".csv", ".tsv", ".json", ".jsonl"), "max_files": 10},
     {"repo": "Tamazight/Tamazight-Verbs", "cat": "tamazight", "license": "Apache-2.0", "ext": (".parquet", ".csv", ".json"), "max_files": 10},
     {"repo": "Tamazight/Countries_en_zgh", "cat": "tamazight", "license": "Apache-2.0", "ext": (".parquet", ".csv", ".json"), "max_files": 10},
+    {"repo": "Tamazight-NLP/NLLB-Seed_Tamasheq-Tifinagh-Script", "cat": "tamazight", "license": "CC-BY-SA-4.0", "ext": (".csv", ".tsv", ".parquet"), "max_files": 5},
+    {"repo": "Tamazight-NLP/NLLB-Seed_Tamasheq-Latin-Script", "cat": "tamazight", "license": "CC-BY-SA-4.0", "ext": (".csv", ".tsv", ".parquet"), "max_files": 5},
+    {"repo": "Tamazight-NLP/Pontoon-Translations", "cat": "tamazight", "license": "MPL-2.0", "ext": (".tsv", ".csv", ".parquet"), "max_files": 6},
+    {"repo": "Tamazight-NLP/translatewiki", "cat": "tamazight", "license": "CC-BY-3.0", "ext": (".csv", ".tsv", ".parquet"), "max_files": 8},
+    {"repo": "Tamazight-NLP/IRCAM-CORPUS", "cat": "tamazight", "license": "CC", "ext": (".txt", ".jsonl", ".parquet"), "max_files": 60},
+    {"repo": "abdelhaqueidali/Kabyle-Latin-to-Tifinagh-Parallel-Corpus", "cat": "tamazight", "license": "CC-BY-2.0", "ext": (".tsv", ".csv", ".parquet"), "max_files": 5},
+    {"repo": "tamazightdev/tamazight-ar-en-fr", "cat": "tamazight", "license": "MIT", "ext": (".jsonl", ".parquet"), "max_files": 4, "max_mb": 600},
+    {"repo": "michsethowusu/kabyle-emotions-corpus", "cat": "tamazight", "license": "MIT", "ext": (".parquet",), "max_files": 3},
+    {"repo": "michsethowusu/kabyle-sentiments-corpus", "cat": "tamazight", "license": "MIT", "ext": (".parquet",), "max_files": 3},
 ]
 
-# Wikipedia categories (CC-BY-SA 4.0) for Algerian Encyclopedia coverage
+# Wikipedia categories (CC-BY-SA 4.0) for Algerian Encyclopedia coverage (AR + KAB + FR + EN)
 WIKI_TARGETS: List[Tuple[str, str, int]] = [
-    # Arabic Wikipedia
+    # Arabic Wikipedia (deep multi-domain Algeria coverage)
     ("ar", "تصنيف:ولايات الجزائر", 100),
-    ("ar", "تصنيف:مدن الجزائر", 180),
-    ("ar", "تصنيف:تاريخ الجزائر", 160),
-    ("ar", "تصنيف:ثورة التحرير الجزائرية", 160),
-    ("ar", "تصنيف:جغرافيا الجزائر", 120),
-    ("ar", "تصنيف:ثقافة جزائرية", 140),
-    ("ar", "تصنيف:مطبخ جزائري", 120),
-    ("ar", "تصنيف:اقتصاد الجزائر", 120),
-    ("ar", "تصنيف:قانون الجزائر", 80),
-    ("ar", "تصنيف:جامعات الجزائر", 100),
-    ("ar", "تصنيف:موسيقى جزائرية", 100),
-    ("ar", "تصنيف:أدب جزائري", 100),
-    ("ar", "تصنيف:معالم أثرية في الجزائر", 120),
-    ("ar", "تصنيف:السياحة في الجزائر", 100),
-    ("ar", "تصنيف:النقل في الجزائر", 80),
-    ("ar", "تصنيف:الزراعة في الجزائر", 80),
-    ("ar", "تصنيف:الرياضة في الجزائر", 100),
-    ("ar", "تصنيف:التعليم في الجزائر", 80),
-    ("ar", "تصنيف:الصحة في الجزائر", 60),
-    ("ar", "تصنيف:مساجد الجزائر", 100),
-    ("ar", "تصنيف:الحدائق الوطنية في الجزائر", 50),
-    # Kabyle Wikipedia (massive native Amazigh encyclopedia!)
-    ("kab", "Taggayt:Lezzayer", 200),
-    ("kab", "Taggayt:Timdinin n Lezzayer", 200),
-    ("kab", "Taggayt:Tigezmiyin n Lezzayer", 150),
-    ("kab", "Taggayt:Amezruy n Lezzayer", 150),
-    # French Wikipedia (Algerian institutions, wilayas, law, economy, heritage)
+    ("ar", "تصنيف:مدن الجزائر", 250),
+    ("ar", "تصنيف:تاريخ الجزائر", 220),
+    ("ar", "تصنيف:ثورة التحرير الجزائرية", 220),
+    ("ar", "تصنيف:أعلام الجزائر", 200),
+    ("ar", "تصنيف:كتاب جزائريون", 180),
+    ("ar", "تصنيف:شعراء جزائريون", 120),
+    ("ar", "تصنيف:علماء جزائريون", 150),
+    ("ar", "تصنيف:جغرافيا الجزائر", 160),
+    ("ar", "تصنيف:جبال الجزائر", 100),
+    ("ar", "تصنيف:أنهار الجزائر", 80),
+    ("ar", "تصنيف:ثقافة جزائرية", 180),
+    ("ar", "تصنيف:مطبخ جزائري", 150),
+    ("ar", "تصنيف:اقتصاد الجزائر", 160),
+    ("ar", "تصنيف:شركات جزائرية", 150),
+    ("ar", "تصنيف:بنوك الجزائر", 60),
+    ("ar", "تصنيف:قانون الجزائر", 100),
+    ("ar", "تصنيف:سياسة الجزائر", 120),
+    ("ar", "تصنيف:جامعات الجزائر", 120),
+    ("ar", "تصنيف:موسيقى جزائرية", 150),
+    ("ar", "تصنيف:أدب جزائري", 140),
+    ("ar", "تصنيف:سينما جزائرية", 100),
+    ("ar", "تصنيف:معالم أثرية في الجزائر", 150),
+    ("ar", "تصنيف:السياحة في الجزائر", 120),
+    ("ar", "تصنيف:النقل في الجزائر", 100),
+    ("ar", "تصنيف:الزراعة في الجزائر", 100),
+    ("ar", "تصنيف:الطاقة في الجزائر", 80),
+    ("ar", "تصنيف:الرياضة في الجزائر", 150),
+    ("ar", "تصنيف:أندية كرة قدم في الجزائر", 120),
+    ("ar", "تصنيف:التعليم في الجزائر", 100),
+    ("ar", "تصنيف:الصحة في الجزائر", 80),
+    ("ar", "تصنيف:مساجد الجزائر", 120),
+    ("ar", "تصنيف:الحدائق الوطنية في الجزائر", 60),
+    ("ar", "تصنيف:لغات الجزائر", 60),
+    # Kabyle Wikipedia (native Amazigh encyclopedia!)
+    ("kab", "Taggayt:Lezzayer", 250),
+    ("kab", "Taggayt:Timdinin n Lezzayer", 250),
+    ("kab", "Taggayt:Tigezmiyin n Lezzayer", 200),
+    ("kab", "Taggayt:Amezruy n Lezzayer", 200),
+    # French Wikipedia (Algerian institutions, wilayas, law, economy, heritage, science)
     ("fr", "Catégorie:Wilaya d'Algérie", 80),
-    ("fr", "Catégorie:Droit en Algérie", 100),
-    ("fr", "Catégorie:Économie en Algérie", 100),
-    ("fr", "Catégorie:Gastronomie algérienne", 100),
+    ("fr", "Catégorie:Commune en Algérie", 250),
+    ("fr", "Catégorie:Droit en Algérie", 150),
+    ("fr", "Catégorie:Économie en Algérie", 150),
+    ("fr", "Catégorie:Entreprise ayant son siège en Algérie", 180),
+    ("fr", "Catégorie:Gastronomie algérienne", 120),
     ("fr", "Catégorie:Parc national en Algérie", 40),
     ("fr", "Catégorie:Patrimoine mondial en Algérie", 40),
-    ("fr", "Catégorie:Histoire de l'Algérie", 120),
-    ("fr", "Catégorie:Culture algérienne", 120),
+    ("fr", "Catégorie:Histoire de l'Algérie", 200),
+    ("fr", "Catégorie:Guerre d'Algérie", 180),
+    ("fr", "Catégorie:Culture algérienne", 180),
+    ("fr", "Catégorie:Musique algérienne", 150),
+    ("fr", "Catégorie:Université en Algérie", 100),
+    ("fr", "Catégorie:Transport en Algérie", 120),
+    ("fr", "Catégorie:Énergie en Algérie", 80),
+    ("fr", "Catégorie:Sport en Algérie", 120),
+    # English Wikipedia (global cross-lingual Algeria knowledge!)
+    ("en", "Category:Provinces of Algeria", 80),
+    ("en", "Category:Cities in Algeria", 160),
+    ("en", "Category:History of Algeria", 160),
+    ("en", "Category:Algerian War", 120),
+    ("en", "Category:Economy of Algeria", 120),
+    ("en", "Category:Companies of Algeria", 140),
+    ("en", "Category:Algerian culture", 140),
+    ("en", "Category:Algerian cuisine", 100),
+    ("en", "Category:Music of Algeria", 100),
+    ("en", "Category:Universities in Algeria", 100),
+    ("en", "Category:Geography of Algeria", 120),
+    ("en", "Category:Law of Algeria", 80),
+    ("en", "Category:Transport in Algeria", 100),
+    ("en", "Category:World Heritage Sites in Algeria", 40),
+    ("en", "Category:Berber languages", 60),
 ]
 
 
@@ -364,13 +511,13 @@ def collect_hf_datasets(out_dir: Path, max_repo_mb: float = 1200.0) -> Dict[str,
     return {"bytes": tot_b, "datasets": results}
 
 
-def collect_wikipedia_algeria(out_dir: Path, max_per_lang: int = 1200) -> Dict[str, Any]:
-    print("\n=== [PILLAR 4] Collecting Algerian Wikipedia Encyclopedia (AR + KAB + FR, CC-BY-SA 4.0) ===", flush=True)
+def collect_wikipedia_algeria(out_dir: Path, max_per_lang: int = 2600) -> Dict[str, Any]:
+    print("\n=== [PILLAR 4] Collecting Algerian Wikipedia Encyclopedia (AR + KAB + FR + EN, CC-BY-SA 4.0) ===", flush=True)
     wiki_dir = out_dir / "wikipedia_algeria"
     wiki_dir.mkdir(parents=True, exist_ok=True)
     s = _make_session()
 
-    titles_by_lang: Dict[str, Dict[str, str]] = {"ar": {}, "kab": {}, "fr": {}}
+    titles_by_lang: Dict[str, Dict[str, str]] = {"ar": {}, "kab": {}, "fr": {}, "en": {}}
 
     # 1. Discover page titles per Algerian category via official Wikimedia API
     for lang, cat_title, limit in WIKI_TARGETS:
@@ -511,11 +658,111 @@ def collect_wikipedia_algeria(out_dir: Path, max_per_lang: int = 1200) -> Dict[s
     return {"bytes": tot_b, "by_lang": stats}
 
 
+def collect_wikidata_algeria(out_dir: Path) -> Dict[str, Any]:
+    """Collect CC0 structured Algerian Knowledge Graph entities from Wikidata SPARQL."""
+    print("\n=== [PILLAR 5] Collecting Structured Algerian Entities from Wikidata (CC0 Public Domain) ===", flush=True)
+    wd_dir = out_dir / "wikidata_algeria"
+    wd_dir.mkdir(parents=True, exist_ok=True)
+    out_jsonl = wd_dir / "wikidata_algeria_entities.jsonl"
+    if out_jsonl.exists() and out_jsonl.stat().st_size > 200_000:
+        cnt = sum(1 for _ in open(out_jsonl, "rb"))
+        print(f"  [WD] Cached {cnt:,} Wikidata Algerian entities ({out_jsonl.stat().st_size/1024/1024:.2f} MB)", flush=True)
+        return {"bytes": out_jsonl.stat().st_size, "entities": cnt}
+
+    endpoint = "https://query.wikidata.org/sparql"
+    headers = {
+        "User-Agent": "darja-nlp-kit-open-collector/4.0 (https://github.com/test-bit-sys/darja-nlp-kit; MIT)",
+        "Accept": "application/sparql-results+json",
+    }
+    queries = [
+        ("algerian_people", """
+SELECT DISTINCT ?item ?labelAr ?labelFr ?labelEn ?descAr ?descFr ?occLabel WHERE {
+  ?item wdt:P31 wd:Q5 ; wdt:P27 wd:Q262 .
+  OPTIONAL { ?item rdfs:label ?labelAr . FILTER(LANG(?labelAr)="ar") }
+  OPTIONAL { ?item rdfs:label ?labelFr . FILTER(LANG(?labelFr)="fr") }
+  OPTIONAL { ?item rdfs:label ?labelEn . FILTER(LANG(?labelEn)="en") }
+  OPTIONAL { ?item schema:description ?descAr . FILTER(LANG(?descAr)="ar") }
+  OPTIONAL { ?item schema:description ?descFr . FILTER(LANG(?descFr)="fr") }
+  OPTIONAL { ?item wdt:P106 ?occ . ?occ rdfs:label ?occLabel . FILTER(LANG(?occLabel)="fr") }
+  FILTER(BOUND(?labelAr) || BOUND(?labelFr))
+} LIMIT 3500
+"""),
+        ("algerian_places_heritage", """
+SELECT DISTINCT ?item ?labelAr ?labelFr ?labelEn ?descAr ?descFr ?typeLabel ?coord WHERE {
+  ?item wdt:P17 wd:Q262 ; wdt:P31 ?type .
+  VALUES ?type { wd:Q515 wd:Q3957 wd:Q8502 wd:Q4022 wd:Q46169 wd:Q33506 wd:Q483110 wd:Q3918 wd:Q16917 wd:Q32815 wd:Q839954 wd:Q23413 wd:Q1248784 wd:Q55488 wd:Q44782 }
+  OPTIONAL { ?item rdfs:label ?labelAr . FILTER(LANG(?labelAr)="ar") }
+  OPTIONAL { ?item rdfs:label ?labelFr . FILTER(LANG(?labelFr)="fr") }
+  OPTIONAL { ?item rdfs:label ?labelEn . FILTER(LANG(?labelEn)="en") }
+  OPTIONAL { ?item schema:description ?descAr . FILTER(LANG(?descAr)="ar") }
+  OPTIONAL { ?item schema:description ?descFr . FILTER(LANG(?descFr)="fr") }
+  OPTIONAL { ?type rdfs:label ?typeLabel . FILTER(LANG(?typeLabel)="en") }
+  OPTIONAL { ?item wdt:P625 ?coord . }
+  FILTER(BOUND(?labelAr) || BOUND(?labelFr))
+} LIMIT 4000
+"""),
+        ("algerian_orgs_companies_clubs", """
+SELECT DISTINCT ?item ?labelAr ?labelFr ?labelEn ?descAr ?descFr ?typeLabel WHERE {
+  ?item wdt:P17 wd:Q262 ; wdt:P31 ?type .
+  VALUES ?type { wd:Q4830453 wd:Q783794 wd:Q476028 wd:Q11032 wd:Q15265344 wd:Q2001305 wd:Q31855 wd:Q3918 wd:Q7278 }
+  OPTIONAL { ?item rdfs:label ?labelAr . FILTER(LANG(?labelAr)="ar") }
+  OPTIONAL { ?item rdfs:label ?labelFr . FILTER(LANG(?labelFr)="fr") }
+  OPTIONAL { ?item rdfs:label ?labelEn . FILTER(LANG(?labelEn)="en") }
+  OPTIONAL { ?item schema:description ?descAr . FILTER(LANG(?descAr)="ar") }
+  OPTIONAL { ?item schema:description ?descFr . FILTER(LANG(?descFr)="fr") }
+  OPTIONAL { ?type rdfs:label ?typeLabel . FILTER(LANG(?typeLabel)="en") }
+  FILTER(BOUND(?labelAr) || BOUND(?labelFr))
+} LIMIT 3000
+"""),
+    ]
+
+    seen_qids: Set[str] = set()
+    rows: List[Dict[str, Any]] = []
+    for cat_name, sparql in queries:
+        try:
+            r = requests.get(endpoint, params={"query": sparql}, headers=headers, timeout=55)
+            if r.status_code != 200:
+                print(f"  [WD] {cat_name}: HTTP {r.status_code}", flush=True)
+                continue
+            bindings = r.json().get("results", {}).get("bindings", [])
+            added_q = 0
+            for b in bindings:
+                uri = b.get("item", {}).get("value", "")
+                qid = uri.rsplit("/", 1)[-1]
+                if not qid or qid in seen_qids:
+                    continue
+                seen_qids.add(qid)
+                rec = {
+                    "qid": qid,
+                    "category": cat_name,
+                    "label_ar": b.get("labelAr", {}).get("value", ""),
+                    "label_fr": b.get("labelFr", {}).get("value", ""),
+                    "label_en": b.get("labelEn", {}).get("value", ""),
+                    "desc_ar": b.get("descAr", {}).get("value", ""),
+                    "desc_fr": b.get("descFr", {}).get("value", ""),
+                    "type_or_occ": b.get("typeLabel", {}).get("value", "") or b.get("occLabel", {}).get("value", ""),
+                    "coord": b.get("coord", {}).get("value", ""),
+                }
+                rows.append(rec)
+                added_q += 1
+            print(f"  [WD] {cat_name:32s} -> +{added_q:,} CC0 entities", flush=True)
+            time.sleep(1.5)
+        except Exception as exc:
+            print(f"  [WD] {cat_name} WARN: {exc}", flush=True)
+
+    with open(out_jsonl, "w", encoding="utf-8") as fout:
+        for r in rows:
+            fout.write(json.dumps(r, ensure_ascii=False) + "\n")
+    sz = out_jsonl.stat().st_size if out_jsonl.exists() else 0
+    print(f"[PILLAR 5 DONE] Wikidata Algeria total: {len(rows):,} entities ({sz/1024/1024:.2f} MB)", flush=True)
+    return {"bytes": sz, "entities": len(rows)}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Mega Open-Source Algerian Dataset Collector")
     ap.add_argument("--out-dir", type=Path, default=default_raw_dir())
-    ap.add_argument("--pillars", nargs="+", default=["geoalgeria", "github", "hf", "wiki"], choices=["geoalgeria", "github", "hf", "wiki"])
-    ap.add_argument("--wiki-max", type=int, default=1200, help="Max Wikipedia articles per language")
+    ap.add_argument("--pillars", nargs="+", default=["geoalgeria", "github", "hf", "wiki", "wikidata"], choices=["geoalgeria", "github", "hf", "wiki", "wikidata"])
+    ap.add_argument("--wiki-max", type=int, default=2600, help="Max Wikipedia articles per language")
     args = ap.parse_args()
 
     out_dir: Path = args.out_dir
@@ -530,6 +777,8 @@ def main() -> None:
         manifest["pillars"]["hf"] = collect_hf_datasets(out_dir)
     if "wiki" in args.pillars:
         manifest["pillars"]["wiki"] = collect_wikipedia_algeria(out_dir, max_per_lang=args.wiki_max)
+    if "wikidata" in args.pillars:
+        manifest["pillars"]["wikidata"] = collect_wikidata_algeria(out_dir)
 
     mpath = out_dir / "mega_collection_manifest.json"
     mpath.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

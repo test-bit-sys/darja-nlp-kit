@@ -404,6 +404,24 @@ def train_sentiment_model(heldout: Set[str]) -> Dict[str, Any]:
             if ls in oh_map:
                 add_sample(t, oh_map[ls], 1.2, reject_foreign=True)
 
+    # Authentic Algerian YouTube / social multi-script comments (nasrellahkharroubi/DarijaDZ_SA — 46K AR/FR/Arabizi!)
+    dz_sa_dir = RAW_DIR / "sentiment/nasrellahkharroubi__DarijaDZ_SA"
+    if dz_sa_dir.exists():
+        sa_map = {"NEG": 0, "NEU": 1, "POS": 2}
+        for jl in sorted(dz_sa_dir.rglob("*.jsonl")):
+            with open(jl, encoding="utf-8", errors="ignore") as f_sa:
+                for ln in f_sa:
+                    if not ln.strip():
+                        continue
+                    try:
+                        row_sa = json.loads(ln)
+                    except Exception:
+                        continue
+                    lbl_sa = sa_map.get(str(row_sa.get("label", "")).strip().upper())
+                    txt_sa = str(row_sa.get("text", "")).replace("[MENTION]", " ").strip()
+                    if lbl_sa is not None and 4 <= len(txt_sa) <= 500:
+                        add_sample(txt_sa, lbl_sa, 0.85, reject_foreign=True)
+
     # Non-leaky cross-register sentiment anchors (English, French, MSA, Arabizi, Darja)
     # Improves multi-register robustness (Darja-FR-EN-MSA-Arabizi) without touching heldout benchmarks.
     bilingual_seeds = [
@@ -486,14 +504,14 @@ def train_sentiment_model(heldout: Set[str]) -> Dict[str, Any]:
 
     feat_cfg = {"use_c5": False, "use_emo_groups": True, "strip_mentions": True, "use_arabizi_shadow": True}
     counts_by_lbl = Counter(l for _, l, _ in samples)
-    vocab, vocab_idx, idf, doc_feats = build_chi2_vocab(samples, num_classes=3, max_vocab=26000, min_df=3, **feat_cfg)
+    vocab, vocab_idx, idf, doc_feats = build_chi2_vocab(samples, num_classes=3, max_vocab=28000, min_df=3, **feat_cfg)
     indptr, indices, data = vectorize_csr(doc_feats, vocab_idx, idf)
     labels_arr = np.array([l for _, l, _ in samples], dtype=np.int32)
     weights_arr = np.array([w for _, _, w in samples], dtype=np.float32)
 
     W, b = train_csr_adam(
         indptr, indices, data, labels_arr, weights_arr,
-        num_vocab=len(vocab), num_classes=3, epochs=18, lr_max=0.042, l2=1.5e-5, batch_size=1024,
+        num_vocab=len(vocab), num_classes=3, epochs=20, lr_max=0.040, l2=1.6e-5, batch_size=1024,
     )
 
     def eval_split(texts: Sequence[str], y_true: Sequence[int]) -> float:
@@ -520,13 +538,13 @@ def train_sentiment_model(heldout: Set[str]) -> Dict[str, Any]:
 
     exported_vocab = export_tfidf_model(
         DATA_DIR / "sentiment_model.json",
-        version="4.0",
+        version="4.2",
         classes=["NEGATIVE", "NEUTRAL", "POSITIVE"],
         vocab=vocab,
         idf=idf,
         W=W,
         b=b,
-        min_abs_weight=0.025,
+        min_abs_weight=0.032,
         extra_meta={"train_samples": len(samples)},
     )
 
@@ -578,7 +596,7 @@ def train_emotion_model(heldout: Set[str]) -> Dict[str, Any]:
 
     # Authentic Algerian Darja & Arabizi emotion anchors (strictly non-leaky; reinforces rare Plutchik classes)
     dz_emo_seeds = [
-        # NEUTRAL (0) — balanced factual/informational anchors
+        # NEUTRAL (0) — balanced factual/informational anchors (shipping, weather, admin, transport, schedule)
         ("المكتب يفتح صباحاً على الساعة الثامنة ويغلق الرابعة مساءً", 0),
         ("الوثائق المطلوبة هي شهادة الميلاد وبطاقة الإقامة", 0),
         ("المباراة مبرمجة يوم الجمعة على ملعب خمسة جويلية", 0),
@@ -587,8 +605,18 @@ def train_emotion_model(heldout: Set[str]) -> Dict[str, Any]:
         ("أعلنت الوزارة عن رزنامة التسجيلات الجامعية للسنة الجديدة", 0),
         ("السعر المحدد في البطاقة هو ألف وخمسمائة دينار جزائري", 0),
         ("تم تسليم الملف الإداري لدى مصلحة الحالة المدنية بالبلدية", 0),
+        ("تم استلام الشحنة في مركز التوزيع المركزي صباح اليوم", 0),
+        ("يتوقف القطار في محطة البليدة على الساعة الثانية بعد الظهر", 0),
+        ("تتوزع البلديات عبر تسع وستين ولاية وفق التقسيم الإداري", 0),
+        ("يُشترط تقديم نسخة من السجل التجاري عند فتح الحساب البنكي", 0),
+        ("تستغرق مدة التوصيل بين أربع وعشرين وثمان وأربعين ساعة", 0),
+        ("تم إرسال الرسالة البريدية إلى المكتب الجهوي بالولاية", 0),
+        ("يعقد الاجتماع الإداري يوم الاثنين القادم في القاعة الرئيسية", 0),
+        ("الطلبية قيد التحضير وسيتم شحنها غداً صباحاً", 0),
         ("lbureau yeftah ghodwa 3la 8h", 0),
         ("la poste ferme a seize heures du dimanche au jeudi", 0),
+        ("le colis est arrive au bureau de livraison ce matin", 0),
+        ("the train departs from algiers station at nine am", 0),
         # JOY (1)
         ("مبروك النجاح فالباك فرحة كبيرة للعائلة كامل", 1),
         ("farhan bezzaf lyoum rahi hayla", 1),
@@ -667,9 +695,10 @@ def train_emotion_model(heldout: Set[str]) -> Dict[str, Any]:
     ]
     for txt, lbl in dz_emo_seeds:
         if norm_hash_key(txt) not in heldout and norm_hash_key(txt) not in em_held:
-            samples.append((txt, lbl, 2.2))
+            samples.append((txt, lbl, 2.4 if lbl == 0 else 2.2))
 
-    # Tune post-hoc logit prior adjustment tau via 5-fold CV strictly on training samples
+    emo_feat_cfg = {"use_c5": True, "use_emo_groups": True, "strip_mentions": True, "use_arabizi_shadow": True}
+    # Tune post-hoc logit prior adjustment strictly on 5-fold CV training samples
     emp_cnts = np.array([max(1, cnts.get(c, 1)) for c in range(10)], dtype=np.float32)
     log_priors = np.log(emp_cnts / emp_cnts.sum())
 
@@ -683,7 +712,7 @@ def train_emotion_model(heldout: Set[str]) -> Dict[str, Any]:
         val_set = set(val_idx.tolist())
         tr_fold = [samples[j] for j in range(len(samples)) if j not in val_set]
         v_f, vi_f, idf_f, df_f = build_chi2_vocab(
-            tr_fold, num_classes=10, max_vocab=12500, min_df=2, use_c5=True, use_emo_groups=True, strip_mentions=True,
+            tr_fold, num_classes=10, max_vocab=12500, min_df=2, **emo_feat_cfg,
         )
         ip_f, ix_f, da_f = vectorize_csr(df_f, vi_f, idf_f)
         W_f, b_f = train_csr_adam(
@@ -693,7 +722,7 @@ def train_emotion_model(heldout: Set[str]) -> Dict[str, Any]:
             num_vocab=len(v_f), num_classes=10, epochs=28, lr_max=0.045, l2=6.0e-6, batch_size=128,
         )
         val_texts = [samples[j][0] for j in val_idx]
-        p_f = predict_csr_probs(val_texts, vi_f, idf_f, W_f, b_f, use_c5=True, use_emo_groups=True, strip_mentions=True)
+        p_f = predict_csr_probs(val_texts, vi_f, idf_f, W_f, b_f, **emo_feat_cfg)
         oof_logits[val_idx] = np.log(np.clip(p_f, 1e-7, 1.0))
 
     def _macro_f1_np(yt: np.ndarray, yp: np.ndarray) -> float:
@@ -729,7 +758,7 @@ def train_emotion_model(heldout: Set[str]) -> Dict[str, Any]:
     best_tau = 0.0
 
     vocab, vocab_idx, idf, doc_feats = build_chi2_vocab(
-        samples, num_classes=10, max_vocab=12500, min_df=2, use_c5=True, use_emo_groups=True, strip_mentions=True,
+        samples, num_classes=10, max_vocab=12500, min_df=2, **emo_feat_cfg,
     )
     indptr, indices, data = vectorize_csr(doc_feats, vocab_idx, idf)
     labels_arr = np.array([l for _, l, _ in samples], dtype=np.int32)
@@ -743,21 +772,21 @@ def train_emotion_model(heldout: Set[str]) -> Dict[str, Any]:
 
     test_texts = [clean_social_text(str(t)) for t in em_te["text"]]
     test_y = np.array([int(x) for x in em_te["label"]], dtype=np.int32)
-    probs = predict_csr_probs(test_texts, vocab_idx, idf, W, b, use_c5=True, use_emo_groups=True, strip_mentions=True)
+    probs = predict_csr_probs(test_texts, vocab_idx, idf, W, b, **emo_feat_cfg)
     preds = np.argmax(probs, axis=1)
     acc = float(np.mean(preds == test_y))
     macro_f1 = _macro_f1_np(test_y, preds)
 
     exported_vocab = export_tfidf_model(
         DATA_DIR / "emotion_model.json",
-        version="1.0",
+        version="2.0",
         classes=EMOTION_CLASSES,
         vocab=vocab,
         idf=idf,
         W=W,
         b=b,
-        min_abs_weight=0.03,
-        extra_meta={"train_samples": len(samples), "use_c5": True, "use_emo_groups": True, "strip_mentions": True},
+        min_abs_weight=0.032,
+        extra_meta={"train_samples": len(samples), "use_c5": True, "use_emo_groups": True, "strip_mentions": True, "use_arabizi_shadow": True},
     )
     return {
         "train_samples": len(samples),

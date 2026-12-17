@@ -296,9 +296,16 @@ export function extractOrderPayload(text: string, options: OrderExtractOptions =
     riskFlags.push('MISSING_COMMUNE_FOR_HOME_DELIVERY');
     riskRaw += 0.1;
   }
+const RE_DZ_SCAM_PHISHING =
+  /(?:ابعثلي\s+الكود|أبعثلي\s+الكود|اعطيني\s+الكود|الكود\s+اللي\s+جاك|كود\s+(?:التأكيد|التفعيل|بريدي\s*موب|الذهبية)|صورة\s+(?:البطاقة\s+)?الذهبية\s*(?:من\s+الوجهين|recto|verso)|رقم\s+cvv|الرقم\s+السري\s+تاع\s+(?:البطاقة|بريدي)|code\s+(?:otp|sms|secret|cvv|baridimob|confirmation\s+baridimob)|photo\s+(?:carte\s+)?edahabia\s+recto\s*verso|mot\s+de\s+passe\s+baridimob|ربحت\s+(?:جائزة|مبلغ|هاتف)\s+مع\s+(?:بريد\s+الجزائر|موبيليس|جيزي|أوريدو))/i;
+
   if (paymentMethod === 'COD' && codTotalDzd !== null && codTotalDzd >= 30000 && (!communeObj || !customerName)) {
     riskFlags.push('HIGH_VALUE_COD_UNVERIFIED');
     riskRaw += 0.15;
+  }
+  if (RE_DZ_SCAM_PHISHING.test(text)) {
+    riskFlags.push('SCAM_PHISHING_SIGNAL');
+    riskRaw += 0.75;
   }
 
   const riskScore = Math.round(Math.min(1, riskRaw) * 100) / 100;
